@@ -13,6 +13,9 @@ CATEGORY_ALIASES = {
     'skincare': 'skincare',
     'makeup': 'makeup',
     'maquillaje': 'makeup',
+    'selfcare': 'selfcare',
+    'self-care': 'selfcare',
+    'self care': 'selfcare',
     'serums': 'sueros',
     'sueros': 'sueros',
     'protectores': 'protectores',
@@ -20,10 +23,24 @@ CATEGORY_ALIASES = {
     'limpiadores': 'limpiadores',
     'hidratantes': 'hidratantes',
     'mascarillas': 'mascarillas',
+    'parches': 'mascarillas',
     'tonicos': 'tonicos',
+    'sets': 'sets',
+    'kits': 'sets',
     'labios': 'labios',
     'rostro': 'rostro',
     'ojos': 'ojos',
+    'cejas': 'ojos',
+    'brochas': 'brochas',
+    'accesorios': 'brochas',
+    'capilar': 'cuidado capilar',
+    'cuidado capilar': 'cuidado capilar',
+    'fragancias': 'fragancias',
+    'mists': 'fragancias',
+    'exfoliantes': 'exfoliantes',
+    'scrubs': 'exfoliantes',
+    'corporales': 'cremas corporales',
+    'corporal': 'cremas corporales',
 }
 
 
@@ -50,10 +67,21 @@ def _resolve_category(cat_name: str, linea_hint: str = None):
         if strip_accents(c.nombre) == norm:
             return c
     # Si no existe, crearla usando la línea enviada (o inferirla por nombre)
-    if linea_hint and str(linea_hint).strip().lower() in ('makeup', 'skincare'):
-        linea = 'Makeup' if str(linea_hint).strip().lower() == 'makeup' else 'Skincare'
+    hint = str(linea_hint or '').strip().lower()
+    if hint in ('makeup', 'skincare', 'selfcare', 'self-care'):
+        if hint == 'makeup':
+            linea = 'Makeup'
+        elif hint in ('selfcare', 'self-care'):
+            linea = 'Selfcare'
+        else:
+            linea = 'Skincare'
     else:
-        linea = 'Makeup' if any(w in norm for w in ('labio', 'rostro', 'ojo', 'makeup', 'maquillaje', 'base', 'rubor', 'brocha')) else 'Skincare'
+        if any(w in norm for w in ('labio', 'rostro', 'ojo', 'ceja', 'makeup', 'maquillaje', 'base', 'rubor', 'brocha', 'accesorio')):
+            linea = 'Makeup'
+        elif any(w in norm for w in ('selfcare', 'capilar', 'cabello', 'fragancia', 'mist', 'exfoliante', 'corporal', 'scrub')):
+            linea = 'Selfcare'
+        else:
+            linea = 'Skincare'
     parent = Category.query.filter_by(nombre=linea, parent_id=None).first()
     new_cat = Category(nombre=cat_name.strip(), linea=linea, parent_id=parent.id if parent else None)
     db.session.add(new_cat)
@@ -85,8 +113,10 @@ def _parse_bool(val, default=False):
 def _generate_unique_sku(nombre: str = '') -> str:
     prefix = 'SKN'
     norm = strip_accents(nombre)
-    if any(k in norm for k in ('tint', 'lipstick', 'labial', 'cushion', 'foundation', 'base', 'highlighter', 'blush')):
+    if any(k in norm for k in ('tint', 'lipstick', 'labial', 'cushion', 'foundation', 'base', 'highlighter', 'blush', 'gloss', 'concealer', 'primer', 'mascara', 'eyeliner', 'brow', 'brush', 'bronzer')):
         prefix = 'MKP'
+    elif any(k in norm for k in ('scrub', 'mist', 'cheirosa', 'body lotion', 'hair', 'capilar', 'rosemary', 'cer-100')):
+        prefix = 'SLF'
     idx = Product.query.count() + 1
     while True:
         candidate = f'{prefix}-{str(idx).zfill(4)}'

@@ -65,7 +65,7 @@ class Category(db.Model):
     __tablename__ = 'categories'
     id = db.Column(db.Integer, primary_key=True)
     nombre = db.Column(db.String(100), nullable=False)
-    linea = db.Column(db.String(30), nullable=True)  # Skincare, Makeup
+    linea = db.Column(db.String(30), nullable=True)  # Skincare, Makeup, Selfcare
     descripcion = db.Column(db.Text)
     icono = db.Column(db.String(50))
     parent_id = db.Column(db.Integer, db.ForeignKey('categories.id'), nullable=True)
@@ -117,7 +117,7 @@ class Product(db.Model):
     beneficios = db.Column(db.Text)
     ingredientes = db.Column(db.Text)
     tamano = db.Column(db.String(50), nullable=True)  # Ej: 50 ml, 200 ml, 4 g
-    tono = db.Column(db.String(60), nullable=True)    # Ej: 21 Natural Beige, Dusty Rose
+    tono = db.Column(db.Text, nullable=True)          # Ej: 21 Natural Beige o lista de tonos disponibles
     fecha_vencimiento = db.Column(db.String(20), nullable=True)  # YYYY-MM-DD
     precio_costo = db.Column(db.Float, nullable=False, default=0)
     porcentaje_ganancia = db.Column(db.Float, nullable=True, default=0)
@@ -611,3 +611,11 @@ class LoyaltyTransaction(db.Model):
             'descripcion': self.descripcion,
             'fecha': self.fecha.isoformat() if self.fecha else None,
         }
+
+
+class SystemState(db.Model):
+    """Banderas de estado y versión de sincronización automática (local y Render/PostgreSQL)."""
+    __tablename__ = 'system_state'
+    key = db.Column(db.String(80), primary_key=True)
+    value = db.Column(db.String(255), nullable=False)
+    updated_at = db.Column(db.DateTime, default=ni_now, onupdate=ni_now)

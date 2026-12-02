@@ -98,6 +98,7 @@
           <select class="admin-form-control" id="fLinea">
             <option value="Skincare">Skincare (Cuidado facial)</option>
             <option value="Makeup">Makeup (Maquillaje)</option>
+            <option value="Selfcare">Self-Care (Capilar &amp; Corporal)</option>
           </select>
         </div>
 
@@ -215,7 +216,8 @@ async function init() {
   const listForFilter = subcats.length ? subcats : categoriesList;
   catSel.innerHTML = `<option value="">Todas las categorías</option>
     <option value="skincare">✨ Línea Skincare</option>
-    <option value="makeup">💄 Línea Makeup</option>` +
+    <option value="makeup">💄 Línea Makeup</option>
+    <option value="selfcare">🛁 Línea Self-Care</option>` +
     listForFilter.map(c => `<option value="${c.nombre}">${c.nombre}</option>`).join('');
 
   document.getElementById('catSuggestions').innerHTML = listForFilter.map(c => `<option value="${c.nombre}">`).join('');
@@ -259,7 +261,7 @@ function renderTable() {
             <img src="${resolveImageUrl(p.imagen_url)}" onerror="handleImgError(this)" style="width:42px;height:42px;border-radius:10px;object-fit:cover;background:#1e293b;" alt=""/>
             <div>
               <div class="table-product-name">${p.nombre}</div>
-              <div class="table-product-sku">${p.sku || 'Sin SKU'} ${p.tamano ? `· ${p.tamano}` : ''} ${p.tono ? `· ${p.tono}` : ''}</div>
+              <div class="table-product-sku" title="${escapeHtml(p.tono || '')}">${escapeHtml(p.sku || 'Sin SKU')} ${p.tamano ? `· ${escapeHtml(p.tamano)}` : ''} ${p.tono ? `· ${escapeHtml(String(p.tono).length > 36 ? String(p.tono).split(',').length + ' tonos' : p.tono)}` : ''}</div>
             </div>
           </div>
         </td>
@@ -351,7 +353,7 @@ function openModal(prod = null) {
     document.getElementById('fSku').value = prod.sku || '';
     document.getElementById('fMarca').value = prod.marca || '';
     document.getElementById('fCategoria').value = prod.categoria || '';
-    document.getElementById('fLinea').value = prod.linea === 'Makeup' ? 'Makeup' : 'Skincare';
+    document.getElementById('fLinea').value = prod.linea === 'Makeup' ? 'Makeup' : (prod.linea === 'Selfcare' ? 'Selfcare' : 'Skincare');
     document.getElementById('fTamano').value = prod.tamano || '';
     document.getElementById('fTono').value = prod.tono || '';
     document.getElementById('fCosto').value = prod.precio_costo ?? 0;

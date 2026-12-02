@@ -137,6 +137,7 @@
       <a href="tienda.html" class="nav-link">Catálogo</a>
       <a href="tienda.html?cat=skincare" class="nav-link">Skincare</a>
       <a href="tienda.html?cat=makeup" class="nav-link">Makeup</a>
+      <a href="tienda.html?cat=selfcare" class="nav-link">Self-Care</a>
       <a href="tienda.html?nuevo=true" class="nav-link">Lo Nuevo</a>
       <a href="#" class="nav-link" onclick="event.preventDefault();openTrackingModal()">📦 Rastrear pedido</a>
     </nav>
@@ -164,13 +165,13 @@
         <a href="#" onclick="event.preventDefault();openTrackingModal()" class="btn btn-outline btn-lg">📦 Consultar mi pedido</a>
       </div>
       <div class="hero-stats">
-        <div><div class="hero-stat-num" id="statProductos">15+</div><div class="hero-stat-label">Fórmulas originales</div></div>
-        <div><div class="hero-stat-num">10+</div><div class="hero-stat-label">Marcas K-Beauty</div></div>
+        <div><div class="hero-stat-num" id="statProductos">175+</div><div class="hero-stat-label">Productos originales</div></div>
+        <div><div class="hero-stat-num" id="statMarcas">42+</div><div class="hero-stat-label">Marcas globales</div></div>
         <div><div class="hero-stat-num">100%</div><div class="hero-stat-label">Stock verificado</div></div>
       </div>
     </div>
     <div class="hero-visual">
-      <img class="hero-img-main" src="https://images.unsplash.com/photo-1556228578-0d85b1a4d571?auto=format&fit=crop&w=700&q=80" alt="Productos de skincare K-beauty Shiny Skin" />
+      <img class="hero-img-main" src="img/productos/p24_01_s1004_centella_ampoule.jpg" alt="Productos de skincare K-beauty Shiny Skin" />
       <div class="hero-badge badge-tl">
         <div class="hero-badge-icon">🇰🇷</div>
         <div><div class="hero-badge-text">100% Original</div><div class="hero-badge-sub">Importación directa</div></div>
@@ -186,14 +187,20 @@
 <!-- ===== BRANDS STRIP ===== -->
 <div class="brands-strip" aria-label="Marcas disponibles">
   <div class="brands-track">
-    <span class="brand-item">ANUA</span><span class="brand-item">COSRX</span><span class="brand-item">rom&amp;nd</span>
-    <span class="brand-item">Numbuzin</span><span class="brand-item">Medicube</span><span class="brand-item">Purito</span>
-    <span class="brand-item">Biodance</span><span class="brand-item">Skin1004</span><span class="brand-item">Innisfree</span>
-    <span class="brand-item">Maybelline</span><span class="brand-item">Beauty of Joseon</span><span class="brand-item">Laneige</span>
-    <span class="brand-item">ANUA</span><span class="brand-item">COSRX</span><span class="brand-item">rom&amp;nd</span>
-    <span class="brand-item">Numbuzin</span><span class="brand-item">Medicube</span><span class="brand-item">Purito</span>
-    <span class="brand-item">Biodance</span><span class="brand-item">Skin1004</span><span class="brand-item">Innisfree</span>
-    <span class="brand-item">Maybelline</span><span class="brand-item">Beauty of Joseon</span><span class="brand-item">Laneige</span>
+    <span class="brand-item">The Ordinary</span><span class="brand-item">CeraVe</span><span class="brand-item">SKIN1004</span>
+    <span class="brand-item">COSRX</span><span class="brand-item">Beauty of Joseon</span><span class="brand-item">TOCOBO</span>
+    <span class="brand-item">Anua</span><span class="brand-item">medicube</span><span class="brand-item">Biodance</span>
+    <span class="brand-item">Eucerin</span><span class="brand-item">La Roche-Posay</span><span class="brand-item">Bioderma</span>
+    <span class="brand-item">Good Molecules</span><span class="brand-item">e.l.f.</span><span class="brand-item">NYX</span>
+    <span class="brand-item">Rare Beauty</span><span class="brand-item">TIRTIR</span><span class="brand-item">Maybelline</span>
+    <span class="brand-item">rhode</span><span class="brand-item">Sol de Janeiro</span><span class="brand-item">Tree Hut</span><span class="brand-item">eos</span>
+    <span class="brand-item">The Ordinary</span><span class="brand-item">CeraVe</span><span class="brand-item">SKIN1004</span>
+    <span class="brand-item">COSRX</span><span class="brand-item">Beauty of Joseon</span><span class="brand-item">TOCOBO</span>
+    <span class="brand-item">Anua</span><span class="brand-item">medicube</span><span class="brand-item">Biodance</span>
+    <span class="brand-item">Eucerin</span><span class="brand-item">La Roche-Posay</span><span class="brand-item">Bioderma</span>
+    <span class="brand-item">Good Molecules</span><span class="brand-item">e.l.f.</span><span class="brand-item">NYX</span>
+    <span class="brand-item">Rare Beauty</span><span class="brand-item">TIRTIR</span><span class="brand-item">Maybelline</span>
+    <span class="brand-item">rhode</span><span class="brand-item">Sol de Janeiro</span><span class="brand-item">Tree Hut</span><span class="brand-item">eos</span>
   </div>
 </div>
 
@@ -203,20 +210,20 @@
     <div class="section-header">
       <div class="section-tag">Categorías</div>
       <h2 class="section-title" id="cats-title">Encuentra lo que tu piel <span class="text-gradient">necesita</span></h2>
-      <p class="section-subtitle">Desde doble limpieza coreana y protección solar hasta tintas y cushions de larga duración.</p>
+      <p class="section-subtitle">Desde skincare dermatológico y K-Beauty hasta maquillaje viral y cuidado personal.</p>
     </div>
     <div class="cat-grid">
       <a href="tienda.html?cat=skincare" class="cat-card">
-        <img class="cat-card-img" src="https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=700&q=80" alt="Skincare coreano" loading="lazy" />
+        <img class="cat-card-img" src="img/productos/p03_01_glycolic_acid_7.jpg" alt="Skincare y dermocosmética" loading="lazy" />
         <div class="cat-card-overlay"></div>
         <div class="cat-card-content">
           <div class="cat-card-tag">Línea Principal</div>
-          <div class="cat-card-name">Skincare Coreano ✨</div>
+          <div class="cat-card-name">Skincare ✨</div>
           <div class="cat-card-count" id="homeCountSkincare">Ver colección completa</div>
         </div>
       </a>
       <a href="tienda.html?cat=serums" class="cat-card">
-        <img class="cat-card-img" src="https://images.unsplash.com/photo-1617897903246-719242758050?auto=format&fit=crop&w=500&q=80" alt="Sueros y esencias" loading="lazy" />
+        <img class="cat-card-img" src="img/productos/p31_01_anua_niacinamide_txa.jpg" alt="Sueros y esencias" loading="lazy" />
         <div class="cat-card-overlay"></div>
         <div class="cat-card-content">
           <div class="cat-card-tag">Tratamientos</div>
@@ -224,7 +231,7 @@
         </div>
       </a>
       <a href="tienda.html?cat=protectores" class="cat-card">
-        <img class="cat-card-img" src="https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=500&q=80" alt="Protectores solares" loading="lazy" />
+        <img class="cat-card-img" src="img/productos/p20_03_boj_rice_probiotics.jpg" alt="Protectores solares" loading="lazy" />
         <div class="cat-card-overlay"></div>
         <div class="cat-card-content">
           <div class="cat-card-tag">SPF 50+ PA++++</div>
@@ -232,19 +239,19 @@
         </div>
       </a>
       <a href="tienda.html?cat=makeup" class="cat-card">
-        <img class="cat-card-img" src="https://images.unsplash.com/photo-1586495777744-4413f21062fa?auto=format&fit=crop&w=500&q=80" alt="Maquillaje K-beauty" loading="lazy" />
+        <img class="cat-card-img" src="img/productos/p36_01_nyx_fat_oil.jpg" alt="Maquillaje" loading="lazy" />
         <div class="cat-card-overlay"></div>
         <div class="cat-card-content">
           <div class="cat-card-tag">Color &amp; Glow</div>
           <div class="cat-card-name">Makeup 💄</div>
         </div>
       </a>
-      <a href="tienda.html?cat=mascarillas" class="cat-card">
-        <img class="cat-card-img" src="https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?auto=format&fit=crop&w=500&q=80" alt="Mascarillas faciales" loading="lazy" />
+      <a href="tienda.html?cat=selfcare" class="cat-card">
+        <img class="cat-card-img" src="img/productos/p70_03_sdj_cheirosa_62.jpg" alt="Self-Care corporal y capilar" loading="lazy" />
         <div class="cat-card-overlay"></div>
         <div class="cat-card-content">
-          <div class="cat-card-tag">Hidratación Intensiva</div>
-          <div class="cat-card-name">Mascarillas</div>
+          <div class="cat-card-tag">Cuerpo &amp; Cabello</div>
+          <div class="cat-card-name">Self-Care 🛁</div>
         </div>
       </a>
     </div>
@@ -343,6 +350,7 @@
           <a href="tienda.html" class="footer-link">Todos los productos</a>
           <a href="tienda.html?cat=skincare" class="footer-link">Skincare</a>
           <a href="tienda.html?cat=makeup" class="footer-link">Makeup</a>
+          <a href="tienda.html?cat=selfcare" class="footer-link">Self-Care</a>
           <a href="tienda.html?nuevo=true" class="footer-link">Lo Nuevo</a>
         </div>
       </div>
@@ -376,15 +384,22 @@
 <script>
 let catalogCache = [];
 
+function formatTonoMeta(tono) {
+  if (!tono) return '';
+  const parts = String(tono).split(',').map(s => s.trim()).filter(Boolean);
+  return parts.length > 2 ? `${parts.length} tonos disponibles` : tono;
+}
+
 function renderProductCard(p) {
   const hasDiscount = Number(p.descuento || 0) > 0;
   const agotado = Number(p.stock || 0) <= 0;
   const imgSrc = resolveImageUrl(p.imagen_url);
+  const metaText = [p.tamano, formatTonoMeta(p.tono)].filter(Boolean).join(' · ');
   return `
   <article class="product-card fade-in" data-product-id="${p.id}">
     <div class="product-card-img">
       <a href="producto.html?id=${p.id}">
-        <img src="${imgSrc}" onerror="handleImgError(this)" alt="${p.nombre}" loading="lazy" />
+        <img src="${imgSrc}" onerror="handleImgError(this)" alt="${escapeHtml(p.nombre)}" loading="lazy" />
       </a>
       <div class="product-card-badges">
         ${p.es_nuevo ? '<span class="badge tag-new">Nuevo</span>' : ''}
@@ -397,9 +412,9 @@ function renderProductCard(p) {
       </div>
     </div>
     <div class="product-card-body">
-      <div class="product-brand">${p.marca || 'K-Beauty'}</div>
-      <a href="producto.html?id=${p.id}"><div class="product-name">${p.nombre}</div></a>
-      ${p.tamano || p.tono ? `<div class="product-meta-pill">${[p.tamano, p.tono].filter(Boolean).join(' · ')}</div>` : ''}
+      <div class="product-brand">${escapeHtml(p.marca || 'Shiny Skin')}</div>
+      <a href="producto.html?id=${p.id}"><div class="product-name">${escapeHtml(p.nombre)}</div></a>
+      ${metaText ? `<div class="product-meta-pill">${escapeHtml(metaText)}</div>` : ''}
       <div class="product-price">
         <span class="price-main">${formatCurrency(p.precio_final)}</span>
         ${hasDiscount ? `<span class="price-original">${formatCurrency(p.precio_venta)}</span>` : ''}
@@ -447,6 +462,9 @@ function addToCart(productId, event) {
 async function initHome() {
   catalogCache = await fetchProductos();
   document.getElementById('statProductos').textContent = `${catalogCache.length}+`;
+  const uniqueBrands = new Set(catalogCache.map(p => p.marca).filter(Boolean)).size;
+  const sm = document.getElementById('statMarcas');
+  if (sm && uniqueBrands > 0) sm.textContent = `${uniqueBrands}+`;
   const skCount = catalogCache.filter(p => matchesCategoryFilter(p, 'skincare')).length;
   const hc = document.getElementById('homeCountSkincare');
   if (hc && skCount > 0) hc.textContent = `${skCount} productos disponibles`;

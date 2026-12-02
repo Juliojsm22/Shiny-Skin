@@ -29,6 +29,7 @@
       <a href="tienda.html" class="nav-link active" data-cat-nav="all">Catálogo</a>
       <a href="tienda.html?cat=skincare" class="nav-link" data-cat-nav="skincare">Skincare</a>
       <a href="tienda.html?cat=makeup" class="nav-link" data-cat-nav="makeup">Makeup</a>
+      <a href="tienda.html?cat=selfcare" class="nav-link" data-cat-nav="selfcare">Self-Care</a>
       <a href="tienda.html?nuevo=true" class="nav-link" data-cat-nav="nuevo">Lo Nuevo</a>
       <a href="#" class="nav-link" onclick="event.preventDefault();openTrackingModal()">📦 Rastrear pedido</a>
     </nav>
@@ -91,9 +92,9 @@
           <input class="price-input" type="number" id="maxPrice" min="0" placeholder="Máx" oninput="filterProducts()" />
         </div>
         <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;">
-          <button type="button" class="badge badge-muted" style="cursor:pointer;" onclick="setPriceRange(0,550)">Hasta C$550</button>
-          <button type="button" class="badge badge-muted" style="cursor:pointer;" onclick="setPriceRange(550,800)">C$550–800</button>
-          <button type="button" class="badge badge-muted" style="cursor:pointer;" onclick="setPriceRange(800,99999)">C$800+</button>
+          <button type="button" class="badge badge-muted" style="cursor:pointer;" onclick="setPriceRange(0,600)">Hasta C$600</button>
+          <button type="button" class="badge badge-muted" style="cursor:pointer;" onclick="setPriceRange(600,1000)">C$600–1,000</button>
+          <button type="button" class="badge badge-muted" style="cursor:pointer;" onclick="setPriceRange(1000,99999)">C$1,000+</button>
         </div>
       </div>
 
@@ -168,20 +169,28 @@ let allProducts = [];
 let catFilter = 'all';
 let brandFilter = '';
 let currentPage = 1;
-const PAGE_SIZE = 9;
+const PAGE_SIZE = 12;
 
 const CATEGORY_DEFS = [
-  { key: 'all',         label: 'Todos los productos', sub: false },
-  { key: 'skincare',    label: '✨ Skincare',          sub: false },
-  { key: 'limpiadores', label: '💧 Limpiadores',       sub: true },
-  { key: 'serums',      label: '🧪 Sueros & Esencias', sub: true },
-  { key: 'hidratantes', label: '🧴 Hidratantes',       sub: true },
-  { key: 'protectores', label: '☀️ Protectores Solares', sub: true },
-  { key: 'mascarillas', label: '🌿 Mascarillas',       sub: true },
-  { key: 'tonicos',     label: '💦 Tónicos',           sub: true },
-  { key: 'makeup',      label: '💄 Makeup',            sub: false },
-  { key: 'labios',      label: '💋 Labios',            sub: true },
-  { key: 'rostro',      label: '🫧 Rostro',            sub: true },
+  { key: 'all',          label: 'Todos los productos',     sub: false },
+  { key: 'skincare',     label: '✨ Skincare',              sub: false },
+  { key: 'limpiadores',  label: '💧 Limpiadores',           sub: true },
+  { key: 'serums',       label: '🧪 Sueros & Esencias',     sub: true },
+  { key: 'hidratantes',  label: '🧴 Hidratantes & Cremas',  sub: true },
+  { key: 'protectores',  label: '☀️ Protectores Solares',   sub: true },
+  { key: 'mascarillas',  label: '🌿 Mascarillas & Parches', sub: true },
+  { key: 'tonicos',      label: '💦 Tónicos',               sub: true },
+  { key: 'sets',         label: '🎁 Sets & Kits',           sub: true },
+  { key: 'makeup',       label: '💄 Makeup',                sub: false },
+  { key: 'labios',       label: '💋 Labios',                sub: true },
+  { key: 'rostro',       label: '🫧 Rostro',                sub: true },
+  { key: 'ojos',         label: '👁️ Cejas & Ojos',          sub: true },
+  { key: 'brochas',      label: '🖌️ Brochas & Accesorios',  sub: true },
+  { key: 'selfcare',     label: '🛁 Self-Care',             sub: false },
+  { key: 'capilar',      label: '💆‍♀️ Cuidado Capilar',       sub: true },
+  { key: 'fragancias',   label: '🌸 Fragancias & Mists',    sub: true },
+  { key: 'exfoliantes',  label: '🫧 Exfoliantes Corporales', sub: true },
+  { key: 'corporales',   label: '🥥 Cremas Corporales',     sub: true },
 ];
 
 async function init() {
@@ -216,6 +225,7 @@ function handleURLParams() {
   if (nuevo === 'true') document.querySelector('[data-cat-nav="nuevo"]')?.classList.add('active');
   else if (catFilter === 'skincare') document.querySelector('[data-cat-nav="skincare"]')?.classList.add('active');
   else if (catFilter === 'makeup') document.querySelector('[data-cat-nav="makeup"]')?.classList.add('active');
+  else if (catFilter === 'selfcare') document.querySelector('[data-cat-nav="selfcare"]')?.classList.add('active');
   else document.querySelector('[data-cat-nav="all"]')?.classList.add('active');
 }
 
@@ -405,14 +415,21 @@ function setView(v) {
   document.getElementById('gridViewBtn').classList.toggle('active', v !== 'list');
 }
 
+function formatTonoMeta(tono) {
+  if (!tono) return '';
+  const parts = String(tono).split(',').map(s => s.trim()).filter(Boolean);
+  return parts.length > 2 ? `${parts.length} tonos disponibles` : tono;
+}
+
 function renderProductCard(p) {
   const hasDiscount = Number(p.descuento || 0) > 0;
   const agotado = Number(p.stock || 0) <= 0;
   const imgSrc = resolveImageUrl(p.imagen_url);
+  const metaText = [p.tamano, formatTonoMeta(p.tono)].filter(Boolean).join(' · ');
   return `<article class="product-card fade-in" data-product-id="${p.id}">
     <div class="product-card-img">
       <a href="producto.html?id=${p.id}">
-        <img src="${imgSrc}" onerror="handleImgError(this)" alt="${p.nombre}" loading="lazy"/>
+        <img src="${imgSrc}" onerror="handleImgError(this)" alt="${escapeHtml(p.nombre)}" loading="lazy"/>
       </a>
       <div class="product-card-badges">
         ${p.es_nuevo ? '<span class="badge tag-new">Nuevo</span>' : ''}
@@ -421,9 +438,9 @@ function renderProductCard(p) {
       </div>
     </div>
     <div class="product-card-body">
-      <div class="product-brand">${p.marca || 'K-Beauty'} · <span style="font-weight:500;text-transform:none;">${p.categoria || ''}</span></div>
-      <a href="producto.html?id=${p.id}"><div class="product-name">${p.nombre}</div></a>
-      ${p.tamano || p.tono ? `<div class="product-meta-pill">${[p.tamano, p.tono].filter(Boolean).join(' · ')}</div>` : ''}
+      <div class="product-brand">${escapeHtml(p.marca || 'Shiny Skin')} · <span style="font-weight:500;text-transform:none;">${escapeHtml(p.categoria || '')}</span></div>
+      <a href="producto.html?id=${p.id}"><div class="product-name">${escapeHtml(p.nombre)}</div></a>
+      ${metaText ? `<div class="product-meta-pill">${escapeHtml(metaText)}</div>` : ''}
       <div class="product-price">
         <span class="price-main">${formatCurrency(p.precio_final)}</span>
         ${hasDiscount ? `<span class="price-original">${formatCurrency(p.precio_venta)}</span>` : ''}

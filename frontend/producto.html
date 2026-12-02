@@ -28,6 +28,7 @@
       <a href="tienda.html" class="nav-link active">Catálogo</a>
       <a href="tienda.html?cat=skincare" class="nav-link">Skincare</a>
       <a href="tienda.html?cat=makeup" class="nav-link">Makeup</a>
+      <a href="tienda.html?cat=selfcare" class="nav-link">Self-Care</a>
       <a href="#" class="nav-link" onclick="event.preventDefault();openTrackingModal()">📦 Rastrear pedido</a>
     </nav>
     <div class="navbar-actions">
@@ -82,6 +83,7 @@
 <script>
 let productData = null;
 let qty = 1;
+let selectedShade = '';
 
 async function init() {
   const params = new URLSearchParams(window.location.search);
@@ -117,12 +119,25 @@ async function init() {
     ? productData.beneficios.split('·').map(b => b.trim()).filter(Boolean).map(b => `<div class="beneficio-item"><div class="beneficio-dot"></div><span>${b}</span></div>`).join('')
     : '';
 
+  const shades = productData.tono
+    ? String(productData.tono).split(',').map(s => s.trim()).filter(Boolean)
+    : [];
+  selectedShade = shades.length > 0 ? shades[0] : '';
+
   const specs = [
     productData.categoria ? `📂 ${productData.categoria}` : null,
     productData.tamano ? `⚖️ Contenido: ${productData.tamano}` : null,
-    productData.tono ? `🎨 Tono: ${productData.tono}` : null,
+    shades.length === 1 ? `🎨 Tono: ${shades[0]}` : (shades.length > 1 ? `🎨 ${shades.length} tonos disponibles` : null),
     productData.sku ? `🏷️ SKU: ${productData.sku}` : null,
   ].filter(Boolean);
+
+  const shadeSelectorHTML = shades.length > 1 ? `
+      <div style="margin-bottom:20px;padding:12px 14px;background:var(--color-surface-2);border-radius:var(--radius-md);border:1px solid var(--color-surface-3);">
+        <div style="font-size:0.75rem;font-weight:700;color:var(--color-primary-dark);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:8px;">🎨 Tonos / Variantes disponibles <span id="selectedShadeLbl" style="color:var(--color-primary);text-transform:none;font-weight:600;">· Seleccionado: ${escapeHtml(selectedShade)}</span></div>
+        <div id="shadePills" style="display:flex;flex-wrap:wrap;gap:6px;">
+          ${shades.map((sh, i) => `<button type="button" class="badge ${i === 0 ? 'badge-primary' : 'badge-muted'}" style="cursor:pointer;border:none;padding:6px 12px;font-size:0.78rem;" onclick="selectShade(this, '${escapeHtml(sh).replace(/'/g, "\\'")}')">${escapeHtml(sh)}</button>`).join('')}
+        </div>
+      </div>` : '';
 
   document.getElementById('productDetail').className = '';
   document.getElementById('productDetail').innerHTML = `
@@ -154,9 +169,11 @@ async function init() {
         ${hasDiscount ? `<span class="producto-descuento">-${productData.descuento}% OFF</span>` : ''}
       </div>
 
-      ${specs.length ? `<div class="producto-specs">${specs.map(s => `<span class="spec-chip">${s}</span>`).join('')}</div>` : ''}
+      ${specs.length ? `<div class="producto-specs">${specs.map(s => `<span class="spec-chip">${escapeHtml(s)}</span>`).join('')}</div>` : ''}
 
-      <p class="producto-descripcion">${productData.descripcion || 'Fórmula original importada por Shiny Skin para el cuidado y belleza de tu piel.'}</p>
+      ${shadeSelectorHTML}
+
+      <p class="producto-descripcion">${escapeHtml(productData.descripcion || 'Fórmula original importada por Shiny Skin para el cuidado y belleza de tu piel.')}</p>
 
       ${beneficiosHTML ? `<div class="producto-beneficios"><div style="font-size:0.78rem;font-weight:700;color:var(--color-primary-dark);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px;">Beneficios clave</div>${beneficiosHTML}</div>` : ''}
 
@@ -195,6 +212,20 @@ async function init() {
   loadRelated(products);
 }
 
+function selectShade(btn, shade) {
+  selectedShade = shade;
+  document.querySelectorAll('#shadePills button').forEach(b => {
+    b.classList.remove('badge-primary');
+    b.classList.add('badge-muted');
+  });
+  if (btn) {
+    btn.classList.remove('badge-muted');
+    btn.classList.add('badge-primary');
+  }
+  const lbl = document.getElementById('selectedShadeLbl');
+  if (lbl) lbl.textContent = `· Seleccionado: ${shade}`;
+}
+
 function setImg(src, thumb) {
   document.getElementById('mainImg').src = src;
   document.querySelectorAll('.gallery-thumb').forEach(t => t.classList.remove('active'));
@@ -219,13 +250,17 @@ function addToCartAndGo(event, stay = true) {
     return;
   }
 
+  const shadesCount = productData.tono ? String(productData.tono).split(',').filter(s => s.trim()).length : 0;
+  const itemName = (shadesCount > 1 && selectedShade) ? `${productData.nombre} (${selectedShade})` : productData.nombre;
+
   if (existing) {
     existing.cantidad += qty;
     existing.stock_max = productData.stock;
+    existing.nombre = itemName;
   } else {
     cart.push({
       id: productData.id,
-      nombre: productData.nombre,
+      nombre: itemName,
       precio: productData.precio_final,
       imagen: resolveImageUrl(productData.imagen_url),
       marca: productData.marca,
