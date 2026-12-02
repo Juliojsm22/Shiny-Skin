@@ -423,7 +423,7 @@ async function placeOrder(e) {
     monto_pago_cliente: (pago === 'efectivo_entrega' && !isNaN(rawMonto) && rawMonto >= total) ? rawMonto : null,
     notas: document.getElementById('ckNotas').value.trim(),
     canal: 'web',
-    items: cart.map(i => ({ product_id: i.id, cantidad: i.cantidad }))
+    items: cart.map(i => ({ product_id: i.id, cantidad: i.cantidad, tono: i.tono || '' }))
   };
 
   let createdOrder;

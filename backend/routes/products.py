@@ -1,3 +1,4 @@
+import json
 import os
 import uuid
 from werkzeug.utils import secure_filename
@@ -100,6 +101,23 @@ def _resolve_brand(brand_name: str, pais_origen: str = None):
     db.session.add(new_brand)
     db.session.flush()
     return new_brand
+
+
+def _serialize_imagenes_tonos(raw):
+    if raw is None or raw == '':
+        return None
+    if isinstance(raw, dict):
+        clean = {str(k).strip(): str(v).strip() for k, v in raw.items() if str(k).strip() and str(v).strip()}
+        return json.dumps(clean, ensure_ascii=False) if clean else None
+    if isinstance(raw, str):
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, dict):
+                clean = {str(k).strip(): str(v).strip() for k, v in parsed.items() if str(k).strip() and str(v).strip()}
+                return json.dumps(clean, ensure_ascii=False) if clean else None
+        except Exception:
+            pass
+    return None
 
 
 def _parse_bool(val, default=False):
@@ -262,6 +280,7 @@ def create_product():
         brand_id=brand.id if brand else None,
         imagen_url=imagen_url,
         imagen_url2=(data.get('imagen_url2') or '').strip() or None,
+        imagenes_tonos=_serialize_imagenes_tonos(data.get('imagenes_tonos')),
         es_nuevo=_parse_bool(data.get('es_nuevo'), False),
         es_destacado=_parse_bool(data.get('es_destacado'), False),
         activo=_parse_bool(data.get('activo'), True)
@@ -363,6 +382,9 @@ def update_product(id):
             motivo='Actualización desde ficha de producto',
             user_id=user.id if user else None
         ))
+
+    if 'imagenes_tonos' in data:
+        product.imagenes_tonos = _serialize_imagenes_tonos(data.get('imagenes_tonos'))
 
     if 'es_nuevo' in data:
         product.es_nuevo = _parse_bool(data['es_nuevo'])

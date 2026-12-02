@@ -1,3 +1,4 @@
+import json
 from werkzeug.security import generate_password_hash
 from models import (
     db, User, Category, Brand, Product, Order, OrderItem,
@@ -5,7 +6,7 @@ from models import (
     OrderStatusHistory, LoyaltyTransaction, SystemState
 )
 from catalog_data import (
-    CATALOG_VERSION, CATEGORIES_DATA, BRANDS_DATA, PRODUCTS_DATA
+    CATALOG_VERSION, CATALOG_MEDIA_VERSION, CATEGORIES_DATA, BRANDS_DATA, PRODUCTS_DATA
 )
 
 
@@ -110,6 +111,7 @@ def replace_catalog_with_official_2026(clean_demo_transactions: bool = True) -> 
             brand_id=brand_obj.id if brand_obj else None,
             imagen_url=pdata.get('imagen_url'),
             imagen_url2=pdata.get('imagen_url2'),
+            imagenes_tonos=json.dumps(pdata['imagenes_tonos'], ensure_ascii=False) if pdata.get('imagenes_tonos') else None,
             es_nuevo=pdata.get('es_nuevo', False),
             es_destacado=pdata.get('es_destacado', False),
             activo=pdata.get('activo', True),
@@ -117,22 +119,57 @@ def replace_catalog_with_official_2026(clean_demo_transactions: bool = True) -> 
         db.session.add(prod)
         created_products += 1
 
-    # 5. Registrar marca de versión para que la migración automática solo corra una vez
-    state = db.session.get(SystemState, 'catalog_sync_version')
-    if state:
-        state.value = CATALOG_VERSION
-    else:
-        db.session.add(SystemState(key='catalog_sync_version', value=CATALOG_VERSION))
+    # 5. Registrar marcas de versión para que las migraciones automáticas solo corran una vez
+    for k, v in (('catalog_sync_version', CATALOG_VERSION), ('catalog_media_version', CATALOG_MEDIA_VERSION)):
+        state = db.session.get(SystemState, k)
+        if state:
+            state.value = v
+        else:
+            db.session.add(SystemState(key=k, value=v))
 
     db.session.commit()
     summary = {
         'version': CATALOG_VERSION,
+        'media_version': CATALOG_MEDIA_VERSION,
         'categories': len(cat_map),
         'brands': len(brand_map),
         'products': created_products,
     }
     print(f"[CATALOG SYNC] Catálogo {CATALOG_VERSION} cargado: {summary}", flush=True)
     return summary
+
+
+def sync_catalog_media_urls() -> int:
+    """
+    Actualización NO destructiva de fotos HD principales e imágenes por tono (imagenes_tonos)
+    haciendo match por SKU. Conserva pedidos, facturas, stock y productos nuevos del admin.
+    """
+    media_by_sku = {
+        p['sku']: (
+            p.get('imagen_url'),
+            json.dumps(p['imagenes_tonos'], ensure_ascii=False) if p.get('imagenes_tonos') else None,
+        )
+        for p in PRODUCTS_DATA
+    }
+    updated = 0
+    for prod in Product.query.all():
+        if prod.sku in media_by_sku:
+            img_url, shades_json = media_by_sku[prod.sku]
+            if img_url:
+                prod.imagen_url = img_url
+            if shades_json:
+                prod.imagenes_tonos = shades_json
+            updated += 1
+
+    state = db.session.get(SystemState, 'catalog_media_version')
+    if state:
+        state.value = CATALOG_MEDIA_VERSION
+    else:
+        db.session.add(SystemState(key='catalog_media_version', value=CATALOG_MEDIA_VERSION))
+
+    db.session.commit()
+    print(f"[MEDIA SYNC] Fotos HD + tonos ({CATALOG_MEDIA_VERSION}) actualizadas en {updated} productos.", flush=True)
+    return updated
 
 
 def seed_db():

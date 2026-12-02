@@ -1,5 +1,6 @@
 from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime, date, timezone, timedelta
+import json
 
 db = SQLAlchemy()
 
@@ -131,6 +132,7 @@ class Product(db.Model):
     brand_id = db.Column(db.Integer, db.ForeignKey('brands.id'))
     imagen_url = db.Column(db.String(500))
     imagen_url2 = db.Column(db.String(500))
+    imagenes_tonos = db.Column(db.Text, nullable=True)  # JSON dict: {"Nombre Tono": "/img/productos/tonos/...jpg"}
     es_nuevo = db.Column(db.Boolean, default=False)
     es_destacado = db.Column(db.Boolean, default=False)
     activo = db.Column(db.Boolean, default=True)
@@ -173,6 +175,15 @@ class Product(db.Model):
         except Exception:
             return None
 
+    def get_imagenes_tonos(self) -> dict:
+        if not self.imagenes_tonos:
+            return {}
+        try:
+            parsed = json.loads(self.imagenes_tonos)
+            return parsed if isinstance(parsed, dict) else {}
+        except Exception:
+            return {}
+
     def to_dict(self):
         dias_venc = self.dias_para_vencer
         crit = self.stock_critico
@@ -208,6 +219,7 @@ class Product(db.Model):
             'pais_origen': self.marca.pais_origen if self.marca else None,
             'imagen_url': self.imagen_url,
             'imagen_url2': self.imagen_url2,
+            'imagenes_tonos': self.get_imagenes_tonos(),
             'es_nuevo': bool(self.es_nuevo),
             'es_destacado': bool(self.es_destacado),
             'activo': bool(self.activo),

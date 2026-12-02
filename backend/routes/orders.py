@@ -255,12 +255,14 @@ def create_order():
     if not isinstance(items_data, list) or not items_data:
         return jsonify({'error': 'El pedido debe incluir al menos un producto.'}), 400
 
-    # Agrupar cantidades por producto para validar stock real
+    # Agrupar cantidades por producto para validar stock real, preservando tono elegido por línea
     agrupados = {}
+    lineas_detalle = {}
     for raw in items_data:
         if not isinstance(raw, dict):
             return jsonify({'error': 'Formato inválido en los productos del pedido.'}), 400
         pid = raw.get('product_id') or raw.get('id')
+        tono_item = str(raw.get('tono') or '').strip()[:80]
         try:
             pid = int(pid)
             qty = int(raw.get('cantidad', 1))
@@ -269,6 +271,8 @@ def create_order():
         if qty <= 0:
             return jsonify({'error': 'La cantidad por producto debe ser mayor a cero.'}), 400
         agrupados[pid] = agrupados.get(pid, 0) + qty
+        line_key = (pid, tono_item)
+        lineas_detalle[line_key] = lineas_detalle.get(line_key, 0) + qty
 
     productos_map = {}
     for pid, total_qty in agrupados.items():
@@ -283,14 +287,15 @@ def create_order():
 
     subtotal = 0.0
     order_items = []
-    for pid, qty in agrupados.items():
+    for (pid, tono_item), qty in lineas_detalle.items():
         product = productos_map[pid]
         precio = product.precio_final
         item_sub = round(precio * qty, 2)
         subtotal += item_sub
+        nombre_linea = f'{product.nombre} ({tono_item})' if tono_item and tono_item.lower() not in product.nombre.lower() else product.nombre
         order_items.append(OrderItem(
             product_id=product.id,
-            nombre_producto=product.nombre,
+            nombre_producto=nombre_linea[:200],
             cantidad=qty,
             precio_unitario=precio,
             subtotal=item_sub

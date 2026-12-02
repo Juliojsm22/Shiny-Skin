@@ -1,7 +1,7 @@
 from sqlalchemy import inspect, text
 from werkzeug.security import generate_password_hash, check_password_hash
 from models import db, Product, Category, Motorizado, User, SystemState
-from catalog_data import CATALOG_VERSION
+from catalog_data import CATALOG_VERSION, CATALOG_MEDIA_VERSION
 
 
 def run_schema_migrations() -> bool:
@@ -30,6 +30,7 @@ def run_schema_migrations() -> bool:
             ('porcentaje_ganancia', 'FLOAT DEFAULT 0'),
             ('stock_fisico', 'INTEGER DEFAULT 0'),
             ('stock_online', 'INTEGER DEFAULT 0'),
+            ('imagenes_tonos', 'TEXT'),
         ],
         'inventory_movements': [
             ('ubicacion', "VARCHAR(20) DEFAULT 'online'"),
@@ -144,6 +145,12 @@ def run_data_migrations():
     if not sync_state or sync_state.value != CATALOG_VERSION:
         from seed import replace_catalog_with_official_2026
         replace_catalog_with_official_2026(clean_demo_transactions=True)
+
+    # 2b. Sincronización no destructiva de fotos HD + imágenes por tono (local + Render/PostgreSQL)
+    media_state = db.session.get(SystemState, 'catalog_media_version')
+    if not media_state or media_state.value != CATALOG_MEDIA_VERSION:
+        from seed import sync_catalog_media_urls
+        sync_catalog_media_urls()
 
     # 3. Asegurar línea en categorías (Skincare, Makeup, Selfcare)
     skincare_cat = Category.query.filter_by(nombre='Skincare').first()

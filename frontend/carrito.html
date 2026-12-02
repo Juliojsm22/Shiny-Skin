@@ -71,7 +71,10 @@ async function syncCartStock() {
       if (real) {
         item.precio = real.precio_final;
         item.stock_max = real.stock;
-        item.imagen = resolveImageUrl(real.imagen_url);
+        const shadeImg = (item.tono && real.imagenes_tonos && real.imagenes_tonos[item.tono])
+          ? real.imagenes_tonos[item.tono]
+          : real.imagen_url;
+        item.imagen = resolveImageUrl(shadeImg);
         if (item.cantidad > real.stock && real.stock > 0) {
           item.cantidad = real.stock;
           changed = true;
@@ -117,28 +120,28 @@ function render() {
       <span style="font-weight:700;font-size:0.95rem;color:var(--color-primary-darker);">${cart.length} producto${cart.length !== 1 ? 's' : ''} (${totalUnidades} uds.)</span>
       <button class="btn btn-ghost btn-sm" onclick="clearCart()" style="color:var(--color-danger);">🗑 Vaciar carrito</button>
     </div>
-    ${cart.map(item => `
-    <div class="cart-item" id="cartItem-${item.id}">
-      <div class="cart-item-img">
+    ${cart.map((item, idx) => `
+    <div class="cart-item" id="cartItem-${idx}">
+      <div class="cart-item-img" style="background:#ffffff;">
         <a href="producto.html?id=${item.id}">
-          <img src="${resolveImageUrl(item.imagen)}" onerror="handleImgError(this)" alt="${item.nombre}" />
+          <img src="${resolveImageUrl(item.imagen)}" onerror="handleImgError(this)" alt="${escapeHtml(item.nombre)}" style="object-fit:contain;padding:4px;background:#ffffff;" />
         </a>
       </div>
       <div class="cart-item-info">
-        <div class="cart-item-marca">${item.marca || 'K-Beauty'}</div>
-        <a href="producto.html?id=${item.id}"><div class="cart-item-name">${item.nombre}</div></a>
+        <div class="cart-item-marca">${escapeHtml(item.marca || 'Shiny Skin')}</div>
+        <a href="producto.html?id=${item.id}"><div class="cart-item-name">${escapeHtml(item.nombre)}</div></a>
         <div style="font-size:0.82rem;color:var(--color-text-muted);">
           Precio unitario: <strong>${formatCurrency(item.precio)}</strong>
           ${item.stock_max ? ` · <span style="font-size:0.76rem;">Disponibles: ${item.stock_max}</span>` : ''}
         </div>
         <div class="cart-item-controls" style="margin-top:10px;">
           <div class="cantidad-selector">
-            <button class="qty-btn" onclick="changeQty(${item.id}, -1)">–</button>
+            <button class="qty-btn" onclick="changeQty(${idx}, -1)">–</button>
             <span class="qty-display">${item.cantidad}</span>
-            <button class="qty-btn" onclick="changeQty(${item.id}, 1)">+</button>
+            <button class="qty-btn" onclick="changeQty(${idx}, 1)">+</button>
           </div>
           <div class="cart-item-price">${formatCurrency(item.precio * item.cantidad)}</div>
-          <button class="btn-remove-item" onclick="removeItem(${item.id})">🗑 Quitar</button>
+          <button class="btn-remove-item" onclick="removeItem(${idx})">🗑 Quitar</button>
         </div>
       </div>
     </div>`).join('')}
@@ -200,12 +203,13 @@ function render() {
   </div>`;
 }
 
-function changeQty(id, delta) {
+function changeQty(idx, delta) {
   const cart = getCart();
-  const item = cart.find(i => i.id == id);
+  const item = cart[idx];
   if (!item) return;
   const maxS = Number(item.stock_max || 99);
-  if (delta > 0 && item.cantidad + delta > maxS) {
+  const totalSameProd = cart.filter(i => i.id == item.id).reduce((s, i) => s + Number(i.cantidad || 0), 0);
+  if (delta > 0 && totalSameProd + delta > maxS) {
     showToast(`Solo quedan ${maxS} unidades disponibles de este producto.`, 'error');
     return;
   }
@@ -214,8 +218,10 @@ function changeQty(id, delta) {
   render();
 }
 
-function removeItem(id) {
-  saveCart(getCart().filter(i => i.id != id));
+function removeItem(idx) {
+  const cart = getCart();
+  cart.splice(idx, 1);
+  saveCart(cart);
   render();
   showToast('Producto retirado del carrito', 'info');
 }
