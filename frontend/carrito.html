@@ -70,13 +70,17 @@ async function syncCartStock() {
       const real = liveStockMap[item.id];
       if (real) {
         item.precio = real.precio_final;
-        item.stock_max = real.stock;
+        const stInfo = typeof getProductShadeStockInfo === 'function'
+          ? getProductShadeStockInfo(real, item.tono || '')
+          : { stock: real.stock };
+        const liveAvail = Number(stInfo.stock || 0);
+        item.stock_max = liveAvail;
         const shadeImg = (item.tono && real.imagenes_tonos && real.imagenes_tonos[item.tono])
           ? real.imagenes_tonos[item.tono]
           : real.imagen_url;
         item.imagen = resolveImageUrl(shadeImg);
-        if (item.cantidad > real.stock && real.stock > 0) {
-          item.cantidad = real.stock;
+        if (item.cantidad > liveAvail && liveAvail > 0) {
+          item.cantidad = liveAvail;
           changed = true;
         }
       }
@@ -207,10 +211,12 @@ function changeQty(idx, delta) {
   const cart = getCart();
   const item = cart[idx];
   if (!item) return;
-  const maxS = Number(item.stock_max || 99);
-  const totalSameProd = cart.filter(i => i.id == item.id).reduce((s, i) => s + Number(i.cantidad || 0), 0);
-  if (delta > 0 && totalSameProd + delta > maxS) {
-    showToast(`Solo quedan ${maxS} unidades disponibles de este producto.`, 'error');
+  const maxS = Number(item.stock_max ?? 99);
+  const totalSameLine = item.tono
+    ? cart.filter(i => i.id == item.id && (i.tono || '') === item.tono).reduce((s, i) => s + Number(i.cantidad || 0), 0)
+    : cart.filter(i => i.id == item.id).reduce((s, i) => s + Number(i.cantidad || 0), 0);
+  if (delta > 0 && totalSameLine + delta > maxS) {
+    showToast(`Solo quedan ${maxS} unidades disponibles${item.tono ? ` en "${item.tono}"` : ' de este producto'}.`, 'error');
     return;
   }
   item.cantidad = Math.max(1, item.cantidad + delta);

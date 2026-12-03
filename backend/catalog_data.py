@@ -7,8 +7,10 @@ Fuente única de verdad para seed.py, migración automática de Render/PostgreSQ
 - Costo estimado inicial: precio_venta / 1.75 (margen del 75%)
 """
 
+from november_inventory_data import CATALOG_STOCK_SYNC_VERSION, NOVEMBER_2026_INVENTORY
+
 CATALOG_VERSION = '2026-canva-v1'
-CATALOG_MEDIA_VERSION = '2026-hq-sizes-v3'
+CATALOG_MEDIA_VERSION = '2026-hq-nov-v4'
 MERGED_LEGACY_SKUS = {
     'SLF-TRH-002': 'SLF-TRH-001',
     'SLF-TRH-003': 'SLF-TRH-001',
@@ -94,6 +96,10 @@ BRANDS_DATA = [
     {'nombre': 'Sol de Janeiro', 'pais_origen': 'Estados Unidos', 'descripcion': 'Fragancias y mists inspirados en el verano brasileño'},
     {'nombre': 'Tree Hut', 'pais_origen': 'Estados Unidos', 'descripcion': 'Exfoliantes corporales con azúcar y manteca de karité'},
     {'nombre': 'eos', 'pais_origen': 'Estados Unidos', 'descripcion': 'Lociones corporales hidratantes con manteca de karité'},
+    {'nombre': 'PATRICK TA', 'pais_origen': 'Estados Unidos', 'descripcion': 'Maquillaje de lujo y rubores dúo crema + polvo de acabado luminoso'},
+    {'nombre': 'HUDA BEAUTY', 'pais_origen': 'Emiratos Árabes Unidos', 'descripcion': 'Maquillaje profesional icónico de alta fijación y acabado airbrush'},
+    {'nombre': 'Vichy', 'pais_origen': 'Francia', 'descripcion': 'Dermocosmética francesa con agua volcánica rica en minerales'},
+    {'nombre': 'mixsoon', 'pais_origen': 'Corea del Sur', 'descripcion': 'Skincare coreano minimalista y vegano a base de extractos fermentados'},
 ]
 
 
@@ -326,6 +332,25 @@ SHADE_IMAGES_BY_SLUG = {
         'Coconut Waters': '/img/productos/p73_02_eos_coconut_waters.jpg',
         'Fresh & Cozy': '/img/productos/p73_03_eos_fresh_cozy.jpg',
     },
+    'nov_02_nyx_jelly_job': {
+        'Jellybean': '/img/productos/tonos/nov_02_nyx_jelly_job__jellybean.jpg',
+        'Cherry Jelly': '/img/productos/tonos/nov_02_nyx_jelly_job__cherry_jelly.jpg',
+        'Jelly Filled': '/img/productos/tonos/nov_02_nyx_jelly_job__jelly_filled.jpg',
+    },
+    'nov_03_patrick_ta_mini_blush': {
+        'She Goes To The Gym': '/img/productos/tonos/nov_03_patrick_ta_mini_blush__she_goes_to_the_gym.jpg',
+        "She's That Girl": '/img/productos/tonos/nov_03_patrick_ta_mini_blush__shes_that_girl.jpg',
+        "She's Blushing": '/img/productos/tonos/nov_03_patrick_ta_mini_blush__shes_blushing.jpg',
+    },
+    'nov_04_huda_easy_bake_mini': {
+        'Cherry Blossom': '/img/productos/tonos/nov_04_huda_easy_bake_mini__cherry_blossom.jpg',
+        'Pound Cake': '/img/productos/tonos/nov_04_huda_easy_bake_mini__pound_cake.jpg',
+    },
+    'nov_05_elf_soft_glam_blush_stick': {
+        'Muted Mauve': '/img/productos/tonos/nov_05_elf_soft_glam_blush_stick__muted_mauve.jpg',
+        'Plum Intended': '/img/productos/tonos/nov_05_elf_soft_glam_blush_stick__plum_intended.jpg',
+        'Heat Check': '/img/productos/tonos/nov_05_elf_soft_glam_blush_stick__heat_check.jpg',
+    },
 }
 
 # Fotos HD individuales por tamaño / presentación exacta (36 SKUs en 16 productos agrupados)
@@ -375,7 +400,23 @@ def _make_product(
     imagenes_tonos=None
 ):
     precio_venta = round(float(precio_usd) * USD_TO_NIO, 2)
-    precio_costo = round(precio_venta / (1.0 + DEFAULT_MARGIN_PCT / 100.0), 2)
+    inv_rec = NOVEMBER_2026_INVENTORY.get(sku)
+    if inv_rec and inv_rec.get('cost_usd') and float(inv_rec['cost_usd']) > 0:
+        precio_costo = round(float(inv_rec['cost_usd']) * USD_TO_NIO, 2)
+        porcentaje_ganancia = round(((precio_venta - precio_costo) / precio_costo) * 100.0, 2)
+    else:
+        precio_costo = round(precio_venta / (1.0 + DEFAULT_MARGIN_PCT / 100.0), 2)
+        porcentaje_ganancia = DEFAULT_MARGIN_PCT
+
+    if inv_rec:
+        stock_fisico = int(inv_rec.get('fisico', 0))
+        stock_online = int(inv_rec.get('online', 0))
+        stock_tonos = {k: dict(v) for k, v in inv_rec['tonos'].items()} if inv_rec.get('tonos') else None
+    else:
+        stock_fisico = DEFAULT_STOCK_FISICO
+        stock_online = DEFAULT_STOCK_ONLINE
+        stock_tonos = None
+
     default_shades_key = 'p54_01_tirtir_mini' if sku == 'MKP-TIR-002' else img_slug
     return {
         'sku': sku,
@@ -388,13 +429,14 @@ def _make_product(
         'fecha_vencimiento': None,
         'precio_usd': float(precio_usd),
         'precio_costo': precio_costo,
-        'porcentaje_ganancia': DEFAULT_MARGIN_PCT,
+        'porcentaje_ganancia': porcentaje_ganancia,
         'precio_venta': precio_venta,
         'descuento': float(descuento or 0),
-        'stock_fisico': DEFAULT_STOCK_FISICO,
-        'stock_online': DEFAULT_STOCK_ONLINE,
-        'stock': DEFAULT_STOCK_FISICO + DEFAULT_STOCK_ONLINE,
+        'stock_fisico': stock_fisico,
+        'stock_online': stock_online,
+        'stock': stock_fisico + stock_online,
         'stock_minimo': DEFAULT_STOCK_MINIMO,
+        'stock_tonos': stock_tonos,
         'descripcion': descripcion,
         'beneficios': beneficios,
         'ingredientes': ingredientes,
@@ -1911,5 +1953,79 @@ PRODUCTS_DATA = [
         tamano='473 ml', tono='Vanilla Cashmere, Coconut Waters, Fresh & Cozy', es_nuevo=True, es_destacado=True,
         beneficios='Hidratación 24 horas · Rápida absorción no grasa · 3 aromas icónicos',
         ingredientes='Manteca de Karité 100% natural, Aceite de Karité, Vitamina E'
+    ),
+
+    # ==================== NOVIEMBRE 2026 — INGRESOS ADICIONALES (9 SKUs) ====================
+    _make_product(
+        'MKP-G2B-002', 'got2b Glued Styling Spiking Glue', 'got2b',
+        'Cejas & Ojos', 'Makeup', 9, 'nov_01_got2b_spiking_glue',
+        'Gel fijador de agarre extremo resistente al agua en presentación de viaje (1.25 oz). Ideal para laminar y fijar cejas o baby hairs durante todo el día sin dejar residuos.',
+        tamano='35 g / 1.25 oz', es_nuevo=True,
+        beneficios='Fijación extrema todo el día · Resistente al agua · Ideal para laminado de cejas y baby hairs',
+        ingredientes='Fórmula fijadora de alta retención resistente a la humedad'
+    ),
+    _make_product(
+        'MKP-NYX-006', 'NYX Jelly Job Lip Gloss', 'NYX Professional Makeup',
+        'Labios', 'Makeup', 18, 'nov_02_nyx_jelly_job',
+        'Brillo labial de textura jelly ligera y no pegajosa con efecto espejo y volumen jugoso. Enriquecido con aceite de cereza dulce y complejo de péptidos para hidratar y suavizar los labios.',
+        tamano='7.5 ml', tono='Jellybean, Cherry Jelly, Jelly Filled', es_nuevo=True, es_destacado=True,
+        beneficios='Brillo efecto vidrio sin sensación pegajosa · Con aceite de cereza y péptidos · Aplicador espátula flexible',
+        ingredientes='Aceite de Cereza Dulce, Complejo de Péptidos, Escualano'
+    ),
+    _make_product(
+        'MKP-PTK-001', 'PATRICK TA Mini Major Headlines Double-Take Crème & Powder Blush Duo', 'PATRICK TA',
+        'Rostro', 'Makeup', 35, 'nov_03_patrick_ta_mini_blush',
+        'Icónico dúo de rubor en formato mini de viaje que combina un rubor en polvo aterciopelado con un rubor en crema luminoso para lograr un rubor multidimensional de larga duración.',
+        tamano='4.4 g', tono="She Goes To The Gym, She's That Girl, She's Blushing", es_nuevo=True, es_destacado=True,
+        beneficios='Fórmula doble crema + polvo · Acabado luminoso multidimensional · Formato mini de lujo',
+        ingredientes='Pigmentos micronizados, Emolientes hidratantes de efecto dewy'
+    ),
+    _make_product(
+        'MKP-HDA-001', 'HUDA BEAUTY Easy Bake Loose Baking & Setting Powder (Mini)', 'HUDA BEAUTY',
+        'Rostro', 'Makeup', 35, 'nov_04_huda_easy_bake_mini',
+        'Polvo suelto ultrafino en formato mini (Baby Bake) que sella el maquillaje, ilumina la zona de las ojeras, difumina poros y controla el brillo con un acabado suave tipo filtro sin flashback.',
+        tamano='6 g', tono='Cherry Blossom, Pound Cake', es_nuevo=True, es_destacado=True,
+        beneficios='Difumina poros y líneas finas · Ilumina y sella hasta 10h · Incluye mini esponja aplicadora',
+        ingredientes='Vitamina E, Polvo de Almidón de Arroz, Pigmentos ultrafinos'
+    ),
+    _make_product(
+        'MKP-ELF-015', 'e.l.f. Soft Glam Cream Blush Stick', 'e.l.f.',
+        'Rostro', 'Makeup', 13, 'nov_05_elf_soft_glam_blush_stick',
+        'Rubor en barra cremoso y modulable de acabado satinado difuminado. Se desliza suavemente y se funde con la piel para un toque de color natural enriquecido con manteca de karité.',
+        tamano='6.5 g', tono='Muted Mauve, Plum Intended, Heat Check', es_nuevo=True,
+        beneficios='Textura cremosa fácil de difuminar · Acabado satinado soft-glam · Vegano y cruelty-free',
+        ingredientes='Manteca de Karité 2%, Aceite de Semilla de Girasol 1%, Vitamina E'
+    ),
+    _make_product(
+        'SKN-DRA-002', 'Dr. Althea 345 Relief Cream Mist', 'Dr. Althea',
+        'Hidratantes & Cremas', 'Skincare', 25, 'nov_06_dr_althea_345_mist',
+        'Bruma facial bifásica que combina una capa de crema nutritiva con esencia hidratante en micro-rocío para calmar rojeces, refrescar e hidratar la barrera cutánea en cualquier momento del día.',
+        tamano='100 ml', es_nuevo=True,
+        beneficios='Fórmula bifásica crema + esencia · Calma y fortalece la barrera · Uso antes o después del maquillaje',
+        ingredientes='Centella Asiática, Pantenol, Ácido Hialurónico, Ceramidas'
+    ),
+    _make_product(
+        'SKN-MDC-006', 'medicube PDRN Pink Collagen Gel Mask (Unidad)', 'medicube',
+        'Mascarillas & Parches', 'Skincare', 6, 'nov_07_medicube_pdrn_gel_mask',
+        'Mascarilla facial de hidrogel que pasa de rosado a transparente al absorberse, infusionada con PDRN de salmón y colágeno de bajo peso molecular para un efecto glass skin y mayor elasticidad.',
+        tamano='28 g (1 ud)', es_nuevo=True,
+        beneficios='Efecto glass skin inmediato · Mejora elasticidad y luminosidad · Hidrogel que cambia a transparente',
+        ingredientes='Salmón PDRN, Colágeno Hidrolizado de bajo peso molecular, Niacinamida, Péptidos'
+    ),
+    _make_product(
+        'SKN-VCH-001', 'Vichy Minéral 89 Hyaluronic Acid Booster', 'Vichy',
+        'Sueros & Esencias', 'Skincare', 27, 'nov_08_vichy_mineral_89',
+        'Concentrado fortificante e hidratante diario formulado con 89% de Agua Volcánica de Vichy y ácido hialurónico puro. Rellena, hidrata y protege la barrera cutánea frente a agresiones externas.',
+        tamano='50 ml', es_nuevo=True,
+        beneficios='Hidrata y rellena al instante · Fortalece la barrera cutánea · Fórmula minimalista sin fragancia',
+        ingredientes='89% Agua Volcánica de Vichy (15 minerales), Ácido Hialurónico Puro'
+    ),
+    _make_product(
+        'SKN-MXS-001', 'mixsoon Bean Essence', 'mixsoon',
+        'Sueros & Esencias', 'Skincare', 23, 'nov_09_mixsoon_bean_essence',
+        'Esencia coreana viral 2 en 1 a base de extracto de soya fermentada que hidrata profundamente, equilibra la producción de sebo y exfolia suavemente células muertas sin irritar la piel.',
+        tamano='50 ml', es_nuevo=True, es_destacado=True,
+        beneficios='Hidratación profunda + exfoliación suave · Mejora textura y poros · Fórmula vegana K-Beauty',
+        ingredientes='Extracto Fermentado de Soya, Cebada, Granada y Pera'
     ),
 ]

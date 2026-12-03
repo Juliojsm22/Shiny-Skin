@@ -133,6 +133,7 @@ class Product(db.Model):
     imagen_url = db.Column(db.String(500))
     imagen_url2 = db.Column(db.String(500))
     imagenes_tonos = db.Column(db.Text, nullable=True)  # JSON dict: {"Nombre Tono": "/img/productos/tonos/...jpg"}
+    stock_tonos = db.Column(db.Text, nullable=True)     # JSON dict: {"Nombre Tono": {"fisico": 2, "online": 1, "stock": 3}}
     es_nuevo = db.Column(db.Boolean, default=False)
     es_destacado = db.Column(db.Boolean, default=False)
     activo = db.Column(db.Boolean, default=True)
@@ -184,6 +185,168 @@ class Product(db.Model):
         except Exception:
             return {}
 
+    def get_stock_tonos(self) -> dict:
+        if not self.stock_tonos:
+            return {}
+        try:
+            parsed = json.loads(self.stock_tonos)
+            if not isinstance(parsed, dict):
+                return {}
+            clean = {}
+            for k, v in parsed.items():
+                key = str(k).strip()
+                if not key:
+                    continue
+                if isinstance(v, dict):
+                    fis = max(0, int(v.get('fisico') or 0))
+                    onl = max(0, int(v.get('online') or 0))
+                    clean[key] = {'fisico': fis, 'online': onl, 'stock': fis + onl}
+                else:
+                    tot = max(0, int(v or 0))
+                    clean[key] = {'fisico': tot, 'online': 0, 'stock': tot}
+            return clean
+        except Exception:
+            return {}
+
+    def set_stock_tonos(self, mapping, resync_totals: bool = True):
+        if not mapping or not isinstance(mapping, dict):
+            self.stock_tonos = None
+            return
+        clean = {}
+        tot_fis = 0
+        tot_onl = 0
+        for k, v in mapping.items():
+            key = str(k).strip()
+            if not key:
+                continue
+            if isinstance(v, dict):
+                fis = max(0, int(v.get('fisico') or 0))
+                onl = max(0, int(v.get('online') or 0))
+            else:
+                fis = max(0, int(v or 0))
+                onl = 0
+            clean[key] = {'fisico': fis, 'online': onl, 'stock': fis + onl}
+            tot_fis += fis
+            tot_onl += onl
+        self.stock_tonos = json.dumps(clean, ensure_ascii=False) if clean else None
+        if resync_totals and clean:
+            self.stock_fisico = tot_fis
+            self.stock_online = tot_onl
+            self.stock = tot_fis + tot_onl
+
+    def resolve_tone_key(self, tone_name: str):
+        if not tone_name:
+            return None
+        st = self.get_stock_tonos()
+        if not st:
+            return None
+        raw = str(tone_name).strip()
+        if raw in st:
+            return raw
+        low = raw.lower().replace('\u2019', "'")
+        for k in st.keys():
+            if k.lower().replace('\u2019', "'") == low:
+                return k
+        return None
+
+    def extract_tone_from_line_name(self, nombre_linea: str):
+        """Extrae el tono desde el nombre guardado en OrderItem/InvoiceItem: 'Producto (Tono)'."""
+        st = self.get_stock_tonos()
+        if not st or not nombre_linea:
+            return None
+        text_name = str(nombre_linea).strip()
+        if text_name.endswith(')') and '(' in text_name:
+            candidate = text_name[text_name.rfind('(') + 1:-1].strip()
+            resolved = self.resolve_tone_key(candidate)
+            if resolved:
+                return resolved
+        return None
+
+    def get_tone_stock(self, tone_name: str):
+        key = self.resolve_tone_key(tone_name)
+        if not key:
+            return None
+        return self.get_stock_tonos()[key]['stock']
+
+    def deduct_stock(self, qty: int, prefer_fisico: bool = False, tono: str = None) -> str:
+        """Descuenta stock (y stock_tonos si el producto maneja existencias por tono/aroma)."""
+        qty = max(0, int(qty or 0))
+        st = self.get_stock_tonos()
+        tkey = self.resolve_tone_key(tono) if st else None
+        if tkey is not None:
+            fis = max(0, int(st[tkey]['fisico']))
+            onl = max(0, int(st[tkey]['online']))
+            if prefer_fisico:
+                if fis >= qty:
+                    fis -= qty
+                else:
+                    onl = max(0, onl - (qty - fis))
+                    fis = 0
+                ubicacion = 'fisico'
+            else:
+                if onl >= qty:
+                    onl -= qty
+                else:
+                    fis = max(0, fis - (qty - onl))
+                    onl = 0
+                ubicacion = 'online'
+            st[tkey] = {'fisico': fis, 'online': onl, 'stock': fis + onl}
+            self.set_stock_tonos(st, resync_totals=True)
+            return ubicacion
+
+        fis = max(0, int(self.stock_fisico or 0))
+        onl = max(0, int(self.stock_online or 0))
+        if fis + onl == 0 and (self.stock or 0) > 0:
+            if prefer_fisico:
+                fis = int(self.stock)
+            else:
+                onl = int(self.stock)
+        if prefer_fisico:
+            if fis >= qty:
+                self.stock_fisico = fis - qty
+                self.stock_online = onl
+            else:
+                self.stock_fisico = 0
+                self.stock_online = max(0, onl - (qty - fis))
+            ubicacion = 'fisico'
+        else:
+            if onl >= qty:
+                self.stock_online = onl - qty
+                self.stock_fisico = fis
+            else:
+                self.stock_online = 0
+                self.stock_fisico = max(0, fis - (qty - onl))
+            ubicacion = 'online'
+        self.sync_stock()
+        return ubicacion
+
+    def restore_stock(self, qty: int, to_fisico: bool = False, tono: str = None) -> str:
+        """Restaura stock al cancelar pedido o anular factura (respetando stock_tonos)."""
+        qty = max(0, int(qty or 0))
+        st = self.get_stock_tonos()
+        tkey = self.resolve_tone_key(tono) if st else None
+        if tkey is not None:
+            fis = max(0, int(st[tkey]['fisico']))
+            onl = max(0, int(st[tkey]['online']))
+            if to_fisico:
+                fis += qty
+                ubicacion = 'fisico'
+            else:
+                onl += qty
+                ubicacion = 'online'
+            st[tkey] = {'fisico': fis, 'online': onl, 'stock': fis + onl}
+            self.set_stock_tonos(st, resync_totals=True)
+            return ubicacion
+
+        if to_fisico:
+            self.stock_fisico = max(0, int(self.stock_fisico or 0)) + qty
+            ubicacion = 'fisico'
+        else:
+            self.stock_online = max(0, int(self.stock_online or 0)) + qty
+            ubicacion = 'online'
+        self.sync_stock()
+        return ubicacion
+
     def to_dict(self):
         dias_venc = self.dias_para_vencer
         crit = self.stock_critico
@@ -220,6 +383,7 @@ class Product(db.Model):
             'imagen_url': self.imagen_url,
             'imagen_url2': self.imagen_url2,
             'imagenes_tonos': self.get_imagenes_tonos(),
+            'stock_tonos': self.get_stock_tonos(),
             'es_nuevo': bool(self.es_nuevo),
             'es_destacado': bool(self.es_destacado),
             'activo': bool(self.activo),

@@ -40,14 +40,30 @@ def entrada_stock():
 
     product = Product.query.get_or_404(pid)
     stock_ant = product.stock or 0
-    if ubicacion == 'fisico':
-        product.stock_fisico = (product.stock_fisico or 0) + cantidad
+    tono_raw = (data.get('tono') or '').strip()
+    st_map = product.get_stock_tonos()
+    tkey = product.resolve_tone_key(tono_raw) if (tono_raw and st_map) else None
+
+    if tkey is not None:
+        if ubicacion == 'fisico':
+            st_map[tkey]['fisico'] += cantidad
+        else:
+            ubicacion = 'online'
+            st_map[tkey]['online'] += cantidad
+        st_map[tkey]['stock'] = st_map[tkey]['fisico'] + st_map[tkey]['online']
+        product.set_stock_tonos(st_map, resync_totals=True)
     else:
-        ubicacion = 'online'
-        product.stock_online = (product.stock_online or 0) + cantidad
-    product.sync_stock()
+        if ubicacion == 'fisico':
+            product.stock_fisico = (product.stock_fisico or 0) + cantidad
+        else:
+            ubicacion = 'online'
+            product.stock_online = (product.stock_online or 0) + cantidad
+        product.sync_stock()
 
     user = get_current_user_obj()
+    motivo_txt = (data.get('motivo') or 'Entrada de inventario').strip()
+    if tkey:
+        motivo_txt = f'{motivo_txt} [{tkey}]'[:200]
     mov = InventoryMovement(
         product_id=product.id,
         tipo='entrada',
@@ -55,7 +71,7 @@ def entrada_stock():
         cantidad=cantidad,
         stock_anterior=stock_ant,
         stock_nuevo=product.stock,
-        motivo=(data.get('motivo') or 'Entrada de inventario').strip(),
+        motivo=motivo_txt,
         user_id=user.id if user else data.get('user_id')
     )
     db.session.add(mov)
@@ -65,6 +81,7 @@ def entrada_stock():
         'stock_nuevo': product.stock,
         'stock_fisico': product.stock_fisico,
         'stock_online': product.stock_online,
+        'stock_tonos': product.get_stock_tonos(),
         'movimiento': mov.to_dict()
     })
 
@@ -87,20 +104,39 @@ def salida_stock():
 
     product = Product.query.get_or_404(pid)
     stock_ant = product.stock or 0
+    tono_raw = (data.get('tono') or '').strip()
+    st_map = product.get_stock_tonos()
+    tkey = product.resolve_tone_key(tono_raw) if (tono_raw and st_map) else None
 
-    if ubicacion == 'fisico':
-        disponible = product.stock_fisico or 0
-        if cantidad > disponible:
-            return jsonify({'error': f'Stock insuficiente en Tienda Física (disponible: {disponible} uds).'}), 400
-        product.stock_fisico = disponible - cantidad
+    if tkey is not None:
+        if ubicacion == 'fisico':
+            disponible = st_map[tkey]['fisico']
+            if cantidad > disponible:
+                return jsonify({'error': f'Stock insuficiente en Tienda Física para "{tkey}" (disponible: {disponible} uds).'}), 400
+            st_map[tkey]['fisico'] = disponible - cantidad
+        else:
+            ubicacion = 'online'
+            disponible = st_map[tkey]['online']
+            if cantidad > disponible:
+                return jsonify({'error': f'Stock insuficiente en Almacén Online para "{tkey}" (disponible: {disponible} uds).'}), 400
+            st_map[tkey]['online'] = disponible - cantidad
+        st_map[tkey]['stock'] = st_map[tkey]['fisico'] + st_map[tkey]['online']
+        product.set_stock_tonos(st_map, resync_totals=True)
+        motivo = f'{motivo} [{tkey}]'[:200]
     else:
-        ubicacion = 'online'
-        disponible = product.stock_online or 0
-        if cantidad > disponible:
-            return jsonify({'error': f'Stock insuficiente en Almacén Online (disponible: {disponible} uds).'}), 400
-        product.stock_online = disponible - cantidad
+        if ubicacion == 'fisico':
+            disponible = product.stock_fisico or 0
+            if cantidad > disponible:
+                return jsonify({'error': f'Stock insuficiente en Tienda Física (disponible: {disponible} uds).'}), 400
+            product.stock_fisico = disponible - cantidad
+        else:
+            ubicacion = 'online'
+            disponible = product.stock_online or 0
+            if cantidad > disponible:
+                return jsonify({'error': f'Stock insuficiente en Almacén Online (disponible: {disponible} uds).'}), 400
+            product.stock_online = disponible - cantidad
+        product.sync_stock()
 
-    product.sync_stock()
     user = get_current_user_obj()
     mov = InventoryMovement(
         product_id=product.id,
@@ -119,6 +155,7 @@ def salida_stock():
         'stock_nuevo': product.stock,
         'stock_fisico': product.stock_fisico,
         'stock_online': product.stock_online,
+        'stock_tonos': product.get_stock_tonos(),
         'movimiento': mov.to_dict()
     })
 
@@ -139,22 +176,44 @@ def traslado_stock():
         return jsonify({'error': 'Selecciona producto y cantidad mayor a cero para trasladar.'}), 400
 
     product = Product.query.get_or_404(pid)
-    if origen == 'online':
-        if (product.stock_online or 0) < cantidad:
-            return jsonify({'error': f'Stock Online insuficiente (disponible: {product.stock_online or 0} uds).'}), 400
-        product.stock_online -= cantidad
-        product.stock_fisico = (product.stock_fisico or 0) + cantidad
-        detalle = 'Traslado: Online → Tienda Física (Colectivo)'
-        destino = 'fisico'
-    else:
-        if (product.stock_fisico or 0) < cantidad:
-            return jsonify({'error': f'Stock en Tienda Física insuficiente (disponible: {product.stock_fisico or 0} uds).'}), 400
-        product.stock_fisico -= cantidad
-        product.stock_online = (product.stock_online or 0) + cantidad
-        detalle = 'Traslado: Tienda Física (Colectivo) → Online'
-        destino = 'online'
+    tono_raw = (data.get('tono') or '').strip()
+    st_map = product.get_stock_tonos()
+    tkey = product.resolve_tone_key(tono_raw) if (tono_raw and st_map) else None
 
-    product.sync_stock()
+    if tkey is not None:
+        if origen == 'online':
+            if st_map[tkey]['online'] < cantidad:
+                return jsonify({'error': f'Stock Online insuficiente para "{tkey}" (disponible: {st_map[tkey]["online"]} uds).'}), 400
+            st_map[tkey]['online'] -= cantidad
+            st_map[tkey]['fisico'] += cantidad
+            detalle = f'Traslado [{tkey}]: Online → Tienda Física (Colectivo)'
+            destino = 'fisico'
+        else:
+            if st_map[tkey]['fisico'] < cantidad:
+                return jsonify({'error': f'Stock en Tienda Física insuficiente para "{tkey}" (disponible: {st_map[tkey]["fisico"]} uds).'}), 400
+            st_map[tkey]['fisico'] -= cantidad
+            st_map[tkey]['online'] += cantidad
+            detalle = f'Traslado [{tkey}]: Tienda Física (Colectivo) → Online'
+            destino = 'online'
+        st_map[tkey]['stock'] = st_map[tkey]['fisico'] + st_map[tkey]['online']
+        product.set_stock_tonos(st_map, resync_totals=True)
+    else:
+        if origen == 'online':
+            if (product.stock_online or 0) < cantidad:
+                return jsonify({'error': f'Stock Online insuficiente (disponible: {product.stock_online or 0} uds).'}), 400
+            product.stock_online -= cantidad
+            product.stock_fisico = (product.stock_fisico or 0) + cantidad
+            detalle = 'Traslado: Online → Tienda Física (Colectivo)'
+            destino = 'fisico'
+        else:
+            if (product.stock_fisico or 0) < cantidad:
+                return jsonify({'error': f'Stock en Tienda Física insuficiente (disponible: {product.stock_fisico or 0} uds).'}), 400
+            product.stock_fisico -= cantidad
+            product.stock_online = (product.stock_online or 0) + cantidad
+            detalle = 'Traslado: Tienda Física (Colectivo) → Online'
+            destino = 'online'
+        product.sync_stock()
+
     user = get_current_user_obj()
     mov = InventoryMovement(
         product_id=product.id,
@@ -163,7 +222,7 @@ def traslado_stock():
         cantidad=cantidad,
         stock_anterior=product.stock,
         stock_nuevo=product.stock,
-        motivo=data.get('motivo') or detalle,
+        motivo=(data.get('motivo') or detalle)[:200],
         user_id=user.id if user else None
     )
     db.session.add(mov)
@@ -173,6 +232,7 @@ def traslado_stock():
         'stock_nuevo': product.stock,
         'stock_fisico': product.stock_fisico,
         'stock_online': product.stock_online,
+        'stock_tonos': product.get_stock_tonos(),
         'movimiento': mov.to_dict()
     })
 
@@ -193,18 +253,35 @@ def ajuste_stock():
     ubicacion = (data.get('ubicacion') or 'ambos').lower()
     product = Product.query.get_or_404(pid)
     stock_ant = product.stock or 0
+    tono_raw = (data.get('tono') or '').strip()
+    st_map = product.get_stock_tonos()
+    tkey = product.resolve_tone_key(tono_raw) if (tono_raw and st_map) else None
 
-    if ubicacion == 'fisico':
-        product.stock_fisico = nuevo_stock
-    elif ubicacion == 'online':
-        product.stock_online = nuevo_stock
+    if tkey is not None:
+        if ubicacion == 'fisico':
+            st_map[tkey]['fisico'] = nuevo_stock
+        elif ubicacion == 'online':
+            st_map[tkey]['online'] = nuevo_stock
+        else:
+            st_map[tkey]['fisico'] = nuevo_stock // 2
+            st_map[tkey]['online'] = nuevo_stock - st_map[tkey]['fisico']
+        st_map[tkey]['stock'] = st_map[tkey]['fisico'] + st_map[tkey]['online']
+        product.set_stock_tonos(st_map, resync_totals=True)
     else:
-        product.stock_fisico = nuevo_stock // 2
-        product.stock_online = nuevo_stock - product.stock_fisico
+        if ubicacion == 'fisico':
+            product.stock_fisico = nuevo_stock
+        elif ubicacion == 'online':
+            product.stock_online = nuevo_stock
+        else:
+            product.stock_fisico = nuevo_stock // 2
+            product.stock_online = nuevo_stock - product.stock_fisico
+        product.sync_stock()
 
-    product.sync_stock()
     diferencia = product.stock - stock_ant
     user = get_current_user_obj()
+    motivo_txt = (data.get('motivo') or 'Conteo físico de inventario').strip()
+    if tkey:
+        motivo_txt = f'{motivo_txt} [{tkey}]'[:200]
     mov = InventoryMovement(
         product_id=product.id,
         tipo='ajuste',
@@ -212,7 +289,7 @@ def ajuste_stock():
         cantidad=abs(diferencia),
         stock_anterior=stock_ant,
         stock_nuevo=product.stock,
-        motivo=(data.get('motivo') or 'Conteo físico de inventario').strip(),
+        motivo=motivo_txt,
         user_id=user.id if user else data.get('user_id')
     )
     db.session.add(mov)
@@ -222,6 +299,7 @@ def ajuste_stock():
         'stock_nuevo': product.stock,
         'stock_fisico': product.stock_fisico,
         'stock_online': product.stock_online,
+        'stock_tonos': product.get_stock_tonos(),
         'movimiento': mov.to_dict()
     })
 

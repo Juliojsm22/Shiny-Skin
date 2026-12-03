@@ -34,45 +34,13 @@ def generar_numero_pedido():
     return 'SS-' + now_ni().strftime('%H%M%S')
 
 
-def _deduct_stock(product: Product, qty: int, canal: str) -> str:
-    """Descuenta stock priorizando tienda física u online según el canal, con respaldo cruzado."""
-    fis = max(0, int(product.stock_fisico or 0))
-    onl = max(0, int(product.stock_online or 0))
-    if fis + onl == 0 and (product.stock or 0) > 0:
-        onl = int(product.stock)
-
-    if canal == 'tienda_fisica':
-        if fis >= qty:
-            product.stock_fisico = fis - qty
-            product.stock_online = onl
-        else:
-            restante = qty - fis
-            product.stock_fisico = 0
-            product.stock_online = max(0, onl - restante)
-        ubicacion = 'fisico'
-    else:
-        if onl >= qty:
-            product.stock_online = onl - qty
-            product.stock_fisico = fis
-        else:
-            restante = qty - onl
-            product.stock_online = 0
-            product.stock_fisico = max(0, fis - restante)
-        ubicacion = 'online'
-
-    product.sync_stock()
-    return ubicacion
+def _deduct_stock(product: Product, qty: int, canal: str, tono: str = None) -> str:
+    """Descuenta stock priorizando tienda física u online según el canal, respetando stock_tonos."""
+    return product.deduct_stock(qty, prefer_fisico=(canal == 'tienda_fisica'), tono=tono)
 
 
-def _restore_stock(product: Product, qty: int, canal: str) -> str:
-    if canal == 'tienda_fisica':
-        product.stock_fisico = max(0, int(product.stock_fisico or 0)) + qty
-        ubicacion = 'fisico'
-    else:
-        product.stock_online = max(0, int(product.stock_online or 0)) + qty
-        ubicacion = 'online'
-    product.sync_stock()
-    return ubicacion
+def _restore_stock(product: Product, qty: int, canal: str, tono: str = None) -> str:
+    return product.restore_stock(qty, to_fisico=(canal == 'tienda_fisica'), tono=tono)
 
 
 def _public_tracking_dict(order: Order) -> dict:
@@ -285,6 +253,19 @@ def create_order():
             }), 400
         productos_map[pid] = product
 
+    # Validar stock exacto por tono/aroma cuando el producto maneja stock_tonos
+    for (pid, tono_item), qty in lineas_detalle.items():
+        product = productos_map[pid]
+        st_map = product.get_stock_tonos()
+        if st_map and tono_item:
+            tkey = product.resolve_tone_key(tono_item)
+            if tkey is not None:
+                avail_tone = int(st_map[tkey]['stock'])
+                if avail_tone < qty:
+                    return jsonify({
+                        'error': f'Stock insuficiente para "{product.nombre}" en variante "{tkey}" (disponible: {avail_tone}, solicitado: {qty}).'
+                    }), 400
+
     subtotal = 0.0
     order_items = []
     for (pid, tono_item), qty in lineas_detalle.items():
@@ -491,11 +472,12 @@ def create_order():
             count_towards_lifetime=True,
         )
 
-    # Descontar stock y registrar kardex
-    for pid, qty in agrupados.items():
+    # Descontar stock (por tono/aroma si aplica) y registrar kardex
+    for (pid, tono_item), qty in lineas_detalle.items():
         product = productos_map[pid]
         stock_ant = product.stock or 0
-        ubicacion = _deduct_stock(product, qty, canal)
+        ubicacion = _deduct_stock(product, qty, canal, tono=tono_item or None)
+        motivo_k = f'Pedido {numero_pedido} ({canal})' + (f' · {tono_item}' if tono_item else '')
         db.session.add(InventoryMovement(
             product_id=product.id,
             tipo='venta',
@@ -503,7 +485,7 @@ def create_order():
             cantidad=qty,
             stock_anterior=stock_ant,
             stock_nuevo=product.stock,
-            motivo=f'Pedido {numero_pedido} ({canal})',
+            motivo=motivo_k[:200],
             user_id=user.id if user else None,
             fecha=now_ts
         ))
@@ -576,7 +558,8 @@ def update_estado(id):
                 product = db.session.get(Product, item.product_id)
                 if product:
                     stock_ant = product.stock or 0
-                    ubicacion = _restore_stock(product, item.cantidad, order.canal)
+                    tono_item = product.extract_tone_from_line_name(item.nombre_producto)
+                    ubicacion = _restore_stock(product, item.cantidad, order.canal, tono=tono_item)
                     db.session.add(InventoryMovement(
                         product_id=product.id,
                         tipo='anulacion',
@@ -584,7 +567,7 @@ def update_estado(id):
                         cantidad=item.cantidad,
                         stock_anterior=stock_ant,
                         stock_nuevo=product.stock,
-                        motivo=f'Cancelación de pedido {order.numero_pedido}',
+                        motivo=(f'Cancelación de pedido {order.numero_pedido}' + (f' · {tono_item}' if tono_item else ''))[:200],
                         user_id=user.id if user else None,
                         fecha=now_ts
                     ))
@@ -637,11 +620,19 @@ def update_estado(id):
                     return jsonify({
                         'error': f'No hay stock suficiente de "{item.nombre_producto}" para reactivar el pedido.'
                     }), 400
+                tono_item = product.extract_tone_from_line_name(item.nombre_producto)
+                if tono_item:
+                    tone_avail = product.get_tone_stock(tono_item)
+                    if tone_avail is not None and tone_avail < item.cantidad:
+                        return jsonify({
+                            'error': f'No hay stock suficiente de "{item.nombre_producto}" ({tono_item}) para reactivar el pedido.'
+                        }), 400
         for item in order.items:
             if item.product_id:
                 product = db.session.get(Product, item.product_id)
                 stock_ant = product.stock or 0
-                ubicacion = _deduct_stock(product, item.cantidad, order.canal)
+                tono_item = product.extract_tone_from_line_name(item.nombre_producto)
+                ubicacion = _deduct_stock(product, item.cantidad, order.canal, tono=tono_item)
                 db.session.add(InventoryMovement(
                     product_id=product.id,
                     tipo='venta',
@@ -649,7 +640,7 @@ def update_estado(id):
                     cantidad=item.cantidad,
                     stock_anterior=stock_ant,
                     stock_nuevo=product.stock,
-                    motivo=f'Reactivación de pedido {order.numero_pedido}',
+                    motivo=(f'Reactivación de pedido {order.numero_pedido}' + (f' · {tono_item}' if tono_item else ''))[:200],
                     user_id=user.id if user else None,
                     fecha=now_ts
                 ))

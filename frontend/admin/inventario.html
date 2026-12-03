@@ -166,6 +166,11 @@
         <div id="movProdHint" style="font-size:0.78rem;color:var(--color-brand-pastel);margin-top:4px;"></div>
       </div>
 
+      <div class="admin-form-group" id="movTonoGroup" style="display:none;margin-bottom:14px;">
+        <label class="admin-form-label">🎨 Tono / Aroma *</label>
+        <select class="admin-form-control" id="movTono" onchange="updateMovTonoInfo()"></select>
+      </div>
+
       <div class="admin-form-grid" style="margin-bottom:14px;">
         <div class="admin-form-group" id="ubicacionGroup">
           <label class="admin-form-label" id="ubicacionLabel">Ubicación destino *</label>
@@ -251,12 +256,43 @@ function updateMovProdInfo() {
   const id = document.getElementById('movProdId').value;
   const p = allProducts.find(x => x.id == id);
   const hint = document.getElementById('movProdHint');
+  const tonoGrp = document.getElementById('movTonoGroup');
+  const tonoSel = document.getElementById('movTono');
+
+  const stMap = (p && p.stock_tonos && typeof p.stock_tonos === 'object') ? p.stock_tonos : {};
+  const stKeys = Object.keys(stMap);
+  if (tonoGrp && tonoSel) {
+    if (stKeys.length > 0) {
+      tonoGrp.style.display = 'block';
+      tonoSel.innerHTML = stKeys.map(k => {
+        const info = stMap[k] || {};
+        return `<option value="${escapeHtml(k)}">${escapeHtml(k)} — 🏬 ${info.fisico ?? 0} · 🌐 ${info.online ?? 0} (Total: ${info.stock ?? 0})</option>`;
+      }).join('');
+    } else {
+      tonoGrp.style.display = 'none';
+      tonoSel.innerHTML = '';
+    }
+  }
+
   if (p && hint) {
     hint.textContent = `Actual -> 🏬 Tienda Física: ${p.stock_fisico ?? p.stock} uds. | 🌐 Online: ${p.stock_online ?? 0} uds. | Total: ${p.stock} uds.`;
   }
+  updateMovTonoInfo();
+}
+
+function updateMovTonoInfo() {
+  const id = document.getElementById('movProdId').value;
+  const p = allProducts.find(x => x.id == id);
+  const tonoSel = document.getElementById('movTono');
+  const tono = (tonoSel && document.getElementById('movTonoGroup')?.style.display !== 'none') ? tonoSel.value : '';
   if (p && document.getElementById('movMode')?.value === 'ajuste') {
     const ubi = document.getElementById('movUbicacion')?.value || 'fisico';
-    document.getElementById('movCantidad').value = ubi === 'online' ? (p.stock_online ?? 0) : (p.stock_fisico ?? p.stock ?? 0);
+    if (tono && p.stock_tonos && p.stock_tonos[tono]) {
+      const ti = p.stock_tonos[tono];
+      document.getElementById('movCantidad').value = ubi === 'online' ? (ti.online ?? 0) : (ti.fisico ?? 0);
+    } else {
+      document.getElementById('movCantidad').value = ubi === 'online' ? (p.stock_online ?? 0) : (p.stock_fisico ?? p.stock ?? 0);
+    }
   }
 }
 
@@ -283,11 +319,13 @@ function renderStockTable() {
     const minS = Number(p.stock_minimo ?? 5);
     const cls = p.stock <= 0 || p.stock <= minS ? 'stock-critical' : (p.stock <= minS * 2 ? 'stock-warning' : 'stock-ok');
     const pct = Math.min(100, Math.round((p.stock / Math.max(minS * 4, 20)) * 100));
+    const stSum = typeof getAvailableShadesSummary === 'function' ? getAvailableShadesSummary(p) : { tracked: false };
+    const stChip = stSum.tracked ? ` · 🎨 ${stSum.available}/${stSum.total} variantes con stock` : '';
     return `
       <tr>
         <td>
           <div class="table-product-name">${p.nombre}</div>
-          <div class="table-product-sku">${p.sku || ''} · ${p.marca || ''}</div>
+          <div class="table-product-sku">${p.sku || ''} · ${p.marca || ''}${stChip}</div>
         </td>
         <td style="font-weight:700;">${p.stock_fisico ?? p.stock} uds.</td>
         <td style="font-weight:700;">${p.stock_online ?? 0} uds.</td>
@@ -397,7 +435,11 @@ function openMovModal(mode, prodId = null) {
   document.getElementById('ubicacionLabel').textContent = mode === 'ajuste' ? 'Ubicación a ajustar *' : 'Ubicación *';
   document.getElementById('cantidadLabel').textContent = mode === 'ajuste' ? 'Nuevo conteo real *' : 'Cantidad de unidades *';
   document.getElementById('movCantidad').min = mode === 'ajuste' ? 0 : 1;
-  document.getElementById('movCantidad').value = mode === 'ajuste' ? (allProducts.find(x => x.id == (prodId || allProducts[0]?.id))?.stock_fisico ?? 0) : 5;
+  if (mode === 'ajuste') {
+    updateMovTonoInfo();
+  } else {
+    document.getElementById('movCantidad').value = 5;
+  }
   document.getElementById('movMotivo').value = '';
   document.getElementById('movModal').classList.add('active');
 }
@@ -413,21 +455,23 @@ async function submitMovimiento(e) {
   const cantidad = parseInt(document.getElementById('movCantidad').value);
   const ubicacion = document.getElementById('movUbicacion').value;
   const motivo = document.getElementById('movMotivo').value.trim();
+  const tonoGrp = document.getElementById('movTonoGroup');
+  const tono = (tonoGrp && tonoGrp.style.display !== 'none') ? document.getElementById('movTono').value : '';
 
   const btn = document.getElementById('btnSubmitMov');
   btn.disabled = true;
   try {
     if (mode === 'entrada') {
-      await api.inventario.entrada({ product_id, cantidad, ubicacion, motivo });
+      await api.inventario.entrada({ product_id, cantidad, ubicacion, motivo, ...(tono ? { tono } : {}) });
     } else if (mode === 'salida') {
-      await api.inventario.salida({ product_id, cantidad, ubicacion, motivo });
+      await api.inventario.salida({ product_id, cantidad, ubicacion, motivo, ...(tono ? { tono } : {}) });
     } else if (mode === 'traslado') {
       const dir = document.getElementById('movOrigen').value;
       const origen = dir === 'fisico_a_online' ? 'fisico' : 'online';
       const destino = dir === 'fisico_a_online' ? 'online' : 'fisico';
-      await api.inventario.traslado({ product_id, cantidad, origen, destino, motivo });
+      await api.inventario.traslado({ product_id, cantidad, origen, destino, motivo, ...(tono ? { tono } : {}) });
     } else if (mode === 'ajuste') {
-      await api.inventario.ajuste({ product_id, stock_nuevo: cantidad, ubicacion, motivo });
+      await api.inventario.ajuste({ product_id, stock_nuevo: cantidad, ubicacion, motivo, ...(tono ? { tono } : {}) });
     }
     showToast('Inventario actualizado y registrado en Kardex', 'success');
     closeMovModal();

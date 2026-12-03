@@ -6,7 +6,8 @@ from models import (
     OrderStatusHistory, LoyaltyTransaction, SystemState
 )
 from catalog_data import (
-    CATALOG_VERSION, CATALOG_MEDIA_VERSION, MERGED_LEGACY_SKUS, CATEGORIES_DATA, BRANDS_DATA, PRODUCTS_DATA
+    CATALOG_VERSION, CATALOG_MEDIA_VERSION, CATALOG_STOCK_SYNC_VERSION,
+    MERGED_LEGACY_SKUS, CATEGORIES_DATA, BRANDS_DATA, PRODUCTS_DATA
 )
 
 
@@ -112,6 +113,7 @@ def replace_catalog_with_official_2026(clean_demo_transactions: bool = True) -> 
             imagen_url=pdata.get('imagen_url'),
             imagen_url2=pdata.get('imagen_url2'),
             imagenes_tonos=json.dumps(pdata['imagenes_tonos'], ensure_ascii=False) if pdata.get('imagenes_tonos') else None,
+            stock_tonos=json.dumps(pdata['stock_tonos'], ensure_ascii=False) if pdata.get('stock_tonos') else None,
             es_nuevo=pdata.get('es_nuevo', False),
             es_destacado=pdata.get('es_destacado', False),
             activo=pdata.get('activo', True),
@@ -120,7 +122,11 @@ def replace_catalog_with_official_2026(clean_demo_transactions: bool = True) -> 
         created_products += 1
 
     # 5. Registrar marcas de versión para que las migraciones automáticas solo corran una vez
-    for k, v in (('catalog_sync_version', CATALOG_VERSION), ('catalog_media_version', CATALOG_MEDIA_VERSION)):
+    for k, v in (
+        ('catalog_sync_version', CATALOG_VERSION),
+        ('catalog_media_version', CATALOG_MEDIA_VERSION),
+        ('catalog_stock_sync_version', CATALOG_STOCK_SYNC_VERSION),
+    ):
         state = db.session.get(SystemState, k)
         if state:
             state.value = v
@@ -209,6 +215,129 @@ def sync_catalog_media_urls() -> int:
         flush=True
     )
     return updated
+
+
+def sync_november_inventory() -> dict:
+    """
+    Sincronización NO destructiva del inventario real de Noviembre 2026 (SHAP → Físico, CASA → Online):
+    - Agrega las marcas y los 9 productos nuevos con sus fotos HD y precios del Excel si aún no existen.
+    - Actualiza stock_fisico, stock_online, stock, stock_tonos, precio_costo real y porcentaje_ganancia
+      de los 178 SKUs oficiales haciendo match por SKU.
+    - Conserva pedidos, facturas, clientes, precios de venta actuales y productos creados manualmente.
+    """
+    # 1. Asegurar categorías y marcas oficiales
+    cat_map = {c.nombre: c for c in Category.query.all()}
+    for cdata in CATEGORIES_DATA:
+        if cdata['parent'] is None and cdata['nombre'] not in cat_map:
+            cat = Category(
+                nombre=cdata['nombre'],
+                linea=cdata['linea'],
+                descripcion=cdata.get('descripcion'),
+                icono=cdata.get('icono'),
+                parent_id=None,
+            )
+            db.session.add(cat)
+            db.session.flush()
+            cat_map[cdata['nombre']] = cat
+    for cdata in CATEGORIES_DATA:
+        if cdata['parent'] is not None and cdata['nombre'] not in cat_map:
+            parent_obj = cat_map.get(cdata['parent'])
+            cat = Category(
+                nombre=cdata['nombre'],
+                linea=cdata['linea'],
+                descripcion=cdata.get('descripcion'),
+                icono=cdata.get('icono'),
+                parent_id=parent_obj.id if parent_obj else None,
+            )
+            db.session.add(cat)
+            db.session.flush()
+            cat_map[cdata['nombre']] = cat
+
+    brand_map = {b.nombre: b for b in Brand.query.all()}
+    brands_added = 0
+    for bdata in BRANDS_DATA:
+        if bdata['nombre'] not in brand_map:
+            brand = Brand(
+                nombre=bdata['nombre'],
+                pais_origen=bdata.get('pais_origen'),
+                descripcion=bdata.get('descripcion'),
+            )
+            db.session.add(brand)
+            db.session.flush()
+            brand_map[bdata['nombre']] = brand
+            brands_added += 1
+
+    # 2. Actualizar SKUs existentes e insertar los 9 nuevos del inventario de noviembre
+    existing_by_sku = {p.sku: p for p in Product.query.all() if p.sku}
+    updated = 0
+    created = 0
+    for pdata in PRODUCTS_DATA:
+        sku = pdata['sku']
+        prod = existing_by_sku.get(sku)
+        st_json = json.dumps(pdata['stock_tonos'], ensure_ascii=False) if pdata.get('stock_tonos') else None
+        if prod:
+            prod.stock_fisico = int(pdata['stock_fisico'])
+            prod.stock_online = int(pdata['stock_online'])
+            prod.stock = int(pdata['stock_fisico']) + int(pdata['stock_online'])
+            prod.stock_tonos = st_json
+            prod.precio_costo = float(pdata['precio_costo'])
+            if prod.precio_costo > 0 and prod.precio_venta > 0:
+                prod.porcentaje_ganancia = round(((prod.precio_venta - prod.precio_costo) / prod.precio_costo) * 100.0, 2)
+            else:
+                prod.porcentaje_ganancia = float(pdata['porcentaje_ganancia'])
+            if pdata.get('imagen_url'):
+                prod.imagen_url = pdata['imagen_url']
+            if pdata.get('imagenes_tonos'):
+                prod.imagenes_tonos = json.dumps(pdata['imagenes_tonos'], ensure_ascii=False)
+            updated += 1
+        else:
+            cat_obj = cat_map.get(pdata['categoria'])
+            brand_obj = brand_map.get(pdata['marca'])
+            new_prod = Product(
+                nombre=pdata['nombre'],
+                sku=sku,
+                descripcion=pdata.get('descripcion'),
+                beneficios=pdata.get('beneficios'),
+                ingredientes=pdata.get('ingredientes'),
+                tamano=pdata.get('tamano'),
+                tono=pdata.get('tono'),
+                fecha_vencimiento=pdata.get('fecha_vencimiento'),
+                precio_costo=float(pdata['precio_costo']),
+                porcentaje_ganancia=float(pdata['porcentaje_ganancia']),
+                precio_venta=float(pdata['precio_venta']),
+                descuento=float(pdata.get('descuento', 0)),
+                stock_fisico=int(pdata['stock_fisico']),
+                stock_online=int(pdata['stock_online']),
+                stock=int(pdata['stock']),
+                stock_minimo=int(pdata['stock_minimo']),
+                category_id=cat_obj.id if cat_obj else None,
+                brand_id=brand_obj.id if brand_obj else None,
+                imagen_url=pdata.get('imagen_url'),
+                imagen_url2=pdata.get('imagen_url2'),
+                imagenes_tonos=json.dumps(pdata['imagenes_tonos'], ensure_ascii=False) if pdata.get('imagenes_tonos') else None,
+                stock_tonos=st_json,
+                es_nuevo=pdata.get('es_nuevo', False),
+                es_destacado=pdata.get('es_destacado', False),
+                activo=pdata.get('activo', True),
+            )
+            db.session.add(new_prod)
+            created += 1
+
+    state = db.session.get(SystemState, 'catalog_stock_sync_version')
+    if state:
+        state.value = CATALOG_STOCK_SYNC_VERSION
+    else:
+        db.session.add(SystemState(key='catalog_stock_sync_version', value=CATALOG_STOCK_SYNC_VERSION))
+
+    db.session.commit()
+    summary = {
+        'version': CATALOG_STOCK_SYNC_VERSION,
+        'brands_added': brands_added,
+        'updated': updated,
+        'created': created,
+    }
+    print(f"[STOCK SYNC] Inventario Noviembre 2026 ({CATALOG_STOCK_SYNC_VERSION}) aplicado: {summary}", flush=True)
+    return summary
 
 
 def seed_db():

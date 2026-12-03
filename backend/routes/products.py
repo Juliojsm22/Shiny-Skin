@@ -120,6 +120,32 @@ def _serialize_imagenes_tonos(raw):
     return None
 
 
+def _parse_stock_tonos(raw):
+    if raw is None or raw == '':
+        return None
+    obj = raw
+    if isinstance(raw, str):
+        try:
+            obj = json.loads(raw)
+        except Exception:
+            return None
+    if not isinstance(obj, dict):
+        return None
+    clean = {}
+    for k, v in obj.items():
+        key = str(k).strip()
+        if not key:
+            continue
+        if isinstance(v, dict):
+            fis = max(0, int(float(v.get('fisico') or 0)))
+            onl = max(0, int(float(v.get('online') or 0)))
+        else:
+            fis = max(0, int(float(v or 0)))
+            onl = 0
+        clean[key] = {'fisico': fis, 'online': onl, 'stock': fis + onl}
+    return clean if clean else None
+
+
 def _parse_bool(val, default=False):
     if val is None:
         return default
@@ -285,6 +311,11 @@ def create_product():
         es_destacado=_parse_bool(data.get('es_destacado'), False),
         activo=_parse_bool(data.get('activo'), True)
     )
+    parsed_st = _parse_stock_tonos(data.get('stock_tonos'))
+    if parsed_st:
+        product.set_stock_tonos(parsed_st, resync_totals=True)
+        stock_fisico = product.stock_fisico
+        stock_online = product.stock_online
     db.session.add(product)
     db.session.flush()
 
@@ -353,7 +384,11 @@ def update_product(id):
             product.stock_minimo = max(0, int(float(data['stock_minimo'])))
 
         stock_prev = product.stock or 0
-        if 'stock_fisico' in data or 'stock_online' in data:
+        if 'stock_tonos' in data and data.get('stock_tonos') not in (None, ''):
+            parsed_st = _parse_stock_tonos(data.get('stock_tonos'))
+            if parsed_st is not None:
+                product.set_stock_tonos(parsed_st, resync_totals=True)
+        elif 'stock_fisico' in data or 'stock_online' in data:
             if 'stock_fisico' in data and data['stock_fisico'] not in ('', None):
                 product.stock_fisico = max(0, int(float(data['stock_fisico'])))
             if 'stock_online' in data and data['stock_online'] not in ('', None):

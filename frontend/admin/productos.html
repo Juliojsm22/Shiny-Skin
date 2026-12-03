@@ -147,6 +147,13 @@
           <input class="admin-form-control" type="number" min="0" id="fStockOnline" value="5" oninput="updateTotalStockHint()" />
         </div>
 
+        <div class="admin-form-full" id="stockTonosBox" style="display:none;background:rgba(188,210,233,0.06);border:1px solid var(--admin-border);border-radius:var(--radius-md);padding:12px 14px;">
+          <div style="font-size:0.76rem;font-weight:700;color:var(--color-brand-pastel);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.6px;">
+            🎨 Stock individual por Tono / Aroma (suma automáticamente al total)
+          </div>
+          <div id="stockTonosGrid" style="display:grid;gap:6px;max-height:210px;overflow-y:auto;padding-right:4px;"></div>
+        </div>
+
         <div class="admin-form-group">
           <label class="admin-form-label">Stock Mínimo (Alerta)</label>
           <input class="admin-form-control" type="number" min="0" id="fStockMin" value="5" />
@@ -341,6 +348,74 @@ function previewFileImg() {
   }
 }
 
+let editingStockTonos = null;
+
+function renderStockTonosEditor(stockTonosMap) {
+  const box = document.getElementById('stockTonosBox');
+  const grid = document.getElementById('stockTonosGrid');
+  const fisInput = document.getElementById('fStockFisico');
+  const onlInput = document.getElementById('fStockOnline');
+  const entries = (stockTonosMap && typeof stockTonosMap === 'object') ? Object.entries(stockTonosMap) : [];
+  if (!entries.length) {
+    editingStockTonos = null;
+    box.style.display = 'none';
+    grid.innerHTML = '';
+    fisInput.readOnly = false;
+    onlInput.readOnly = false;
+    return;
+  }
+  editingStockTonos = {};
+  entries.forEach(([k, v]) => {
+    const fis = Math.max(0, parseInt(v?.fisico || 0) || 0);
+    const onl = Math.max(0, parseInt(v?.online || 0) || 0);
+    editingStockTonos[k] = { fisico: fis, online: onl, stock: fis + onl };
+  });
+  box.style.display = 'block';
+  fisInput.readOnly = true;
+  onlInput.readOnly = true;
+  grid.innerHTML = entries.map(([shade, v], idx) => `
+    <div style="display:grid;grid-template-columns:1fr 82px 82px 58px;gap:8px;align-items:center;font-size:0.8rem;">
+      <span style="font-weight:600;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(shade)}">${escapeHtml(shade)}</span>
+      <input type="number" min="0" class="admin-form-control" style="padding:5px 8px;font-size:0.8rem;" data-st-idx="${idx}" data-st-field="fisico" value="${v.fisico || 0}" title="Tienda Física" oninput="onShadeStockInput(this)" />
+      <input type="number" min="0" class="admin-form-control" style="padding:5px 8px;font-size:0.8rem;" data-st-idx="${idx}" data-st-field="online" value="${v.online || 0}" title="Online / Casa" oninput="onShadeStockInput(this)" />
+      <span id="stRowTot_${idx}" style="font-weight:700;text-align:right;color:${(v.stock || 0) > 0 ? '#34d399' : '#f87171'};">${(v.fisico || 0) + (v.online || 0)} u</span>
+    </div>`).join('');
+  grid.insertAdjacentHTML('afterbegin', `
+    <div style="display:grid;grid-template-columns:1fr 82px 82px 58px;gap:8px;font-size:0.7rem;color:rgba(188,210,233,0.7);font-weight:700;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.08);">
+      <span>Variante</span><span>🏬 Física</span><span>🌐 Online</span><span style="text-align:right;">Total</span>
+    </div>`);
+  recalcTotalsFromShadeStock();
+}
+
+function onShadeStockInput(el) {
+  if (!editingStockTonos) return;
+  const keys = Object.keys(editingStockTonos);
+  const idx = parseInt(el.dataset.stIdx);
+  const field = el.dataset.stField;
+  const key = keys[idx];
+  if (!key) return;
+  editingStockTonos[key][field] = Math.max(0, parseInt(el.value) || 0);
+  editingStockTonos[key].stock = editingStockTonos[key].fisico + editingStockTonos[key].online;
+  const rowTot = document.getElementById(`stRowTot_${idx}`);
+  if (rowTot) {
+    rowTot.textContent = `${editingStockTonos[key].stock} u`;
+    rowTot.style.color = editingStockTonos[key].stock > 0 ? '#34d399' : '#f87171';
+  }
+  recalcTotalsFromShadeStock();
+}
+
+function recalcTotalsFromShadeStock() {
+  if (!editingStockTonos) return;
+  let totFis = 0, totOnl = 0;
+  Object.values(editingStockTonos).forEach(v => {
+    totFis += Number(v.fisico || 0);
+    totOnl += Number(v.online || 0);
+  });
+  document.getElementById('fStockFisico').value = totFis;
+  document.getElementById('fStockOnline').value = totOnl;
+  updateTotalStockHint();
+}
+
 function openModal(prod = null) {
   document.getElementById('prodForm').reset();
   document.getElementById('fImagenFile').value = '';
@@ -371,6 +446,7 @@ function openModal(prod = null) {
     document.getElementById('fDestacado').checked = !!prod.es_destacado;
     document.getElementById('fActivo').checked = prod.activo !== false;
     calcMarginFromSale();
+    renderStockTonosEditor(prod.stock_tonos);
     if (prod.imagen_url) { img.src = resolveImageUrl(prod.imagen_url); img.style.display = 'block'; }
     else img.style.display = 'none';
   } else {
@@ -381,6 +457,7 @@ function openModal(prod = null) {
     document.getElementById('fStockOnline').value = 5;
     document.getElementById('fStockMin').value = 5;
     document.getElementById('fActivo').checked = true;
+    renderStockTonosEditor(null);
     img.style.display = 'none';
     updateFinalPriceHint();
   }
@@ -425,11 +502,14 @@ async function saveProduct(e) {
     es_destacado: document.getElementById('fDestacado').checked,
     activo: document.getElementById('fActivo').checked,
   };
+  if (editingStockTonos) {
+    payload.stock_tonos = editingStockTonos;
+  }
 
   let bodyToSend = payload;
   if (file) {
     const fd = new FormData();
-    Object.entries(payload).forEach(([k, v]) => fd.append(k, String(v)));
+    Object.entries(payload).forEach(([k, v]) => fd.append(k, typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v)));
     fd.append('imagen', file);
     bodyToSend = fd;
   }

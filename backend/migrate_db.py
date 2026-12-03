@@ -1,7 +1,7 @@
 from sqlalchemy import inspect, text
 from werkzeug.security import generate_password_hash, check_password_hash
 from models import db, Product, Category, Motorizado, User, SystemState
-from catalog_data import CATALOG_VERSION, CATALOG_MEDIA_VERSION
+from catalog_data import CATALOG_VERSION, CATALOG_MEDIA_VERSION, CATALOG_STOCK_SYNC_VERSION
 
 
 def run_schema_migrations() -> bool:
@@ -31,6 +31,7 @@ def run_schema_migrations() -> bool:
             ('stock_fisico', 'INTEGER DEFAULT 0'),
             ('stock_online', 'INTEGER DEFAULT 0'),
             ('imagenes_tonos', 'TEXT'),
+            ('stock_tonos', 'TEXT'),
         ],
         'inventory_movements': [
             ('ubicacion', "VARCHAR(20) DEFAULT 'online'"),
@@ -151,6 +152,12 @@ def run_data_migrations():
     if not media_state or media_state.value != CATALOG_MEDIA_VERSION:
         from seed import sync_catalog_media_urls
         sync_catalog_media_urls()
+
+    # 2c. Sincronización no destructiva del inventario real de Noviembre 2026 (SHAP/CASA, stock por tono, costos y 9 SKUs nuevos)
+    stock_state = db.session.get(SystemState, 'catalog_stock_sync_version')
+    if not stock_state or stock_state.value != CATALOG_STOCK_SYNC_VERSION:
+        from seed import sync_november_inventory
+        sync_november_inventory()
 
     # 3. Asegurar línea en categorías (Skincare, Makeup, Selfcare)
     skincare_cat = Category.query.filter_by(nombre='Skincare').first()

@@ -430,7 +430,16 @@ function getProductShadesCount(p) {
 function formatTonoMeta(p) {
   const n = getProductShadesCount(p);
   const isAroma = normalizeText(p.linea) === 'selfcare';
-  if (n > 1) return isAroma ? `🌸 ${n} aromas disponibles` : `🎨 ${n} tonos disponibles`;
+  if (n > 1) {
+    const sum = typeof getAvailableShadesSummary === 'function' ? getAvailableShadesSummary(p) : { total: n, available: n, tracked: false };
+    const icon = isAroma ? '🌸' : '🎨';
+    const word = isAroma ? 'aromas' : 'tonos';
+    if (sum.tracked) {
+      if (sum.available === 0) return `${icon} ${n} ${word} (Agotado)`;
+      if (sum.available < n) return `${icon} ${sum.available} de ${n} ${word} con stock`;
+    }
+    return `${icon} ${n} ${word} disponibles`;
+  }
   return p.tono || '';
 }
 

@@ -28,19 +28,8 @@ def generar_numero_factura():
     return prefix + now_ni().strftime('%H%M%S')
 
 
-def _deduct_pos_stock(product: Product, qty: int) -> None:
-    fis = max(0, int(product.stock_fisico or 0))
-    onl = max(0, int(product.stock_online or 0))
-    if fis + onl == 0 and (product.stock or 0) > 0:
-        fis = int(product.stock)
-    if fis >= qty:
-        product.stock_fisico = fis - qty
-        product.stock_online = onl
-    else:
-        restante = qty - fis
-        product.stock_fisico = 0
-        product.stock_online = max(0, onl - restante)
-    product.sync_stock()
+def _deduct_pos_stock(product: Product, qty: int, tono: str = None) -> None:
+    product.deduct_stock(qty, prefer_fisico=True, tono=tono)
 
 
 @invoices_bp.route('/', methods=['GET'])
@@ -187,11 +176,14 @@ def create_invoice():
 
     inv_items = []
     agrupados = {}
+    lineas_detalle = {}
+    custom_prices = {}
     productos_map = {}
 
     if items_data:
         for raw in items_data:
             pid = raw.get('product_id') or raw.get('id')
+            tono_item = str(raw.get('tono') or '').strip()[:80]
             try:
                 pid = int(pid)
                 qty = int(raw.get('cantidad', 1))
@@ -200,31 +192,43 @@ def create_invoice():
             if qty <= 0:
                 return jsonify({'error': 'La cantidad debe ser mayor a cero.'}), 400
             agrupados[pid] = agrupados.get(pid, 0) + qty
+            line_key = (pid, tono_item)
+            lineas_detalle[line_key] = lineas_detalle.get(line_key, 0) + qty
+            if raw.get('precio_unitario') is not None and line_key not in custom_prices:
+                try:
+                    custom_prices[line_key] = float(raw.get('precio_unitario'))
+                except (TypeError, ValueError):
+                    pass
 
-        subtotal = 0.0
-        for pid, qty in agrupados.items():
+        for pid, total_qty in agrupados.items():
             product = db.session.get(Product, pid)
             if not product or not product.activo:
                 return jsonify({'error': f'Producto #{pid} no disponible.'}), 400
-            if (product.stock or 0) < qty:
+            if (product.stock or 0) < total_qty:
                 return jsonify({
-                    'error': f'Stock insuficiente para "{product.nombre}" (disponible: {product.stock}, solicitado: {qty}).'
+                    'error': f'Stock insuficiente para "{product.nombre}" (disponible: {product.stock}, solicitado: {total_qty}).'
                 }), 400
             productos_map[pid] = product
-            custom_price = None
-            for r in items_data:
-                try:
-                    if int(r.get('product_id') or r.get('id') or 0) == pid and r.get('precio_unitario') is not None:
-                        custom_price = float(r.get('precio_unitario'))
-                        break
-                except (TypeError, ValueError):
-                    pass
+
+        subtotal = 0.0
+        for (pid, tono_item), qty in lineas_detalle.items():
+            product = productos_map[pid]
+            if tono_item and product.get_stock_tonos():
+                tkey = product.resolve_tone_key(tono_item)
+                if tkey is not None:
+                    avail_tone = product.get_tone_stock(tkey)
+                    if avail_tone is not None and avail_tone < qty:
+                        return jsonify({
+                            'error': f'Stock insuficiente para "{product.nombre}" en variante "{tkey}" (disponible: {avail_tone}, solicitado: {qty}).'
+                        }), 400
+            custom_price = custom_prices.get((pid, tono_item))
             precio = custom_price if (custom_price is not None and custom_price >= 0) else product.precio_final
             item_sub = round(precio * qty, 2)
             subtotal += item_sub
+            nombre_linea = f'{product.nombre} ({tono_item})' if tono_item and tono_item.lower() not in product.nombre.lower() else product.nombre
             inv_items.append(InvoiceItem(
                 product_id=product.id,
-                nombre_producto=product.nombre,
+                nombre_producto=nombre_linea[:200],
                 cantidad=qty,
                 precio_unitario=round(precio, 2),
                 descuento=0,
@@ -361,11 +365,11 @@ def create_invoice():
             count_towards_lifetime=True,
         )
 
-    # Descontar stock físico de los productos vendidos en POS
-    for pid, qty in agrupados.items():
+    # Descontar stock físico de los productos vendidos en POS (por tono/variante si aplica)
+    for (pid, tono_item), qty in lineas_detalle.items():
         product = productos_map[pid]
         stock_ant = product.stock or 0
-        _deduct_pos_stock(product, qty)
+        _deduct_pos_stock(product, qty, tono=tono_item or None)
         db.session.add(InventoryMovement(
             product_id=product.id,
             tipo='venta',
@@ -373,7 +377,7 @@ def create_invoice():
             cantidad=qty,
             stock_anterior=stock_ant,
             stock_nuevo=product.stock,
-            motivo=f'Venta POS {numero_factura}',
+            motivo=(f'Venta POS {numero_factura}' + (f' · {tono_item}' if tono_item else ''))[:200],
             user_id=user.id if user else None
         ))
 
@@ -410,8 +414,8 @@ def update_estado(id):
                     product = db.session.get(Product, item.product_id)
                     if product:
                         stock_ant = product.stock or 0
-                        product.stock_fisico = max(0, int(product.stock_fisico or 0)) + item.cantidad
-                        product.sync_stock()
+                        tono_item = product.extract_tone_from_line_name(item.nombre_producto)
+                        product.restore_stock(item.cantidad, to_fisico=True, tono=tono_item)
                         db.session.add(InventoryMovement(
                             product_id=product.id,
                             tipo='anulacion',
@@ -419,7 +423,7 @@ def update_estado(id):
                             cantidad=item.cantidad,
                             stock_anterior=stock_ant,
                             stock_nuevo=product.stock,
-                            motivo=f'Anulación {invoice.numero_factura}: {motivo}',
+                            motivo=(f'Anulación {invoice.numero_factura}: {motivo}' + (f' · {tono_item}' if tono_item else ''))[:200],
                             user_id=user.id if user else None
                         ))
             if invoice.cliente_user_id:
