@@ -803,3 +803,52 @@ class SystemState(db.Model):
     key = db.Column(db.String(80), primary_key=True)
     value = db.Column(db.String(255), nullable=False)
     updated_at = db.Column(db.DateTime, default=ni_now, onupdate=ni_now)
+
+
+class MonthlyClosing(db.Model):
+    """Cierre de Mes contable y balance de Capital por mes (YYYY-MM), alineado con SHINY_SKIN_2026.xlsx."""
+    __tablename__ = 'monthly_closings'
+    id = db.Column(db.Integer, primary_key=True)
+    mes = db.Column(db.String(7), unique=True, nullable=False, index=True)  # YYYY-MM
+    estado = db.Column(db.String(20), default='abierto', nullable=False)    # abierto, cerrado
+    tipo_cambio = db.Column(db.Float, default=37.0, nullable=False)         # C$ por $1 USD
+    comision_pos_pct = db.Column(db.Float, default=0.0, nullable=False)     # % comisión POS tarjeta opcional
+    capital_json = db.Column(db.Text, nullable=True)
+    snapshot_json = db.Column(db.Text, nullable=True)
+    notas = db.Column(db.Text, nullable=True)
+    cerrado_por = db.Column(db.String(100), nullable=True)
+    cerrado_at = db.Column(db.DateTime, nullable=True)
+    updated_at = db.Column(db.DateTime, default=ni_now, onupdate=ni_now)
+
+    def get_capital(self) -> dict:
+        if not self.capital_json:
+            return {}
+        try:
+            parsed = json.loads(self.capital_json)
+            return parsed if isinstance(parsed, dict) else {}
+        except Exception:
+            return {}
+
+    def get_snapshot(self) -> dict:
+        if not self.snapshot_json:
+            return {}
+        try:
+            parsed = json.loads(self.snapshot_json)
+            return parsed if isinstance(parsed, dict) else {}
+        except Exception:
+            return {}
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'mes': self.mes,
+            'estado': self.estado or 'abierto',
+            'tipo_cambio': round(float(self.tipo_cambio or 37.0), 4),
+            'comision_pos_pct': round(float(self.comision_pos_pct or 0.0), 4),
+            'capital': self.get_capital(),
+            'snapshot': self.get_snapshot(),
+            'notas': self.notas or '',
+            'cerrado_por': self.cerrado_por,
+            'cerrado_at': self.cerrado_at.isoformat() if self.cerrado_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
+        }

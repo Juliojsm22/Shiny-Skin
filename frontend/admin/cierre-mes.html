@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cierre de Mes &amp; Excel – SISCO Shiny Skin</title>
+  <link rel="stylesheet" href="../css/main.css"/><link rel="stylesheet" href="../css/admin.css"/>
+  <style>
+    .cierre-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--admin-border);
+      border-radius: 16px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+    .cierre-toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .cierre-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .cierre-field label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: rgba(188, 210, 233, 0.72);
+      font-weight: 700;
+    }
+    .cierre-month-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .cierre-month-btn {
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--admin-border);
+      background: rgba(255, 255, 255, 0.06);
+      color: #fff;
+      cursor: pointer;
+      font-weight: 700;
+      transition: all 0.15s ease;
+    }
+    .cierre-month-btn:hover { background: rgba(59, 130, 182, 0.3); }
+    .cierre-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+    .cierre-status-pill.cerrado {
+      background: rgba(16, 185, 129, 0.18);
+      color: #34d399;
+      border: 1px solid rgba(52, 211, 153, 0.4);
+    }
+    .cierre-status-pill.abierto {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fbbf24;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+    .cierre-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--admin-border);
+      padding-bottom: 12px;
+    }
+    .cierre-tab-btn {
+      padding: 9px 16px;
+      border-radius: 12px;
+      border: 1px solid var(--admin-border);
+      background: rgba(255, 255, 255, 0.04);
+      color: rgba(255, 255, 255, 0.75);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.18s ease;
+    }
+    .cierre-tab-btn:hover {
+      background: rgba(188, 210, 233, 0.1);
+      color: #fff;
+    }
+    .cierre-tab-btn.active {
+      background: linear-gradient(135deg, #256399, #3b82b6);
+      border-color: rgba(188, 210, 233, 0.5);
+      color: #fff;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(37, 99, 153, 0.35);
+    }
+    .cierre-tab-pane { display: none; }
+    .cierre-tab-pane.active { display: block; }
+    .cierre-split-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 18px;
+    }
+    @media (max-width: 1080px) {
+      .cierre-split-grid { grid-template-columns: 1fr; }
+    }
+    .kpi-sub {
+      font-size: 0.74rem;
+      color: rgba(188, 210, 233, 0.78);
+      margin-top: 4px;
+      font-weight: 500;
+    }
+    .excel-btn {
+      background: linear-gradient(135deg, #059669, #10b981) !important;
+      color: #ffffff !important;
+      border: none !important;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.32);
+    }
+    .excel-btn:hover { filter: brightness(1.08); }
+    .cap-row {
+      display: grid;
+      grid-template-columns: 1fr 125px 110px;
+      gap: 10px;
+      align-items: center;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.84rem;
+    }
+    .cap-row:last-child { border-bottom: none; }
+    .cap-row input {
+      padding: 6px 10px !important;
+      text-align: right;
+      font-weight: 600;
+      font-size: 0.84rem !important;
+    }
+    .cap-usd-val {
+      text-align: right;
+      font-weight: 700;
+      color: #7dd3fc;
+      font-variant-numeric: tabular-nums;
+    }
+    .cap-total-box {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(16, 50, 82, 0.9), rgba(37, 99, 153, 0.45));
+      border: 1px solid rgba(188, 210, 233, 0.35);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .net-profit-box {
+      margin-top: 14px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .net-profit-box.pos {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      color: #6ee7b7;
+    }
+    .net-profit-box.neg {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #fca5a5;
+    }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .sheet-hint {
+      font-size: 0.74rem;
+      color: rgba(188, 210, 233, 0.65);
+      background: rgba(255, 255, 255, 0.04);
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(188, 210, 233, 0.16);
+    }
+  </style>
+</head>
+<body class="admin-body">
+
+<aside class="admin-sidebar" id="sidebar"></aside>
+
+<div class="admin-main">
+  <header class="admin-topbar">
+    <div class="topbar-title">📑 Cierre de Mes &amp; Exportador Excel</div>
+    <div class="topbar-actions">
+      <button type="button" class="btn-admin-secondary" onclick="saveClosing('abierto')" id="btnSaveDraft">💾 Guardar Borrador</button>
+      <button type="button" class="btn-admin-secondary" onclick="toggleCloseMonth()" id="btnCloseMonth">🔒 Cerrar Mes</button>
+      <button type="button" class="btn-admin-primary excel-btn" onclick="exportClosingExcel()" id="btnExportExcel">📊 Exportar Excel (.xlsx)</button>
+    </div>
+  </header>
+
+  <div class="admin-content">
+
+    <!-- Barra de Periodo, Tipo de Cambio y Moneda -->
+    <div class="cierre-toolbar">
+      <div class="cierre-toolbar-group">
+        <div class="cierre-field">
+          <label for="cierreMes">Mes del Cierre</label>
+          <div class="cierre-month-nav">
+            <button type="button" class="cierre-month-btn" onclick="shiftMonth(-1)" title="Mes anterior">◀</button>
+            <input type="month" class="admin-form-control" id="cierreMes" style="width:auto;padding:7px 12px;font-weight:700;" onchange="loadClosing()" />
+            <button type="button" class="cierre-month-btn" onclick="shiftMonth(1)" title="Mes siguiente">▶</button>
+          </div>
+        </div>
+
+        <div class="cierre-field">
+          <label for="cierreTC">Tipo de Cambio (C$ / $1)</label>
+          <input type="number" step="0.01" min="1" class="admin-form-control" id="cierreTC" value="37.00" style="width:110px;padding:7px 10px;font-weight:700;" onchange="loadClosing(true)" />
+        </div>
+
+        <div class="cierre-field">
+          <label for="cierreComPos" title="Opcional: descuenta comisión bancaria solo a ventas pagadas con Tarjeta/POS (ej. 6%)">Comisión POS (%)</label>
+          <input type="number" step="0.1" min="0" max="25" class="admin-form-control" id="cierreComPos" value="0" style="width:95px;padding:7px 10px;font-weight:700;" onchange="loadClosing(true)" />
+        </div>
+
+        <div class="cierre-field">
+          <label for="currencyDisplay">Ver montos en</label>
+          <select class="admin-form-control" id="currencyDisplay" style="width:auto;padding:7px 12px;" onchange="renderAllTabs()">
+            <option value="both">USD ($) + C$</option>
+            <option value="usd">Solo USD ($)</option>
+            <option value="nio">Solo Córdobas (C$)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="cierre-toolbar-group">
+        <span id="cierreStatusBadge" class="cierre-status-pill abierto">🟡 ABIERTO</span>
+        <span id="cierrePeriodoTitle" style="font-weight:800;font-size:1rem;color:#fff;">—</span>
+      </div>
+    </div>
+
+    <!-- 4 KPIs Principales del Mes -->
+    <div class="kpi-grid" style="margin-bottom:20px;">
+      <div class="kpi-card blue">
+        <div class="kpi-icon">💰</div>
+        <div class="kpi-value" id="kpiIngresos">$0.00</div>
+        <div class="kpi-label">Ingresos Totales del Mes</div>
+        <div class="kpi-sub" id="kpiIngresosSub">C$ 0.00 · 0 operaciones</div>
+      </div>
+
+      <div class="kpi-card green">
+        <div class="kpi-icon">📈</div>
+        <div class="kpi-value" id="kpiUtilidadBruta">$0.00</div>
+        <div class="kpi-label">Utilidad Bruta (Ventas − Costo)</div>
+        <div class="kpi-sub" id="kpiUtilidadBrutaSub">Costo: $0.00 · Margen: 0%</div>
+      </div>
+
+      <div class="kpi-card pink">
+        <div class="kpi-icon">💸</div>
+        <div class="kpi-value" id="kpiGastos">$0.00</div>
+        <div class="kpi-label">Gastos Operativos</div>
+        <div class="kpi-sub" id="kpiGastosSub">C$ 0.00 · 0 registros</div>
+      </div>
+
+      <div class="kpi-card gold" id="kpiNetaCard">
+        <div class="kpi-icon">🏆</div>
+        <div class="kpi-value" id="kpiUtilidadNeta">$0.00</div>
+        <div class="kpi-label">Utilidad Neta del Mes</div>
+        <div class="kpi-sub" id="kpiUtilidadNetaSub">Utilidad Bruta − Gastos</div>
+      </div>
+    </div>
+
+    <!-- Pestañas (Espejo de las 5 hojas del Excel SHINY_SKIN_2026) -->
+    <div class="cierre-tabs">
+      <button type="button" class="cierre-tab-btn active" data-tab="reportes" onclick="switchTab('reportes')">📊 Reportes &amp; Capital</button>
+      <button type="button" class="cierre-tab-btn" data-tab="salidas" onclick="switchTab('salidas')">🧾 Ventas / Salidas (<span id="tabCntVentas">0</span>)</button>
+      <button type="button" class="cierre-tab-btn" data-tab="gastos" onclick="switchTab('gastos')">💸 Gastos (<span id="tabCntGastos">0</span>)</button>
+      <button type="button" class="cierre-tab-btn" data-tab="entradas" onclick="switchTab('entradas')">📥 Entradas &amp; Mermas (<span id="tabCntEntradas">0</span>)</button>
+      <button type="button" class="cierre-tab-btn" data-tab="inventario" onclick="switchTab('inventario')">📦 Inventario Tienda/Casa (<span id="tabCntInv">0</span>)</button>
+    </div>
+
+    <!-- =========================================================
+         TAB 1: REPORTES & CAPITAL (Hoja 1 del Excel)
+         ========================================================= -->
+    <div class="cierre-tab-pane active" id="tab-reportes">
+
+      <!-- Tabla 1: Resumen por Canal + Métodos de Pago -->
+      <div class="cierre-split-grid" style="margin-top:0;">
+        <div class="admin-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+            <h3 style="margin:0;font-size:1rem;">📊 Resumen de Ingresos por Canal</h3>
+            <span class="sheet-hint">Hoja Excel: Reportes</span>
+          </div>
+          <div class="admin-table-wrapper">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Canal / Tienda</th>
+                  <th class="num">Cant.</th>
+                  <th class="num">Total Venta</th>
+                  <th class="num">Costo Total</th>
+                  <th class="num">Utilidad</th>
+                  <th class="num">% Util.</th>
+                </tr>
+              </thead>
+              <tbody id="tblCanalesBody">
+                <tr><td colspan="6" style="text-align:center;padding:24px;">Cargando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div id="enviosCobradosNote" style="display:none;margin-top:10px;font-size:0.8rem;color:rgba(188,210,233,0.82);padding:8px 12px;background:rgba(59,130,182,0.14);border-radius:10px;"></div>
+        </div>
+
+        <div class="admin-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+            <h3 style="margin:0;font-size:1rem;">💳 Ingresos por Método de Pago</h3>
+            <span class="sheet-hint">Web + POS Colectivo</span>
+          </div>
+          <div class="admin-table-wrapper">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Método de Pago</th>
+                  <th class="num">Ops.</th>
+                  <th class="num">Total ($)</th>
+                  <th class="num">Total (C$)</th>
+                </tr>
+              </thead>
+              <tbody id="tblMetodosBody">
+                <tr><td colspan="4" style="text-align:center;padding:24px;">Cargando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bloque Lado a Lado: GASTOS + UTILIDAD (Izq) y CAPITAL DEL MES (Der) -->
+      <div class="cierre-split-grid">
+
+        <!-- IZQUIERDA: GASTOS Y UTILIDAD NETA -->
+        <div class="admin-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+            <h3 style="margin:0;font-size:1rem;" id="lblGastosCard">💸 GASTOS DEL MES</h3>
+            <button type="button" class="btn-admin-secondary" style="padding:6px 12px;font-size:0.8rem;" onclick="openQuickExpenseModal()">➕ Agregar Gasto</button>
+          </div>
+
+          <div class="admin-table-wrapper" style="max-height:320px;overflow-y:auto;">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Concepto</th>
+                  <th>Categoría</th>
+                  <th class="num">USD ($)</th>
+                  <th class="num">Córdobas (C$)</th>
+                </tr>
+              </thead>
+              <tbody id="tblRepGastosBody">
+                <tr><td colspan="4" style="text-align:center;padding:20px;">Cargando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--admin-border);">
+            <div style="display:flex;justify-content:space-between;padding:5px 0;font-size:0.86rem;">
+              <span style="color:rgba(255,255,255,0.75);">Utilidad Bruta — En Línea</span>
+              <strong id="repUtilOnline">$0.00</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:5px 0;font-size:0.86rem;">
+              <span style="color:rgba(255,255,255,0.75);">Utilidad Bruta — Tienda / SHAP (Colectivo)</span>
+              <strong id="repUtilTienda">$0.00</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:6px 0;font-size:0.88rem;border-top:1px dashed rgba(255,255,255,0.12);margin-top:4px;">
+              <span><strong>Total Utilidad Bruta</strong></span>
+              <strong id="repUtilBruta" style="color:#7dd3fc;">$0.00</strong>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:5px 0;font-size:0.88rem;color:#fca5a5;">
+              <span>(−) Total Gastos Operativos</span>
+              <strong id="repGastosTot">-$0.00</strong>
+            </div>
+          </div>
+
+          <div class="net-profit-box pos" id="repUtilNetaBox">
+            <div>
+              <div style="font-size:0.74rem;text-transform:uppercase;letter-spacing:0.8px;opacity:0.85;" id="repUtilNetaLabel">UTILIDAD NETA</div>
+              <div style="font-size:1.35rem;font-weight:800;" id="repUtilNetaUsd">$0.00</div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:0.74rem;opacity:0.85;">En Córdobas</div>
+              <div style="font-size:1.05rem;font-weight:700;" id="repUtilNetaNio">C$ 0.00</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DERECHA: CAPITAL DEL MES (EDITABLE) -->
+        <div class="admin-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <div>
+              <h3 style="margin:0;font-size:1rem;" id="lblCapitalCard">🏦 CAPITAL DEL MES</h3>
+              <div style="font-size:0.75rem;color:rgba(188,210,233,0.68);margin-top:2px;">Inventario calculado automático · Ingresa tus saldos de bancos y caja</div>
+            </div>
+            <span class="sheet-hint">Igual a Capital en Excel</span>
+          </div>
+
+          <div class="cap-row" style="font-weight:700;font-size:0.74rem;text-transform:uppercase;color:rgba(188,210,233,0.65);border-bottom:1px solid var(--admin-border);">
+            <div>Cuenta / Concepto</div>
+            <div style="text-align:right;">Monto Ingresado</div>
+            <div style="text-align:right;">Equiv. USD ($)</div>
+          </div>
+
+          <div class="cap-row">
+            <div>🏠 Inventario Casa <span id="capCasaUds" style="font-size:0.74rem;color:rgba(255,255,255,0.5);">(0 uds)</span></div>
+            <div style="text-align:right;color:rgba(188,210,233,0.7);font-size:0.78rem;">Automático</div>
+            <div class="cap-usd-val" id="capCasaUsd">$0.00</div>
+          </div>
+          <div class="cap-row">
+            <div>🏬 Inventario Tienda (SHAP) <span id="capTiendaUds" style="font-size:0.74rem;color:rgba(255,255,255,0.5);">(0 uds)</span></div>
+            <div style="text-align:right;color:rgba(188,210,233,0.7);font-size:0.78rem;">Automático</div>
+            <div class="cap-usd-val" id="capTiendaUsd">$0.00</div>
+          </div>
+
+          <div class="cap-row">
+            <label for="cap_efectivo_c">💵 Efectivo (C$)</label>
+            <input type="number" step="0.01" class="admin-form-control cap-input" id="cap_efectivo_c" oninput="recalcCapitalLive(true)" />
+            <div class="cap-usd-val" id="usd_efectivo_c">$0.00</div>
+          </div>
+          <div class="cap-row">
+            <label for="cap_efectivo_usd">💵 Efectivo ($)</label>
+            <input type="number" step="0.01" class="admin-form-control cap-input" id="cap_efectivo_usd" oninput="recalcCapitalLive(true)" />
+            <div class="cap-usd-val" id="usd_efectivo_usd">$0.00</div>
+          </div>
+          <div class="cap-row">
+            <label for="cap_bac_c">🏦 BAC C$</label>
+            <input type="number" step="0.01" class="admin-form-control cap-input" id="cap_bac_c" oninput="recalcCapitalLive(true)" />
+            <div class="cap-usd-val" id="usd_bac_c">$0.00</div>
+          </div>
+          <div class="cap-row">
+            <label for="cap_bac_usd">🏦 BAC $</label>
+            <input type="number" step="0.01" class="admin-form-control cap-input" id="cap_bac_usd" oninput="recalcCapitalLive(true)" />
+            <div class="cap-usd-val" id="usd_bac_usd">$0.00</div>
+          </div>
+          <div class="cap-row">
+            <label for="cap_lafise_c">🏦 LAFISE C$</label>
+            <input type="number" step="0.01" class="admin-form-control cap-input" id="cap_lafise_c" oninput="recalcCapitalLive(true)" />
+            <div class="cap-usd-val" id="usd_lafise_c">$0.00</div>
+          </div>
+          <div class="cap-row">
+            <label for="cap_lafise_usd">🏦 LAFISE $</label>
+            <input type="number" step="0.01" class="admin-form-control cap-input" id="cap_lafise_usd" oninput="recalcCapitalLive(true)" />
+            <div class="cap-usd-val" id="usd_lafise_usd">$0.00</div>
+          </div>
+          <div class="cap-row">
+            <label for="cap_banpro_c">🏦 BANPRO C$</label>
+            <input type="number" step="0.01" class="admin-form-control cap-input" id="cap_banpro_c" oninput="recalcCapitalLive(true)" />
+            <div class="cap-usd-val" id="usd_banpro_c">$0.00</div>
+          </div>
+          <div class="cap-row">
+            <label for="cap_ficohsa_c">🏦 FICOHSA C$</label>
+            <input type="number" step="0.01" class="admin-form-control cap-input" id="cap_ficohsa_c" oninput="recalcCapitalLive(true)" />
+            <div class="cap-usd-val" id="usd_ficohsa_c">$0.00</div>
+          </div>
+          <div class="cap-row">
+            <label for="cap_cxc_tienda_usd">🧾 Cuentas por Cobrar Tienda / SHAP ($)</label>
+            <input type="number" step="0.01" class="admin-form-control cap-input" id="cap_cxc_tienda_usd" oninput="recalcCapitalLive(true)" />
+            <div class="cap-usd-val" id="usd_cxc_tienda_usd">$0.00</div>
+          </div>
+          <div class="cap-row">
+            <label for="cap_cxc_motorizado_usd">🛵 Cuentas por Cobrar Motorizado ($)</label>
+            <input type="number" step="0.01" class="admin-form-control cap-input" id="cap_cxc_motorizado_usd" oninput="recalcCapitalLive(true)" />
+            <div class="cap-usd-val" id="usd_cxc_motorizado_usd">$0.00</div>
+          </div>
+          <div class="cap-row">
+            <label for="cap_paquetes_faltantes_usd">📦 Paquetes faltantes / en tránsito ($)</label>
+            <input type="number" step="0.01" class="admin-form-control cap-input" id="cap_paquetes_faltantes_usd" oninput="recalcCapitalLive(true)" />
+            <div class="cap-usd-val" id="usd_paquetes_faltantes_usd">$0.00</div>
+          </div>
+          <div class="cap-row">
+            <input type="text" class="admin-form-control" id="cap_otros_activos_label" value="Otros activos / cuentas" style="padding:5px 8px;font-size:0.8rem;" placeholder="Etiqueta (ej. Préstamo por cobrar)" oninput="capitalDirty=true" />
+            <input type="number" step="0.01" class="admin-form-control cap-input" id="cap_otros_activos_usd" oninput="recalcCapitalLive(true)" />
+            <div class="cap-usd-val" id="usd_otros_activos_usd">$0.00</div>
+          </div>
+          <div class="cap-row" style="color:#fca5a5;">
+            <label for="cap_prestamos_usd" style="font-weight:700;">(−) Préstamos / Paquetes por pagar ($)</label>
+            <input type="number" step="0.01" min="0" class="admin-form-control cap-input" id="cap_prestamos_usd" oninput="recalcCapitalLive(true)" style="border-color:rgba(248,113,113,0.45);" />
+            <div class="cap-usd-val" id="usd_prestamos_usd" style="color:#fca5a5;">-$0.00</div>
+          </div>
+
+          <div class="cap-total-box">
+            <div>
+              <div style="font-size:0.74rem;text-transform:uppercase;letter-spacing:0.8px;color:rgba(188,210,233,0.8);">TOTAL CAPITAL DEL MES</div>
+              <div style="font-size:1.45rem;font-weight:800;color:#fff;" id="capTotalUsd">$0.00</div>
+              <div style="font-size:0.78rem;color:#7dd3fc;" id="capVarTxt"></div>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-size:0.74rem;color:rgba(188,210,233,0.8);">Equivalente en Córdobas</div>
+              <div style="font-size:1.05rem;font-weight:700;color:#e0f2fe;" id="capTotalNio">C$ 0.00</div>
+            </div>
+          </div>
+
+          <div class="admin-form-group" style="margin-top:14px;">
+            <label class="admin-form-label" for="cierreNotas">Observaciones / Notas del Cierre</label>
+            <textarea class="admin-form-control" id="cierreNotas" rows="2" placeholder="Ej. Paquetes pendientes Stylevana, liquidación semanal SHAP, etc." oninput="capitalDirty=true"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Historial de Cierres Guardados -->
+      <div class="admin-card" style="margin-top:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+          <h3 style="margin:0;font-size:1rem;">🗂️ Historial de Cierres Guardados</h3>
+          <span style="font-size:0.78rem;color:rgba(188,210,233,0.65);">Haz clic en un mes para consultarlo o descargar su Excel</span>
+        </div>
+        <div class="admin-table-wrapper">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Mes</th>
+                <th>Estado</th>
+                <th class="num">Ingresos ($)</th>
+                <th class="num">Gastos ($)</th>
+                <th class="num">Utilidad Neta ($)</th>
+                <th class="num">Capital Total ($)</th>
+                <th>Cerrado por</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tblHistorialBody">
+              <tr><td colspan="8" style="text-align:center;padding:20px;color:rgba(255,255,255,0.45);">Cargando historial...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         TAB 2: VENTAS / SALIDAS (Hoja 2 del Excel: ONLINE + POS)
+         ========================================================= -->
+    <div class="cierre-tab-pane" id="tab-salidas">
+      <div class="admin-card">
+        <div class="actions-bar" style="margin-bottom:14px;">
+          <div class="actions-bar-left" style="flex-wrap:wrap;">
+            <input type="text" class="admin-form-control" id="searchVentas" placeholder="Buscar producto, SKU, ref o cliente..." style="width:260px;" oninput="renderVentasTab()" />
+            <select class="admin-form-control" id="filterCanalVentas" style="width:auto;" onchange="renderVentasTab()">
+              <option value="">Todos los canales</option>
+              <option value="EN LINEA">EN LINEA</option>
+              <option value="TIENDA (SHAP)">TIENDA (SHAP / COLECTIVO)</option>
+            </select>
+          </div>
+          <span class="sheet-hint">Hoja Excel: Salidas (ONLINE + POS)</span>
+        </div>
+
+        <div class="admin-table-wrapper">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Ref</th>
+                <th>Fecha</th>
+                <th>Código</th>
+                <th>Producto</th>
+                <th class="num">Cant.</th>
+                <th>Tienda</th>
+                <th>Método</th>
+                <th class="num">Total Venta</th>
+                <th class="num">Costo</th>
+                <th class="num">Utilidad</th>
+                <th class="num">% Util.</th>
+                <th>Cliente / Vía</th>
+              </tr>
+            </thead>
+            <tbody id="tblVentasBody">
+              <tr><td colspan="12" style="text-align:center;padding:28px;">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         TAB 3: GASTOS OPERATIVOS (Hoja 3 del Excel)
+         ========================================================= -->
+    <div class="cierre-tab-pane" id="tab-gastos">
+      <div class="admin-card">
+        <div class="actions-bar" style="margin-bottom:14px;">
+          <div class="actions-bar-left" id="gastosCatPills" style="flex-wrap:wrap;gap:8px;"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="gastos.html" class="btn-admin-secondary" style="text-decoration:none;font-size:0.82rem;">Ir a módulo Gastos</a>
+            <button type="button" class="btn-admin-primary" onclick="openQuickExpenseModal()">➕ Registrar Gasto en este Mes</button>
+          </div>
+        </div>
+        <div class="admin-table-wrapper">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Categoría</th>
+                <th>Concepto</th>
+                <th>Notas</th>
+                <th>Responsable</th>
+                <th class="num">Monto (C$)</th>
+                <th class="num">Monto ($)</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tblGastosFullBody">
+              <tr><td colspan="8" style="text-align:center;padding:28px;">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         TAB 4: ENTRADAS Y MERMAS (Hoja 4 del Excel)
+         ========================================================= -->
+    <div class="cierre-tab-pane" id="tab-entradas">
+      <div class="admin-card" style="margin-bottom:18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+          <h3 style="margin:0;font-size:1rem;">📥 Entradas / Reposiciones de Inventario del Mes</h3>
+          <span class="sheet-hint" id="entradasResumenBadge">0 uds · $0.00</span>
+        </div>
+        <div class="admin-table-wrapper">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>ID</th>
+                <th>Código</th>
+                <th>Producto</th>
+                <th>Ubicación</th>
+                <th class="num">Cant.</th>
+                <th class="num">Costo Unit.</th>
+                <th class="num">Total Entrante</th>
+                <th>Motivo</th>
+              </tr>
+            </thead>
+            <tbody id="tblEntradasBody">
+              <tr><td colspan="9" style="text-align:center;padding:28px;">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="admin-card" id="cardMermas" style="display:none;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+          <h3 style="margin:0;font-size:1rem;">📤 Otras Salidas / Mermas del Mes</h3>
+          <span class="sheet-hint" id="mermasResumenBadge">0 uds · $0.00</span>
+        </div>
+        <div class="admin-table-wrapper">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>ID</th>
+                <th>Código</th>
+                <th>Producto</th>
+                <th>Ubicación</th>
+                <th class="num">Cant.</th>
+                <th class="num">Costo Total</th>
+                <th>Motivo</th>
+              </tr>
+            </thead>
+            <tbody id="tblMermasBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         TAB 5: INVENTARIO VALORIZADO TIENDA vs CASA (Hoja 5 del Excel)
+         ========================================================= -->
+    <div class="cierre-tab-pane" id="tab-inventario">
+      <div class="kpi-grid" style="margin-bottom:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));">
+        <div class="kpi-card pink">
+          <div class="kpi-icon">🏬</div>
+          <div class="kpi-value" id="invTiendaVal">$0.00</div>
+          <div class="kpi-label">Inventario Tienda (SHAP)</div>
+          <div class="kpi-sub" id="invTiendaSub">0 uds · C$ 0.00</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kpi-icon">🏠</div>
+          <div class="kpi-value" id="invCasaVal">$0.00</div>
+          <div class="kpi-label">Inventario Casa (Online)</div>
+          <div class="kpi-sub" id="invCasaSub">0 uds · C$ 0.00</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-icon">📦</div>
+          <div class="kpi-value" id="invTotalVal">$0.00</div>
+          <div class="kpi-label">Valor Total en Inventario</div>
+          <div class="kpi-sub" id="invTotalSub">0 uds totales</div>
+        </div>
+      </div>
+
+      <div class="admin-card">
+        <div class="actions-bar" style="margin-bottom:14px;">
+          <div class="actions-bar-left" style="flex-wrap:wrap;">
+            <input type="text" class="admin-form-control" id="searchInv" placeholder="Buscar producto, tono o SKU..." style="width:260px;" oninput="renderInvTab()" />
+            <select class="admin-form-control" id="filterInvStock" style="width:auto;" onchange="renderInvTab()">
+              <option value="con_stock">Solo con stock (&gt; 0)</option>
+              <option value="todos">Todos los productos y tonos</option>
+              <option value="tienda">Solo con stock en Tienda</option>
+              <option value="casa">Solo con stock en Casa</option>
+            </select>
+          </div>
+          <span class="sheet-hint">Hoja Excel: INVENTARIO &lt;MES&gt;</span>
+        </div>
+
+        <div class="admin-table-wrapper">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Código</th>
+                <th>Producto / Tono</th>
+                <th class="num">Costo ($)</th>
+                <th class="num">🏬 Stock Tienda</th>
+                <th class="num">Valor Tienda</th>
+                <th class="num">🏠 Stock Casa</th>
+                <th class="num">Valor Casa</th>
+              </tr>
+            </thead>
+            <tbody id="tblInvBody">
+              <tr><td colspan="7" style="text-align:center;padding:28px;">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Modal Rápido: Registrar Gasto en el Mes del Cierre -->
+<div class="modal-overlay" id="quickExpenseModal" onclick="if(event.target===this)this.classList.remove('active')">
+  <div class="admin-modal" style="max-width:490px;">
+    <div class="modal-header">
+      <div class="modal-title">💸 Registrar Gasto Operativo</div>
+      <button class="modal-close" onclick="document.getElementById('quickExpenseModal').classList.remove('active')">✕</button>
+    </div>
+    <form onsubmit="saveQuickExpense(event)">
+      <div class="admin-form-grid">
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="qeCategoria">Categoría *</label>
+          <select class="admin-form-control" id="qeCategoria" required>
+            <option value="ALQUILER">ALQUILER (Tienda / SHAP)</option>
+            <option value="ENVIO">ENVIO (Logística / Courier)</option>
+            <option value="IMPORTACION">IMPORTACION</option>
+            <option value="EMPAQUE">EMPAQUE (Bolsas / Material)</option>
+            <option value="PUBLICIDAD">PUBLICIDAD</option>
+            <option value="OTRO">OTRO (RUC, DGI, POS, Recargas)</option>
+          </select>
+        </div>
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="qeFecha">Fecha *</label>
+          <input class="admin-form-control" type="date" id="qeFecha" required />
+        </div>
+        <div class="admin-form-group admin-form-full">
+          <label class="admin-form-label" for="qeConcepto">Concepto *</label>
+          <input class="admin-form-control" id="qeConcepto" required placeholder="Ej. Alquiler SHAP, Envíos, Publicidad, DGI, Bolsas..." />
+        </div>
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="qeMoneda">Moneda del monto</label>
+          <select class="admin-form-control" id="qeMoneda">
+            <option value="NIO">Córdobas (C$)</option>
+            <option value="USD">Dólares ($ USD)</option>
+          </select>
+        </div>
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="qeMonto">Monto *</label>
+          <input class="admin-form-control" type="number" step="0.01" min="0.01" id="qeMonto" required placeholder="Ej. 260.00" />
+        </div>
+        <div class="admin-form-group admin-form-full">
+          <label class="admin-form-label" for="qeNotas">Notas (opcional)</label>
+          <input class="admin-form-control" id="qeNotas" placeholder="Recibo, proveedor o detalle" />
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;">
+        <button type="button" class="btn-admin-secondary" onclick="document.getElementById('quickExpenseModal').classList.remove('active')">Cancelar</button>
+        <button type="submit" class="btn-admin-primary">💾 Guardar Gasto</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script src="../js/config.js"></script>
+<script src="../js/api.js"></script>
+<script src="../js/admin-common.js"></script>
+<script>
+renderAdminSidebar('cierre');
+
+let currentData = null;
+let closingHistory = [];
+let capitalDirty = false;
+
+const CAP_NUM_FIELDS = [
+  'efectivo_c', 'efectivo_usd',
+  'bac_c', 'bac_usd',
+  'lafise_c', 'lafise_usd',
+  'banpro_c', 'ficohsa_c',
+  'cxc_tienda_usd', 'cxc_motorizado_usd',
+  'paquetes_faltantes_usd', 'otros_activos_usd',
+  'prestamos_usd'
+];
+const CAP_NIO_FIELDS = new Set(['efectivo_c', 'bac_c', 'lafise_c', 'banpro_c', 'ficohsa_c']);
+
+function fmtUsd(val) {
+  const n = Number(val || 0);
+  const sign = n < 0 ? '-' : '';
+  return `${sign}$${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function fmtNio(val) {
+  const n = Number(val || 0);
+  const sign = n < 0 ? '-' : '';
+  return `${sign}C$ ${Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function fmtDual(usdVal, nioVal) {
+  const mode = document.getElementById('currencyDisplay')?.value || 'both';
+  if (mode === 'usd') return fmtUsd(usdVal);
+  if (mode === 'nio') return fmtNio(nioVal);
+  return `${fmtUsd(usdVal)} <span style="display:block;font-size:0.72rem;color:rgba(188,210,233,0.7);font-weight:500;">${fmtNio(nioVal)}</span>`;
+}
+
+function fmtPct(dec) {
+  return `${(Number(dec || 0) * 100).toFixed(1)}%`;
+}
+
+function getTC() {
+  const v = parseFloat(document.getElementById('cierreTC')?.value);
+  return (isFinite(v) && v > 0) ? v : 37.0;
+}
+
+function getComPos() {
+  const v = parseFloat(document.getElementById('cierreComPos')?.value);
+  return (isFinite(v) && v >= 0) ? Math.min(25, v) : 0;
+}
+
+function switchTab(tabId) {
+  document.querySelectorAll('.cierre-tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+  document.querySelectorAll('.cierre-tab-pane').forEach(p => p.classList.toggle('active', p.id === `tab-${tabId}`));
+}
+
+function shiftMonth(delta) {
+  const el = document.getElementById('cierreMes');
+  const raw = el.value || (typeof getLocalMonthYM === 'function' ? getLocalMonthYM() : new Date().toISOString().slice(0, 7));
+  const [y, m] = raw.split('-').map(Number);
+  const d = new Date(y, (m - 1) + delta, 1);
+  el.value = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  loadClosing(false);
+}
+
+async function loadClosing(useCustomRates = false) {
+  const mes = document.getElementById('cierreMes').value || (typeof getLocalMonthYM === 'function' ? getLocalMonthYM() : new Date().toISOString().slice(0, 7));
+  const params = { mes };
+  if (useCustomRates) {
+    params.tipo_cambio = getTC();
+    params.comision_pos_pct = getComPos();
+  }
+  try {
+    currentData = await api.cierre.obtener(params);
+    if (!useCustomRates) {
+      document.getElementById('cierreTC').value = Number(currentData.tipo_cambio || 37).toFixed(2);
+      document.getElementById('cierreComPos').value = Number(currentData.comision_pos_pct || 0);
+    }
+    populateCapitalInputs(currentData);
+    renderAllTabs();
+  } catch (err) {
+    showToast(err.message || 'No se pudo cargar el cierre de mes', 'error');
+  }
+  loadHistory();
+}
+
+async function loadHistory() {
+  try {
+    closingHistory = await api.cierre.historial();
+  } catch {
+    closingHistory = [];
+  }
+  renderHistory();
+}
+
+function populateCapitalInputs(data) {
+  const cap = (data && data.capital && data.capital.inputs) ? data.capital.inputs : {};
+  CAP_NUM_FIELDS.forEach(k => {
+    const el = document.getElementById(`cap_${k}`);
+    if (el) el.value = Number(cap[k] || 0) ? Number(cap[k]) : '';
+  });
+  const lblEl = document.getElementById('cap_otros_activos_label');
+  if (lblEl) lblEl.value = cap.otros_activos_label || 'Otros activos / cuentas';
+  const notasEl = document.getElementById('cierreNotas');
+  if (notasEl) notasEl.value = (data && data.cierre && data.cierre.notas) ? data.cierre.notas : '';
+  capitalDirty = false;
+}
+
+function collectCapitalInputs() {
+  const out = {};
+  CAP_NUM_FIELDS.forEach(k => {
+    const v = parseFloat(document.getElementById(`cap_${k}`)?.value);
+    out[k] = isFinite(v) ? Math.round(v * 100) / 100 : 0;
+  });
+  out.otros_activos_label = (document.getElementById('cap_otros_activos_label')?.value || '').trim() || 'Otros activos / cuentas';
+  return out;
+}
+
+function recalcCapitalLive(markDirty = false) {
+  if (markDirty) capitalDirty = true;
+  if (!currentData) return;
+  const tc = getTC();
+  const cap = collectCapitalInputs();
+  const invCasaUsd = Number(currentData.inventario?.valor_casa_usd || 0);
+  const invTiendaUsd = Number(currentData.inventario?.valor_tienda_usd || 0);
+
+  document.getElementById('capCasaUds').textContent = `(${currentData.inventario?.unidades_casa || 0} uds)`;
+  document.getElementById('capTiendaUds').textContent = `(${currentData.inventario?.unidades_tienda || 0} uds)`;
+  document.getElementById('capCasaUsd').textContent = fmtUsd(invCasaUsd);
+  document.getElementById('capTiendaUsd').textContent = fmtUsd(invTiendaUsd);
+
+  let activosUsd = invCasaUsd + invTiendaUsd;
+  CAP_NUM_FIELDS.forEach(k => {
+    if (k === 'prestamos_usd') return;
+    const raw = Number(cap[k] || 0);
+    const usd = CAP_NIO_FIELDS.has(k) ? (raw / tc) : raw;
+    activosUsd += usd;
+    const el = document.getElementById(`usd_${k}`);
+    if (el) el.textContent = fmtUsd(usd);
+  });
+
+  const pasivosUsd = Math.max(0, Number(cap.prestamos_usd || 0));
+  const pasEl = document.getElementById('usd_prestamos_usd');
+  if (pasEl) pasEl.textContent = `-${fmtUsd(pasivosUsd)}`;
+
+  const totalCapUsd = activosUsd - pasivosUsd;
+  const totalCapNio = totalCapUsd * tc;
+  document.getElementById('capTotalUsd').textContent = fmtUsd(totalCapUsd);
+  document.getElementById('capTotalNio').textContent = fmtNio(totalCapNio);
+
+  const prevUsd = currentData.capital?.prev_capital_usd;
+  const varEl = document.getElementById('capVarTxt');
+  if (varEl) {
+    if (prevUsd !== null && prevUsd !== undefined) {
+      const diff = totalCapUsd - Number(prevUsd);
+      const sign = diff >= 0 ? '+' : '';
+      varEl.style.color = diff >= 0 ? '#6ee7b7' : '#fca5a5';
+      varEl.textContent = `${sign}${fmtUsd(diff)} respecto a ${currentData.prev_mes}`;
+    } else {
+      varEl.textContent = '';
+    }
+  }
+}
+
+function renderAllTabs() {
+  if (!currentData) return;
+  const r = currentData.resumen;
+  const estado = currentData.cierre?.estado || 'abierto';
+  const mode = document.getElementById('currencyDisplay')?.value || 'both';
+
+  // Estado y título del periodo
+  document.getElementById('cierrePeriodoTitle').textContent = currentData.periodo_label;
+  const badge = document.getElementById('cierreStatusBadge');
+  const btnClose = document.getElementById('btnCloseMonth');
+  if (estado === 'cerrado') {
+    badge.className = 'cierre-status-pill cerrado';
+    badge.textContent = `🔒 CERRADO${currentData.cierre.cerrado_por ? ' · ' + currentData.cierre.cerrado_por : ''}`;
+    btnClose.textContent = '🔓 Reabrir Mes';
+  } else {
+    badge.className = 'cierre-status-pill abierto';
+    badge.textContent = '🟡 ABIERTO (EN CURSO)';
+    btnClose.textContent = '🔒 Cerrar Mes';
+  }
+
+  // KPIs
+  const showPrimary = (u, c) => (mode === 'nio' ? fmtNio(c) : fmtUsd(u));
+  const showSecondary = (u, c) => (mode === 'nio' ? fmtUsd(u) : fmtNio(c));
+
+  document.getElementById('kpiIngresos').textContent = showPrimary(r.ingresos_totales_usd, r.ingresos_totales_c);
+  document.getElementById('kpiIngresosSub').textContent = `${showSecondary(r.ingresos_totales_usd, r.ingresos_totales_c)} · ${r.operaciones_venta} ops · ${r.cantidad_vendida} uds`;
+
+  document.getElementById('kpiUtilidadBruta').textContent = showPrimary(r.utilidad_bruta_usd, r.utilidad_bruta_c);
+  document.getElementById('kpiUtilidadBrutaSub').textContent = `Costo: ${showPrimary(r.costo_ventas_usd, r.costo_ventas_c)} · Margen/Costo: ${fmtPct(r.margen_sobre_costo_pct)}`;
+
+  document.getElementById('kpiGastos').textContent = showPrimary(r.gastos_operativos_usd, r.gastos_operativos_c);
+  document.getElementById('kpiGastosSub').textContent = `${showSecondary(r.gastos_operativos_usd, r.gastos_operativos_c)} · ${currentData.gastos.length} registros`;
+
+  document.getElementById('kpiUtilidadNeta').textContent = showPrimary(r.utilidad_neta_usd, r.utilidad_neta_c);
+  document.getElementById('kpiUtilidadNeta').style.color = r.utilidad_neta_usd >= 0 ? '#34d399' : '#f87171';
+  document.getElementById('kpiUtilidadNetaSub').textContent = `${showSecondary(r.utilidad_neta_usd, r.utilidad_neta_c)} · Flujo caja: ${showPrimary(r.flujo_neto_caja_usd, r.flujo_neto_caja_c)}`;
+
+  // Badges de pestañas
+  document.getElementById('tabCntVentas').textContent = currentData.ventas.length;
+  document.getElementById('tabCntGastos').textContent = currentData.gastos.length;
+  document.getElementById('tabCntEntradas').textContent = currentData.entradas.length + currentData.mermas.length;
+  document.getElementById('tabCntInv').textContent = currentData.inventario.unidades_total;
+
+  renderReportesTab();
+  renderVentasTab();
+  renderGastosTab();
+  renderEntradasTab();
+  renderInvTab();
+  recalcCapitalLive();
+}
+
+function renderReportesTab() {
+  const r = currentData.resumen;
+  document.getElementById('lblGastosCard').textContent = `💸 GASTOS ${currentData.periodo_label}`;
+  document.getElementById('lblCapitalCard').textContent = `🏦 CAPITAL ${currentData.periodo_label}`;
+
+  // Tabla Canales
+  const tbCan = document.getElementById('tblCanalesBody');
+  const rowsCan = currentData.resumen_canales.map(c => `
+    <tr>
+      <td><strong>${escapeHtml(c.canal)}</strong> <span style="font-size:0.74rem;color:rgba(255,255,255,0.5);">(${c.operaciones} ops)</span></td>
+      <td class="num">${c.cantidad}</td>
+      <td class="num">${fmtDual(c.total_venta_usd, c.total_venta_c)}</td>
+      <td class="num">${fmtDual(c.costo_total_usd, c.costo_total_c)}</td>
+      <td class="num" style="color:#6ee7b7;font-weight:700;">${fmtDual(c.utilidad_usd, c.utilidad_c)}</td>
+      <td class="num"><span class="badge badge-info">${fmtPct(c.pct_utilidad)}</span></td>
+    </tr>`).join('');
+  tbCan.innerHTML = rowsCan + `
+    <tr style="background:rgba(59,130,182,0.16);font-weight:800;">
+      <td>Total general</td>
+      <td class="num">${r.cantidad_vendida}</td>
+      <td class="num">${fmtDual(r.ventas_productos_usd, r.ventas_productos_c)}</td>
+      <td class="num">${fmtDual(r.costo_ventas_usd, r.costo_ventas_c)}</td>
+      <td class="num" style="color:#34d399;">${fmtDual(r.utilidad_bruta_usd, r.utilidad_bruta_c)}</td>
+      <td class="num">${fmtPct(r.margen_sobre_costo_pct)}</td>
+    </tr>`;
+
+  const envNote = document.getElementById('enviosCobradosNote');
+  if (r.envios_cobrados_c > 0) {
+    envNote.style.display = 'block';
+    envNote.innerHTML = `🛵 <strong>Envíos cobrados a clientes:</strong> ${fmtUsd(r.envios_cobrados_usd)} (${fmtNio(r.envios_cobrados_c)}) · Total ingresos facturados con envíos: <strong>${fmtUsd(r.ingresos_totales_usd)}</strong>`;
+  } else {
+    envNote.style.display = 'none';
+  }
+
+  // Tabla Métodos de Pago
+  const tbMet = document.getElementById('tblMetodosBody');
+  if (!currentData.resumen_metodos.length) {
+    tbMet.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:24px;color:rgba(255,255,255,0.45);">Sin ingresos registrados en este mes</td></tr>';
+  } else {
+    tbMet.innerHTML = currentData.resumen_metodos.map(m => `
+      <tr>
+        <td><strong>${escapeHtml(m.metodo)}</strong></td>
+        <td class="num">${m.operaciones}</td>
+        <td class="num" style="font-weight:700;">${fmtUsd(m.total_usd)}</td>
+        <td class="num">${fmtNio(m.total_c)}</td>
+      </tr>`).join('') + `
+      <tr style="background:rgba(59,130,182,0.16);font-weight:800;">
+        <td>Total cobrado</td>
+        <td class="num">${r.operaciones_venta}</td>
+        <td class="num">${fmtUsd(r.ingresos_totales_usd)}</td>
+        <td class="num">${fmtNio(r.ingresos_totales_c)}</td>
+      </tr>`;
+  }
+
+  // Tabla Gastos en Reportes
+  const tbGas = document.getElementById('tblRepGastosBody');
+  if (!currentData.gastos.length) {
+    tbGas.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:20px;color:rgba(255,255,255,0.45);">Sin gastos registrados en este mes. Usa "➕ Agregar Gasto" para incluir alquiler, envíos, publicidad, etc.</td></tr>';
+  } else {
+    tbGas.innerHTML = currentData.gastos.map(g => `
+      <tr>
+        <td><strong>${escapeHtml(g.concepto)}</strong><div style="font-size:0.72rem;color:rgba(255,255,255,0.48);">${escapeHtml(g.fecha)}</div></td>
+        <td><span class="badge badge-info" style="font-size:0.7rem;">${escapeHtml(g.categoria_gasto)}</span></td>
+        <td class="num" style="color:#fca5a5;font-weight:700;">${fmtUsd(g.monto_usd)}</td>
+        <td class="num">${fmtNio(g.monto_c)}</td>
+      </tr>`).join('') + `
+      <tr style="background:rgba(239,68,68,0.14);font-weight:800;">
+        <td colspan="2">Gastos Operativos (${currentData.gastos.length})</td>
+        <td class="num" style="color:#fca5a5;">${fmtUsd(r.gastos_operativos_usd)}</td>
+        <td class="num" style="color:#fca5a5;">${fmtNio(r.gastos_operativos_c)}</td>
+      </tr>`;
+  }
+
+  const cOnl = currentData.resumen_canales[0] || { utilidad_usd: 0, utilidad_c: 0 };
+  const cTda = currentData.resumen_canales[1] || { utilidad_usd: 0, utilidad_c: 0 };
+  document.getElementById('repUtilOnline').textContent = `${fmtUsd(cOnl.utilidad_usd)} (${fmtNio(cOnl.utilidad_c)})`;
+  document.getElementById('repUtilTienda').textContent = `${fmtUsd(cTda.utilidad_usd)} (${fmtNio(cTda.utilidad_c)})`;
+  document.getElementById('repUtilBruta').textContent = `${fmtUsd(r.utilidad_bruta_usd)} (${fmtNio(r.utilidad_bruta_c)})`;
+  document.getElementById('repGastosTot').textContent = `-${fmtUsd(r.gastos_operativos_usd)} (-${fmtNio(r.gastos_operativos_c)})`;
+
+  const netBox = document.getElementById('repUtilNetaBox');
+  netBox.className = `net-profit-box ${r.utilidad_neta_usd >= 0 ? 'pos' : 'neg'}`;
+  document.getElementById('repUtilNetaLabel').textContent = `UTILIDAD NETA ${currentData.periodo_label}`;
+  document.getElementById('repUtilNetaUsd').textContent = fmtUsd(r.utilidad_neta_usd);
+  document.getElementById('repUtilNetaNio').textContent = fmtNio(r.utilidad_neta_c);
+}
+
+function renderVentasTab() {
+  if (!currentData) return;
+  const q = normalizeText(document.getElementById('searchVentas')?.value || '');
+  const canal = document.getElementById('filterCanalVentas')?.value || '';
+  const list = currentData.ventas.filter(v => {
+    if (canal && v.tienda !== canal) return false;
+    if (q && !normalizeText(`${v.ref} ${v.codigo} ${v.producto} ${v.cliente} ${v.via} ${v.metodo}`).includes(q)) return false;
+    return true;
+  });
+
+  const tbody = document.getElementById('tblVentasBody');
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:30px;color:rgba(255,255,255,0.45);">No hay ventas registradas para este mes / filtro</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = list.map(v => `
+    <tr>
+      <td><strong style="font-size:0.78rem;">${escapeHtml(v.ref)}</strong></td>
+      <td style="white-space:nowrap;font-size:0.8rem;">${escapeHtml(v.fecha)}</td>
+      <td><span class="badge badge-primary" style="font-size:0.7rem;">${escapeHtml(v.codigo)}</span></td>
+      <td><div class="table-product-name">${escapeHtml(v.producto)}</div></td>
+      <td class="num">${v.cantidad}</td>
+      <td><span class="badge ${v.tienda === 'EN LINEA' ? 'badge-info' : 'badge-warning'}" style="font-size:0.7rem;">${escapeHtml(v.tienda)}</span></td>
+      <td style="font-size:0.78rem;">${escapeHtml(v.metodo)}</td>
+      <td class="num" style="font-weight:700;">${fmtDual(v.total_venta_usd, v.total_venta_c)}</td>
+      <td class="num" style="color:rgba(255,255,255,0.72);">${fmtDual(v.costo_total_usd, v.costo_total_c)}</td>
+      <td class="num" style="color:${v.utilidad_usd >= 0 ? '#6ee7b7' : '#fca5a5'};font-weight:700;">${fmtDual(v.utilidad_usd, v.utilidad_c)}</td>
+      <td class="num">${fmtPct(v.pct_utilidad)}</td>
+      <td style="font-size:0.78rem;"><strong>${escapeHtml(v.cliente)}</strong><div style="color:rgba(255,255,255,0.5);font-size:0.72rem;">${escapeHtml(v.via)}${v.telefono ? ' · ' + escapeHtml(v.telefono) : ''}</div></td>
+    </tr>`).join('');
+}
+
+function renderGastosTab() {
+  if (!currentData) return;
+  const pills = document.getElementById('gastosCatPills');
+  pills.innerHTML = currentData.resumen_gastos_categoria.length
+    ? currentData.resumen_gastos_categoria.map(c => `<span class="badge badge-primary" style="padding:6px 12px;font-size:0.78rem;">${escapeHtml(c.categoria)}: ${fmtUsd(c.monto_usd)} (${fmtNio(c.monto_c)})</span>`).join('')
+    : '<span style="font-size:0.82rem;color:rgba(255,255,255,0.45);">Sin categorías registradas este mes</span>';
+
+  const tbody = document.getElementById('tblGastosFullBody');
+  if (!currentData.gastos.length) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:30px;color:rgba(255,255,255,0.45);">No hay gastos operativos registrados en este mes</td></tr>';
+    return;
+  }
+  tbody.innerHTML = currentData.gastos.map(g => `
+    <tr>
+      <td style="white-space:nowrap;">${escapeHtml(g.fecha)}</td>
+      <td><span class="badge badge-info">${escapeHtml(g.categoria_gasto)}</span></td>
+      <td><strong>${escapeHtml(g.concepto)}</strong></td>
+      <td style="font-size:0.8rem;">${escapeHtml(g.notas || '—')}</td>
+      <td style="font-size:0.8rem;">${escapeHtml(g.usuario || 'Admin')}</td>
+      <td class="num" style="color:#fca5a5;font-weight:700;">${fmtNio(g.monto_c)}</td>
+      <td class="num" style="color:#fca5a5;font-weight:700;">${fmtUsd(g.monto_usd)}</td>
+      <td><button type="button" class="btn-table btn-table-delete" onclick="deleteExpenseFromClosing(${g.id})" title="Eliminar gasto">🗑</button></td>
+    </tr>`).join('');
+}
+
+function renderEntradasTab() {
+  if (!currentData) return;
+  const r = currentData.resumen;
+  document.getElementById('entradasResumenBadge').textContent = `${r.uds_entradas} uds · ${fmtUsd(r.total_entradas_usd)} (${fmtNio(r.total_entradas_c)})`;
+
+  const tbEnt = document.getElementById('tblEntradasBody');
+  if (!currentData.entradas.length) {
+    tbEnt.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:28px;color:rgba(255,255,255,0.45);">No hay entradas de inventario registradas en este mes</td></tr>';
+  } else {
+    tbEnt.innerHTML = currentData.entradas.map(e => `
+      <tr>
+        <td style="white-space:nowrap;">${escapeHtml(e.fecha)}</td>
+        <td><span class="badge badge-info">${escapeHtml(e.id_entrada)}</span></td>
+        <td>${escapeHtml(e.codigo)}</td>
+        <td><strong>${escapeHtml(e.producto)}</strong></td>
+        <td>${escapeHtml(e.ubicacion)}</td>
+        <td class="num">${e.cantidad}</td>
+        <td class="num">${fmtUsd(e.costo_unit_usd)}</td>
+        <td class="num" style="font-weight:700;color:#7dd3fc;">${fmtDual(e.total_usd, e.total_c)}</td>
+        <td style="font-size:0.8rem;">${escapeHtml(e.motivo || '—')}</td>
+      </tr>`).join('');
+  }
+
+  const cardM = document.getElementById('cardMermas');
+  if (currentData.mermas.length) {
+    cardM.style.display = 'block';
+    document.getElementById('mermasResumenBadge').textContent = `${r.uds_mermas} uds · ${fmtUsd(r.total_mermas_usd)}`;
+    document.getElementById('tblMermasBody').innerHTML = currentData.mermas.map(m => `
+      <tr>
+        <td style="white-space:nowrap;">${escapeHtml(m.fecha)}</td>
+        <td><span class="badge badge-danger">${escapeHtml(m.id_entrada)}</span></td>
+        <td>${escapeHtml(m.codigo)}</td>
+        <td><strong>${escapeHtml(m.producto)}</strong></td>
+        <td>${escapeHtml(m.ubicacion)}</td>
+        <td class="num">${m.cantidad}</td>
+        <td class="num" style="color:#fca5a5;font-weight:700;">${fmtDual(m.total_usd, m.total_c)}</td>
+        <td style="font-size:0.8rem;">${escapeHtml(m.motivo || '—')}</td>
+      </tr>`).join('');
+  } else {
+    cardM.style.display = 'none';
+  }
+}
+
+function renderInvTab() {
+  if (!currentData) return;
+  const inv = currentData.inventario;
+  document.getElementById('invTiendaVal').textContent = fmtUsd(inv.valor_tienda_usd);
+  document.getElementById('invTiendaSub').textContent = `${inv.unidades_tienda} uds · ${fmtNio(inv.valor_tienda_c)}`;
+  document.getElementById('invCasaVal').textContent = fmtUsd(inv.valor_casa_usd);
+  document.getElementById('invCasaSub').textContent = `${inv.unidades_casa} uds · ${fmtNio(inv.valor_casa_c)}`;
+  document.getElementById('invTotalVal').textContent = fmtUsd(inv.valor_total_usd);
+  document.getElementById('invTotalSub').textContent = `${inv.unidades_total} uds · ${fmtNio(inv.valor_total_c)}`;
+
+  const q = normalizeText(document.getElementById('searchInv')?.value || '');
+  const mode = document.getElementById('filterInvStock')?.value || 'con_stock';
+  const rows = inv.items.filter(it => {
+    if (mode === 'con_stock' && it.stock_total <= 0) return false;
+    if (mode === 'tienda' && it.stock_tienda <= 0) return false;
+    if (mode === 'casa' && it.stock_casa <= 0) return false;
+    if (q && !normalizeText(`${it.codigo} ${it.producto}`).includes(q)) return false;
+    return true;
+  });
+
+  const tbody = document.getElementById('tblInvBody');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:28px;color:rgba(255,255,255,0.45);">Sin productos que coincidan con el filtro</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map(it => `
+    <tr>
+      <td><span class="badge badge-primary" style="font-size:0.72rem;">${escapeHtml(it.codigo)}</span></td>
+      <td><div class="table-product-name">${escapeHtml(it.producto)}</div></td>
+      <td class="num">${fmtUsd(it.costo_usd)}</td>
+      <td class="num" style="font-weight:700;color:${it.stock_tienda > 0 ? '#f9a8d4' : 'rgba(255,255,255,0.35)'};">${it.stock_tienda}</td>
+      <td class="num">${fmtDual(it.valor_tienda_usd, it.valor_tienda_c)}</td>
+      <td class="num" style="font-weight:700;color:${it.stock_casa > 0 ? '#7dd3fc' : 'rgba(255,255,255,0.35)'};">${it.stock_casa}</td>
+      <td class="num">${fmtDual(it.valor_casa_usd, it.valor_casa_c)}</td>
+    </tr>`).join('');
+}
+
+function renderHistory() {
+  const tbody = document.getElementById('tblHistorialBody');
+  if (!closingHistory.length) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:22px;color:rgba(255,255,255,0.45);">Aún no has guardado ningún cierre mensual. Completa las cuentas de capital y presiona "💾 Guardar Borrador" o "🔒 Cerrar Mes".</td></tr>';
+    return;
+  }
+  tbody.innerHTML = closingHistory.map(h => {
+    const s = h.snapshot || {};
+    const isClosed = h.estado === 'cerrado';
+    return `
+      <tr>
+        <td><strong>${escapeHtml(s.periodo_label || h.mes)}</strong> <span style="font-size:0.74rem;color:rgba(255,255,255,0.5);">(${escapeHtml(h.mes)})</span></td>
+        <td><span class="badge ${isClosed ? 'badge-success' : 'badge-warning'}">${isClosed ? '🔒 CERRADO' : '🟡 BORRADOR'}</span></td>
+        <td class="num">${fmtUsd(s.ingresos_totales_usd || 0)}</td>
+        <td class="num" style="color:#fca5a5;">${fmtUsd(s.gastos_operativos_usd || 0)}</td>
+        <td class="num" style="font-weight:700;color:${(s.utilidad_neta_usd || 0) >= 0 ? '#6ee7b7' : '#fca5a5'};">${fmtUsd(s.utilidad_neta_usd || 0)}</td>
+        <td class="num" style="font-weight:700;color:#7dd3fc;">${fmtUsd(s.total_capital_usd || 0)}</td>
+        <td style="font-size:0.8rem;">${escapeHtml(h.cerrado_por || '—')}</td>
+        <td>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn-table btn-table-view" onclick="jumpToMonth('${escapeHtml(h.mes)}')">👁 Ver</button>
+            <button type="button" class="btn-table btn-table-edit" onclick="exportClosingExcel('${escapeHtml(h.mes)}')" title="Descargar Excel">📊 .xlsx</button>
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+function jumpToMonth(mes) {
+  document.getElementById('cierreMes').value = mes;
+  loadClosing(false);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function saveClosing(targetState) {
+  const mes = document.getElementById('cierreMes').value;
+  if (!mes) return;
+  const payload = {
+    mes,
+    estado: targetState || (currentData?.cierre?.estado || 'abierto'),
+    tipo_cambio: getTC(),
+    comision_pos_pct: getComPos(),
+    capital: collectCapitalInputs(),
+    notas: (document.getElementById('cierreNotas')?.value || '').trim(),
+  };
+  try {
+    const res = await api.cierre.guardar(payload);
+    currentData = res.data;
+    populateCapitalInputs(currentData);
+    renderAllTabs();
+    await loadHistory();
+    showToast(res.mensaje || 'Cierre guardado correctamente', 'success');
+  } catch (err) {
+    showToast(err.message || 'No se pudo guardar el cierre de mes', 'error');
+  }
+}
+
+async function toggleCloseMonth() {
+  const isClosed = currentData?.cierre?.estado === 'cerrado';
+  if (!isClosed) {
+    if (!confirm(`¿Cerrar oficialmente el mes ${currentData?.periodo_label || ''}? Se guardarán tus cuentas de capital y el resumen en el historial (podrás reabrirlo si necesitas editar).`)) return;
+    await saveClosing('cerrado');
+  } else {
+    if (!confirm(`¿Reabrir el cierre de ${currentData?.periodo_label || ''} como borrador editable?`)) return;
+    await saveClosing('abierto');
+  }
+}
+
+async function exportClosingExcel(overrideMes = null) {
+  const btn = document.getElementById('btnExportExcel');
+  const mes = overrideMes || document.getElementById('cierreMes').value;
+  if (!mes) return;
+  const params = { mes };
+  if (!overrideMes) {
+    params.tipo_cambio = getTC();
+    params.comision_pos_pct = getComPos();
+  }
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ Generando Excel...';
+  }
+  try {
+    // Si la usuaria editó cuentas de Capital o notas sin guardar todavía, guardar antes de exportar
+    if (!overrideMes && capitalDirty) {
+      await api.cierre.guardar({
+        mes,
+        estado: currentData?.cierre?.estado || 'abierto',
+        tipo_cambio: getTC(),
+        comision_pos_pct: getComPos(),
+        capital: collectCapitalInputs(),
+        notas: (document.getElementById('cierreNotas')?.value || '').trim(),
+      });
+      capitalDirty = false;
+      await loadHistory();
+    }
+    const fname = await api.cierre.descargarExcel(params);
+    showToast(`📊 Excel generado: ${fname}`, 'success');
+  } catch (err) {
+    showToast(err.message || 'No se pudo exportar el archivo Excel', 'error');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = '📊 Exportar Excel (.xlsx)';
+    }
+  }
+}
+
+function openQuickExpenseModal() {
+  const mes = document.getElementById('cierreMes').value || (typeof getLocalMonthYM === 'function' ? getLocalMonthYM() : new Date().toISOString().slice(0, 7));
+  const today = typeof getLocalDateYMD === 'function' ? getLocalDateYMD() : new Date().toISOString().slice(0, 10);
+  document.getElementById('qeFecha').value = today.startsWith(mes) ? today : `${mes}-01`;
+  document.getElementById('qeConcepto').value = '';
+  document.getElementById('qeMonto').value = '';
+  document.getElementById('qeNotas').value = '';
+  document.getElementById('quickExpenseModal').classList.add('active');
+}
+
+async function saveQuickExpense(e) {
+  e.preventDefault();
+  const moneda = document.getElementById('qeMoneda').value;
+  const rawMonto = parseFloat(document.getElementById('qeMonto').value) || 0;
+  const montoNio = moneda === 'USD' ? Math.round(rawMonto * getTC() * 100) / 100 : rawMonto;
+  const notasRaw = document.getElementById('qeNotas').value.trim();
+  const notas = moneda === 'USD' ? `${notasRaw ? notasRaw + ' · ' : ''}Ingresado en USD ($${rawMonto.toFixed(2)} @ C$${getTC().toFixed(2)})` : notasRaw;
+  try {
+    await api.gastos.create({
+      categoria_gasto: document.getElementById('qeCategoria').value,
+      fecha: document.getElementById('qeFecha').value,
+      concepto: document.getElementById('qeConcepto').value.trim(),
+      monto: montoNio,
+      notas,
+    });
+    document.getElementById('quickExpenseModal').classList.remove('active');
+    showToast('💸 Gasto agregado al cierre del mes', 'success');
+    await loadClosing(true);
+  } catch (err) {
+    showToast(err.message || 'No se pudo registrar el gasto', 'error');
+  }
+}
+
+async function deleteExpenseFromClosing(id) {
+  if (!confirm('¿Eliminar este gasto operativo del mes?')) return;
+  try {
+    await api.gastos.delete(id);
+    showToast('Gasto eliminado', 'info');
+    await loadClosing(true);
+  } catch (err) {
+    showToast(err.message || 'No se pudo eliminar el gasto', 'error');
+  }
+}
+
+document.getElementById('cierreMes').value = typeof getLocalMonthYM === 'function' ? getLocalMonthYM() : new Date().toISOString().slice(0, 7);
+loadClosing(false);
+</script>
+</body>
+</html>

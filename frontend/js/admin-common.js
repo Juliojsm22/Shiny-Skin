@@ -30,7 +30,7 @@
 
   // Bloqueo inmediato de módulos exclusivos de Administración para perfil Vendedora
   const pageName = (window.location.pathname.split('/').pop() || '').toLowerCase();
-  const adminOnlyPages = ['dashboard.html', 'productos.html', 'inventario.html', 'gastos.html', 'usuarios.html'];
+  const adminOnlyPages = ['dashboard.html', 'productos.html', 'inventario.html', 'gastos.html', 'cierre-mes.html', 'usuarios.html'];
   if (!window.IS_ADMIN && adminOnlyPages.includes(pageName)) {
     window.location.replace('pedidos.html');
     return;
@@ -86,9 +86,9 @@ function renderAdminSidebar(activePage) {
 
   const itemsGestion = isAdmin
     ? [
-        { id: 'gastos',      href: 'gastos.html',            icon: '💸', label: 'Gastos Operativos' },
-        { id: 'usuarios',    href: 'usuarios.html',          icon: '🔐', label: 'Usuarios & Roles' },
-        { id: 'colectivo',   href: 'usuarios.html#colectivo', icon: '🏪', label: 'POS Colectivo (PIN)' },
+        { id: 'gastos',      href: 'gastos.html',      icon: '💸', label: 'Gastos Operativos' },
+        { id: 'cierre',      href: 'cierre-mes.html',  icon: '📑', label: 'Cierre de Mes' },
+        { id: 'usuarios',    href: 'usuarios.html',    icon: '🔐', label: 'Usuarios & Roles' },
       ]
     : [];
 
@@ -124,7 +124,7 @@ function renderAdminSidebar(activePage) {
         <span class="sidebar-badge" id="loyaltySidebarBadge" style="display:none;background:#f59e0b;color:#0f172a;">ON</span>
       </button>
       <button type="button" class="sidebar-item" onclick="openExecutiveReportModal()" style="width:100%;text-align:left;">
-        <span class="sidebar-icon">📄</span> Cierre / Reporte PDF
+        <span class="sidebar-icon">📄</span> Reporte Rápido PDF
       </button>
       <button type="button" class="sidebar-item" onclick="openBackupModal()" style="width:100%;text-align:left;">
         <span class="sidebar-icon">🛡️</span> Respaldo BD (NFR-0016)

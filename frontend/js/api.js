@@ -2099,6 +2099,47 @@ const api = {
     updateVendedora:   (id, data) => api.put(`/colectivo/admin/vendedoras/${id}`, data, true),
     deleteVendedora:   (id)       => api.delete(`/colectivo/admin/vendedoras/${id}`, true),
   },
+
+  // ---- Cierre de Mes & Exportación Excel (.xlsx) ----
+  cierre: {
+    obtener:   (params = {}) => api.get('/cierre' + buildQuery(params), true),
+    guardar:   (data)        => api.post('/cierre/guardar', data, true),
+    historial: ()            => api.get('/cierre/historial', true),
+    excelUrl:  (params = {}) => {
+      const { token } = getActiveSession();
+      const fullParams = { ...params };
+      if (token) fullParams.token = token;
+      return `${API_BASE}/cierre/excel${buildQuery(fullParams)}`;
+    },
+    descargarExcel: async (params = {}) => {
+      if (SISCO_NET.isStaticWithoutBackend) {
+        throw new Error('La exportación a Excel (.xlsx) requiere conexión con el servidor SISCO.');
+      }
+      const { token } = getActiveSession();
+      const headers = {};
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+      const res = await fetch(`${API_BASE}/cierre/excel${buildQuery(params)}`, { method: 'GET', headers });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || `No se pudo generar el Excel (HTTP ${res.status})`);
+      }
+      const blob = await res.blob();
+      const disp = res.headers.get('content-disposition') || '';
+      const match = disp.match(/filename="?([^";]+)"?/i);
+      const filename = match ? match[1] : `SHINY_SKIN_CIERRE_${(params.mes || getLocalMonthYM()).replace('-', '_')}.xlsx`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 300);
+      return filename;
+    },
+  },
 };
 
 async function fetchProductos(params = {}) { return await api.productos.list(params); }
