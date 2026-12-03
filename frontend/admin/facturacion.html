@@ -653,7 +653,7 @@ async function annulInvoice(id) {
     showToast('Solo la Administradora tiene permiso para anular facturas.', 'error');
     return;
   }
-  const motivo = prompt('Indica el motivo de anulación de la factura (las unidades vendidas retornarán automáticamente al inventario disponible):');
+  const motivo = prompt('Indica el motivo de anulación de la factura (las unidades vendidas en POS retornarán automáticamente al stock físico):');
   if (motivo === null) return;
   try {
     await api.facturas.updateEstado(id, 'anulada', { motivo_anulacion: motivo || 'Anulación en caja' });

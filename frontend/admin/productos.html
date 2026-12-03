@@ -47,7 +47,7 @@
               <th>Categoría / Marca</th>
               <th>Costo</th>
               <th>Precio Final</th>
-              <th>Disponibles</th>
+              <th>Stock (Físico / Online)</th>
               <th>Vencimiento</th>
               <th>Estado</th>
               <th>Acciones</th>
@@ -137,24 +137,28 @@
           <div style="font-size:0.78rem;color:#34d399;margin-top:8px;" id="pricePreviewHint">Precio final al público: C$ 0.00</div>
         </div>
 
-        <!-- Stock Disponible Unificado -->
+        <!-- Stock Dual Tienda Física + Online (FRQ-0009) -->
         <div class="admin-form-group">
-          <label class="admin-form-label">📦 Stock Disponible (unidades)</label>
-          <input class="admin-form-control" type="number" min="0" id="fStockTotal" value="10" oninput="updateTotalStockHint()" />
+          <label class="admin-form-label">🏬 Stock Tienda Física</label>
+          <input class="admin-form-control" type="number" min="0" id="fStockFisico" value="5" oninput="updateTotalStockHint()" />
         </div>
         <div class="admin-form-group">
-          <label class="admin-form-label">Stock Mínimo (Alerta)</label>
-          <input class="admin-form-control" type="number" min="0" id="fStockMin" value="5" />
+          <label class="admin-form-label">🌐 Stock Online</label>
+          <input class="admin-form-control" type="number" min="0" id="fStockOnline" value="5" oninput="updateTotalStockHint()" />
         </div>
 
         <div class="admin-form-full" id="stockTonosBox" style="display:none;background:rgba(188,210,233,0.06);border:1px solid var(--admin-border);border-radius:var(--radius-md);padding:12px 14px;">
           <div style="font-size:0.76rem;font-weight:700;color:var(--color-brand-pastel);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.6px;">
-            🎨 Unidades disponibles por Tono / Aroma (suma automáticamente al total)
+            🎨 Stock individual por Tono / Aroma (suma automáticamente al total)
           </div>
           <div id="stockTonosGrid" style="display:grid;gap:6px;max-height:210px;overflow-y:auto;padding-right:4px;"></div>
         </div>
 
-        <div class="admin-form-group admin-form-full">
+        <div class="admin-form-group">
+          <label class="admin-form-label">Stock Mínimo (Alerta)</label>
+          <input class="admin-form-control" type="number" min="0" id="fStockMin" value="5" />
+        </div>
+        <div class="admin-form-group">
           <label class="admin-form-label">Fecha de Vencimiento</label>
           <input class="admin-form-control" type="date" id="fVencimiento" />
         </div>
@@ -279,7 +283,7 @@ function renderTable() {
         </td>
         <td>
           <div style="font-weight:700;color:${crit ? '#f87171' : '#ffffff'};">${p.stock} uds. ${crit ? '⚠️' : ''}</div>
-          ${p.stock_tonos && Object.keys(p.stock_tonos).length ? `<div style="font-size:0.72rem;color:rgba(188,210,233,0.68);">🎨 ${Object.values(p.stock_tonos).filter(x => Number(x.stock || 0) > 0).length}/${Object.keys(p.stock_tonos).length} con stock</div>` : ''}
+          <div style="font-size:0.74rem;color:rgba(188,210,233,0.65);">🏬 ${p.stock_fisico ?? p.stock} · 🌐 ${p.stock_online ?? 0}</div>
         </td>
         <td style="font-size:0.8rem;">${venc}</td>
         <td>
@@ -324,8 +328,9 @@ function updateFinalPriceHint() {
 }
 
 function updateTotalStockHint() {
-  const tot = parseInt(document.getElementById('fStockTotal').value) || 0;
-  document.getElementById('modalTitle').dataset.totalStock = tot;
+  const fis = parseInt(document.getElementById('fStockFisico').value) || 0;
+  const onl = parseInt(document.getElementById('fStockOnline').value) || 0;
+  document.getElementById('modalTitle').dataset.totalStock = fis + onl;
 }
 
 function previewUrlImg() {
@@ -348,34 +353,36 @@ let editingStockTonos = null;
 function renderStockTonosEditor(stockTonosMap) {
   const box = document.getElementById('stockTonosBox');
   const grid = document.getElementById('stockTonosGrid');
-  const totInput = document.getElementById('fStockTotal');
+  const fisInput = document.getElementById('fStockFisico');
+  const onlInput = document.getElementById('fStockOnline');
   const entries = (stockTonosMap && typeof stockTonosMap === 'object') ? Object.entries(stockTonosMap) : [];
   if (!entries.length) {
     editingStockTonos = null;
     box.style.display = 'none';
     grid.innerHTML = '';
-    totInput.readOnly = false;
+    fisInput.readOnly = false;
+    onlInput.readOnly = false;
     return;
   }
   editingStockTonos = {};
   entries.forEach(([k, v]) => {
-    const qty = Math.max(0, parseInt(v?.stock ?? ((v?.fisico || 0) + (v?.online || 0))) || 0);
-    editingStockTonos[k] = { fisico: qty, online: 0, stock: qty };
+    const fis = Math.max(0, parseInt(v?.fisico || 0) || 0);
+    const onl = Math.max(0, parseInt(v?.online || 0) || 0);
+    editingStockTonos[k] = { fisico: fis, online: onl, stock: fis + onl };
   });
   box.style.display = 'block';
-  totInput.readOnly = true;
-  grid.innerHTML = entries.map(([shade, v], idx) => {
-    const qty = Math.max(0, parseInt(v?.stock ?? ((v?.fisico || 0) + (v?.online || 0))) || 0);
-    return `
-    <div style="display:grid;grid-template-columns:1fr 110px 68px;gap:8px;align-items:center;font-size:0.8rem;">
+  fisInput.readOnly = true;
+  onlInput.readOnly = true;
+  grid.innerHTML = entries.map(([shade, v], idx) => `
+    <div style="display:grid;grid-template-columns:1fr 82px 82px 58px;gap:8px;align-items:center;font-size:0.8rem;">
       <span style="font-weight:600;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(shade)}">${escapeHtml(shade)}</span>
-      <input type="number" min="0" class="admin-form-control" style="padding:5px 8px;font-size:0.8rem;" data-st-idx="${idx}" value="${qty}" title="Unidades disponibles" oninput="onShadeStockInput(this)" />
-      <span id="stRowTot_${idx}" style="font-weight:700;text-align:right;color:${qty > 0 ? '#34d399' : '#f87171'};">${qty} uds</span>
-    </div>`;
-  }).join('');
+      <input type="number" min="0" class="admin-form-control" style="padding:5px 8px;font-size:0.8rem;" data-st-idx="${idx}" data-st-field="fisico" value="${v.fisico || 0}" title="Tienda Física" oninput="onShadeStockInput(this)" />
+      <input type="number" min="0" class="admin-form-control" style="padding:5px 8px;font-size:0.8rem;" data-st-idx="${idx}" data-st-field="online" value="${v.online || 0}" title="Online / Casa" oninput="onShadeStockInput(this)" />
+      <span id="stRowTot_${idx}" style="font-weight:700;text-align:right;color:${(v.stock || 0) > 0 ? '#34d399' : '#f87171'};">${(v.fisico || 0) + (v.online || 0)} u</span>
+    </div>`).join('');
   grid.insertAdjacentHTML('afterbegin', `
-    <div style="display:grid;grid-template-columns:1fr 110px 68px;gap:8px;font-size:0.7rem;color:rgba(188,210,233,0.7);font-weight:700;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.08);">
-      <span>Variante</span><span>Unidades</span><span style="text-align:right;">Estado</span>
+    <div style="display:grid;grid-template-columns:1fr 82px 82px 58px;gap:8px;font-size:0.7rem;color:rgba(188,210,233,0.7);font-weight:700;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.08);">
+      <span>Variante</span><span>🏬 Física</span><span>🌐 Online</span><span style="text-align:right;">Total</span>
     </div>`);
   recalcTotalsFromShadeStock();
 }
@@ -384,25 +391,28 @@ function onShadeStockInput(el) {
   if (!editingStockTonos) return;
   const keys = Object.keys(editingStockTonos);
   const idx = parseInt(el.dataset.stIdx);
+  const field = el.dataset.stField;
   const key = keys[idx];
   if (!key) return;
-  const qty = Math.max(0, parseInt(el.value) || 0);
-  editingStockTonos[key] = { fisico: qty, online: 0, stock: qty };
+  editingStockTonos[key][field] = Math.max(0, parseInt(el.value) || 0);
+  editingStockTonos[key].stock = editingStockTonos[key].fisico + editingStockTonos[key].online;
   const rowTot = document.getElementById(`stRowTot_${idx}`);
   if (rowTot) {
-    rowTot.textContent = `${qty} uds`;
-    rowTot.style.color = qty > 0 ? '#34d399' : '#f87171';
+    rowTot.textContent = `${editingStockTonos[key].stock} u`;
+    rowTot.style.color = editingStockTonos[key].stock > 0 ? '#34d399' : '#f87171';
   }
   recalcTotalsFromShadeStock();
 }
 
 function recalcTotalsFromShadeStock() {
   if (!editingStockTonos) return;
-  let totAll = 0;
+  let totFis = 0, totOnl = 0;
   Object.values(editingStockTonos).forEach(v => {
-    totAll += Number(v.stock || 0);
+    totFis += Number(v.fisico || 0);
+    totOnl += Number(v.online || 0);
   });
-  document.getElementById('fStockTotal').value = totAll;
+  document.getElementById('fStockFisico').value = totFis;
+  document.getElementById('fStockOnline').value = totOnl;
   updateTotalStockHint();
 }
 
@@ -424,7 +434,8 @@ function openModal(prod = null) {
     document.getElementById('fCosto').value = prod.precio_costo ?? 0;
     document.getElementById('fVenta').value = prod.precio_venta ?? 0;
     document.getElementById('fDescuento').value = prod.descuento ?? 0;
-    document.getElementById('fStockTotal').value = prod.stock ?? 0;
+    document.getElementById('fStockFisico').value = prod.stock_fisico ?? prod.stock ?? 0;
+    document.getElementById('fStockOnline').value = prod.stock_online ?? 0;
     document.getElementById('fStockMin').value = prod.stock_minimo ?? 5;
     document.getElementById('fVencimiento').value = prod.fecha_vencimiento || '';
     document.getElementById('fDesc').value = prod.descripcion || '';
@@ -442,7 +453,8 @@ function openModal(prod = null) {
     document.getElementById('modalTitle').textContent = '➕ Registrar Nuevo Producto';
     document.getElementById('prodId').value = '';
     document.getElementById('fMargen').value = 75;
-    document.getElementById('fStockTotal').value = 10;
+    document.getElementById('fStockFisico').value = 5;
+    document.getElementById('fStockOnline').value = 5;
     document.getElementById('fStockMin').value = 5;
     document.getElementById('fActivo').checked = true;
     renderStockTonosEditor(null);
@@ -478,7 +490,8 @@ async function saveProduct(e) {
     porcentaje_ganancia: parseFloat(document.getElementById('fMargen').value) || 0,
     precio_venta: parseFloat(document.getElementById('fVenta').value) || 0,
     descuento: parseFloat(document.getElementById('fDescuento').value) || 0,
-    stock: parseInt(document.getElementById('fStockTotal').value) || 0,
+    stock_fisico: parseInt(document.getElementById('fStockFisico').value) || 0,
+    stock_online: parseInt(document.getElementById('fStockOnline').value) || 0,
     stock_minimo: parseInt(document.getElementById('fStockMin').value) || 5,
     fecha_vencimiento: document.getElementById('fVencimiento').value || '',
     descripcion: document.getElementById('fDesc').value.trim(),
@@ -541,11 +554,11 @@ async function deactivateProduct(id) {
 }
 
 function exportProductsCSV() {
-  const headers = ['SKU', 'Nombre Producto', 'Marca', 'Línea', 'Categoría', 'Tamaño', 'Tono', 'Costo (C$)', 'Precio Venta (C$)', 'Descuento (%)', 'Precio Final (C$)', 'Unidades Disponibles', 'Vencimiento', 'Estado'];
+  const headers = ['SKU', 'Nombre Producto', 'Marca', 'Línea', 'Categoría', 'Tamaño', 'Tono', 'Costo (C$)', 'Precio Venta (C$)', 'Descuento (%)', 'Precio Final (C$)', 'Stock Físico', 'Stock Online', 'Stock Total', 'Vencimiento', 'Estado'];
   const rows = allProducts.map(p => [
     p.sku || '', p.nombre, p.marca || '', p.linea || 'Skincare', p.categoria || '',
     p.tamano || '', p.tono || '', p.precio_costo, p.precio_venta, p.descuento || 0,
-    p.precio_final, p.stock,
+    p.precio_final, p.stock_fisico ?? p.stock, p.stock_online ?? 0, p.stock,
     p.fecha_vencimiento || '', p.activo ? 'Activo' : 'Inactivo'
   ]);
   downloadCSVFile(`SISCO_Catalogo_Productos_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
