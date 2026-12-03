@@ -87,7 +87,7 @@ const SISCO_NET = resolveApiConfig();
 const API_BASE = SISCO_NET.apiBase || '/api';
 const BACKEND_ORIGIN = SISCO_NET.backendOrigin;
 const FALLBACK_PRODUCT_IMG = '/img/SHINY LOGO 1.jpg';
-const LOCAL_DB_KEY = 'sisco_local_db_v4';
+const LOCAL_DB_KEY = 'sisco_local_db_v5';
 const MY_ORDERS_KEY = 'sisco_my_orders_v1';
 
 window.SISCO_MODE = SISCO_NET.isStaticWithoutBackend ? 'local' : 'checking';
@@ -564,14 +564,8 @@ const INITIAL_PRODUCTS = [
   {"id": 165, "nombre": "Sol de Janeiro Cheirosa 59 Perfume Mist", "sku": "SLF-SDJ-002", "marca": "Sol de Janeiro", "linea": "Selfcare", "categoria": "Fragancias & Mists", "tamano": "90 ml", "tono": "", "fecha_vencimiento": "", "precio_costo": 866.86, "porcentaje_ganancia": 75.0, "precio_venta": 1517.0, "precio_final": 1365.3, "descuento": 10.0, "stock": 10, "stock_fisico": 5, "stock_online": 5, "stock_minimo": 5, "es_nuevo": false, "es_destacado": false, "activo": true, "imagen_url": "/img/productos/p70_02_sdj_cheirosa_59.jpg", "imagenes_tonos": {}, "descripcion": "Bruma perfumada cálida, dulce y acogedora con notas cremosas de vainilla, orquídea azucarada y sándalo suave que envuelven la piel.", "beneficios": "Aroma dulce y amaderado suave · Apto cuerpo y cabello · Sensación cálida", "ingredientes": "Notas de Orquídea de Vainilla, Violeta Azucarada, Sándalo"},
   {"id": 166, "nombre": "Sol de Janeiro Cheirosa 62 Perfume Mist", "sku": "SLF-SDJ-003", "marca": "Sol de Janeiro", "linea": "Selfcare", "categoria": "Fragancias & Mists", "tamano": "90 ml", "tono": "", "fecha_vencimiento": "", "precio_costo": 866.86, "porcentaje_ganancia": 75.0, "precio_venta": 1517.0, "precio_final": 1365.3, "descuento": 10.0, "stock": 10, "stock_fisico": 5, "stock_online": 5, "stock_minimo": 5, "es_nuevo": false, "es_destacado": true, "activo": true, "imagen_url": "/img/productos/p70_03_sdj_cheirosa_62.jpg", "imagenes_tonos": {}, "descripcion": "Icónica bruma perfumada cálida, dulce y tropical con notas irresistibles de pistacho, almendra, caramelo salado y vainilla que evocan el verano brasileño.", "beneficios": "Fragancia icónica tropical · Apto cuerpo y cabello · Notas de pistacho y caramelo", "ingredientes": "Notas de Pistacho, Almendra, Caramelo Salado, Vainilla, Sándalo"},
   {"id": 167, "nombre": "Sol de Janeiro Cheirosa 68 Perfume Mist", "sku": "SLF-SDJ-004", "marca": "Sol de Janeiro", "linea": "Selfcare", "categoria": "Fragancias & Mists", "tamano": "90 ml", "tono": "", "fecha_vencimiento": "", "precio_costo": 866.86, "porcentaje_ganancia": 75.0, "precio_venta": 1517.0, "precio_final": 1365.3, "descuento": 10.0, "stock": 10, "stock_fisico": 5, "stock_online": 5, "stock_minimo": 5, "es_nuevo": false, "es_destacado": false, "activo": true, "imagen_url": "/img/productos/p71_01_sdj_cheirosa_68.jpg", "imagenes_tonos": {}, "descripcion": "Bruma perfumada fresca, floral y afrutada con notas vibrantes de jazmín brasileño, fruta del dragón rosa y un toque suave y dulce en la piel.", "beneficios": "Aroma floral afrutado vibrante · Apto cuerpo y cabello · Frescura duradera", "ingredientes": "Notas de Fruta del Dragón Rosa, Lichi, Jazmín Brasileño, Vainilla"},
-  {"id": 168, "nombre": "Tree Hut Coco Colada Shea Sugar Scrub", "sku": "SLF-TRH-001", "marca": "Tree Hut", "linea": "Selfcare", "categoria": "Exfoliantes Corporales", "tamano": "510 g", "tono": "", "fecha_vencimiento": "", "precio_costo": 422.86, "porcentaje_ganancia": 75.0, "precio_venta": 740.0, "precio_final": 629.0, "descuento": 15.0, "stock": 10, "stock_fisico": 5, "stock_online": 5, "stock_minimo": 5, "es_nuevo": false, "es_destacado": false, "activo": true, "imagen_url": "/img/productos/p71_02_treehut_coco_colada.jpg", "imagenes_tonos": {}, "descripcion": "Exfoliante corporal que combina azúcar natural y manteca de karité para eliminar células muertas, suavizar e hidratar la piel. Su aroma dulce y tropical a coco y piña deja la piel fresca y perfumada.", "beneficios": "Exfolia y suaviza · Hidrata con manteca de karité · Aroma coco y piña", "ingredientes": "Azúcar Natural, Manteca de Karité, Aceite de Coco, Extracto de Piña"},
-  {"id": 169, "nombre": "Tree Hut Vanilla Shea Sugar Scrub", "sku": "SLF-TRH-002", "marca": "Tree Hut", "linea": "Selfcare", "categoria": "Exfoliantes Corporales", "tamano": "510 g", "tono": "", "fecha_vencimiento": "", "precio_costo": 422.86, "porcentaje_ganancia": 75.0, "precio_venta": 740.0, "precio_final": 629.0, "descuento": 15.0, "stock": 10, "stock_fisico": 5, "stock_online": 5, "stock_minimo": 5, "es_nuevo": false, "es_destacado": false, "activo": true, "imagen_url": "/img/productos/p71_03_treehut_vanilla.jpg", "imagenes_tonos": {}, "descripcion": "Exfoliante corporal que combina azúcar natural y manteca de karité para suavizar, nutrir e hidratar la piel, dejando un aroma cálido y dulce a vainilla.", "beneficios": "Exfoliación nutritiva · Piel sedosa · Aroma cálido a vainilla", "ingredientes": "Azúcar Natural, Manteca de Karité, Extracto de Vainilla, Aceites naturales"},
-  {"id": 170, "nombre": "Tree Hut Strawberry Shea Sugar Scrub", "sku": "SLF-TRH-003", "marca": "Tree Hut", "linea": "Selfcare", "categoria": "Exfoliantes Corporales", "tamano": "510 g", "tono": "", "fecha_vencimiento": "", "precio_costo": 422.86, "porcentaje_ganancia": 75.0, "precio_venta": 740.0, "precio_final": 629.0, "descuento": 15.0, "stock": 10, "stock_fisico": 5, "stock_online": 5, "stock_minimo": 5, "es_nuevo": false, "es_destacado": false, "activo": true, "imagen_url": "/img/productos/p72_01_treehut_strawberry.jpg", "imagenes_tonos": {}, "descripcion": "Exfoliante corporal que combina azúcar natural y manteca de karité para suavizar, nutrir e hidratar la piel. Su aroma dulce y afrutado a fresa deja la piel fresca y deliciosamente perfumada.", "beneficios": "Exfolia suavemente · Nutre e hidrata · Aroma dulce a fresa", "ingredientes": "Azúcar Natural, Manteca de Karité, Extracto de Fresa, BHA suave"},
-  {"id": 171, "nombre": "Tree Hut Watermelon Shea Sugar Scrub", "sku": "SLF-TRH-004", "marca": "Tree Hut", "linea": "Selfcare", "categoria": "Exfoliantes Corporales", "tamano": "510 g", "tono": "", "fecha_vencimiento": "", "precio_costo": 422.86, "porcentaje_ganancia": 75.0, "precio_venta": 740.0, "precio_final": 629.0, "descuento": 15.0, "stock": 10, "stock_fisico": 5, "stock_online": 5, "stock_minimo": 5, "es_nuevo": false, "es_destacado": false, "activo": true, "imagen_url": "/img/productos/p72_02_treehut_watermelon.jpg", "imagenes_tonos": {}, "descripcion": "Exfoliante corporal que mezcla azúcar natural y manteca de karité para suavizar, nutrir e hidratar la piel. Su aroma dulce y jugoso a sandía deja la piel fresca y con un perfume veraniego.", "beneficios": "Piel suave y fresca · Hidratación profunda · Aroma jugoso a sandía", "ingredientes": "Azúcar Natural, Manteca de Karité, Extracto de Sandía, Colágeno Vegano"},
-  {"id": 172, "nombre": "Tree Hut Pineapple Shea Sugar Scrub", "sku": "SLF-TRH-005", "marca": "Tree Hut", "linea": "Selfcare", "categoria": "Exfoliantes Corporales", "tamano": "510 g", "tono": "", "fecha_vencimiento": "", "precio_costo": 422.86, "porcentaje_ganancia": 75.0, "precio_venta": 740.0, "precio_final": 629.0, "descuento": 15.0, "stock": 10, "stock_fisico": 5, "stock_online": 5, "stock_minimo": 5, "es_nuevo": false, "es_destacado": false, "activo": true, "imagen_url": "/img/productos/p72_03_treehut_pineapple.jpg", "imagenes_tonos": {}, "descripcion": "Exfolia, hidrata y despierta tu piel con un glow irresistible y el delicioso aroma a piña. Con azúcar, manteca de karité, enzimas de piña y una mezcla de aceites naturales, deja tu piel suave, nutrida y radiante.", "beneficios": "Ilumina con enzimas de piña · Suaviza e hidrata · Aroma tropical", "ingredientes": "Azúcar Natural, Manteca de Karité, Enzimas de Piña, Ácido Poliglutámico"},
-  {"id": 173, "nombre": "eos Shea Better Body Lotion Vanilla Cashmere", "sku": "SLF-EOS-001", "marca": "eos", "linea": "Selfcare", "categoria": "Cremas Corporales", "tamano": "473 ml", "tono": "", "fecha_vencimiento": "", "precio_costo": 422.86, "porcentaje_ganancia": 75.0, "precio_venta": 740.0, "precio_final": 740.0, "descuento": 0.0, "stock": 10, "stock_fisico": 5, "stock_online": 5, "stock_minimo": 5, "es_nuevo": true, "es_destacado": true, "activo": true, "imagen_url": "/img/productos/p73_01_eos_vanilla_cashmere.jpg", "imagenes_tonos": {}, "descripcion": "Loción corporal de hidratación intensa por hasta 24 horas, con manteca de karité y un delicioso aroma a vainilla y cashmere. Deja la piel suave, tersa y profundamente hidratada.", "beneficios": "Hidratación 24 horas · Rápida absorción · Aroma viral Vanilla Cashmere", "ingredientes": "Manteca de Karité 100% natural, Aceite de Karité, Vitamina E"},
-  {"id": 174, "nombre": "eos Shea Better Body Lotion Coconut Waters", "sku": "SLF-EOS-002", "marca": "eos", "linea": "Selfcare", "categoria": "Cremas Corporales", "tamano": "473 ml", "tono": "", "fecha_vencimiento": "", "precio_costo": 422.86, "porcentaje_ganancia": 75.0, "precio_venta": 740.0, "precio_final": 740.0, "descuento": 0.0, "stock": 10, "stock_fisico": 5, "stock_online": 5, "stock_minimo": 5, "es_nuevo": true, "es_destacado": false, "activo": true, "imagen_url": "/img/productos/p73_02_eos_coconut_waters.jpg", "imagenes_tonos": {}, "descripcion": "Loción corporal de hidratación intensa por hasta 24 horas, enriquecida con manteca de karité. Deja la piel suave, tersa e hidratada, con un fresco aroma a Coconut Waters.", "beneficios": "Hidratación 24 horas · Textura ligera no grasa · Aroma fresco a coco", "ingredientes": "Manteca de Karité 100% natural, Aceite de Karité, Vitamina E"},
-  {"id": 175, "nombre": "eos Shea Better Body Lotion Fresh & Cozy", "sku": "SLF-EOS-003", "marca": "eos", "linea": "Selfcare", "categoria": "Cremas Corporales", "tamano": "473 ml", "tono": "", "fecha_vencimiento": "", "precio_costo": 422.86, "porcentaje_ganancia": 75.0, "precio_venta": 740.0, "precio_final": 740.0, "descuento": 0.0, "stock": 10, "stock_fisico": 5, "stock_online": 5, "stock_minimo": 5, "es_nuevo": true, "es_destacado": false, "activo": true, "imagen_url": "/img/productos/p73_03_eos_fresh_cozy.jpg", "imagenes_tonos": {}, "descripcion": "Loción corporal de hidratación intensa por hasta 24 horas, enriquecida con manteca de karité. Deja la piel suave, tersa e hidratada, con una fragancia fresca y acogedora.", "beneficios": "Hidratación 24 horas · Piel suave y tersa · Fragancia limpia y acogedora", "ingredientes": "Manteca de Karité 100% natural, Aceite de Karité, Vitamina E"},
+  {"id": 168, "nombre": "Tree Hut Shea Sugar Scrub", "sku": "SLF-TRH-001", "marca": "Tree Hut", "linea": "Selfcare", "categoria": "Exfoliantes Corporales", "tamano": "510 g", "tono": "Coco Colada, Vanilla, Strawberry, Watermelon, Pineapple", "fecha_vencimiento": "", "precio_costo": 422.86, "porcentaje_ganancia": 75.0, "precio_venta": 740.0, "precio_final": 629.0, "descuento": 15.0, "stock": 10, "stock_fisico": 5, "stock_online": 5, "stock_minimo": 5, "es_nuevo": false, "es_destacado": false, "activo": true, "imagen_url": "/img/productos/p71_02_treehut_coco_colada.jpg", "imagenes_tonos": {"Coco Colada": "/img/productos/p71_02_treehut_coco_colada.jpg", "Vanilla": "/img/productos/p71_03_treehut_vanilla.jpg", "Strawberry": "/img/productos/p72_01_treehut_strawberry.jpg", "Watermelon": "/img/productos/p72_02_treehut_watermelon.jpg", "Pineapple": "/img/productos/p72_03_treehut_pineapple.jpg"}, "descripcion": "Exfoliante corporal que combina azúcar natural, manteca de karité y una mezcla de aceites naturales para eliminar células muertas, suavizar, nutrir e hidratar la piel con un glow irresistible. Disponible en 5 aromas deliciosos.", "beneficios": "Exfolia y suaviza · Hidrata con manteca de karité · 5 aromas irresistibles", "ingredientes": "Azúcar Natural, Manteca de Karité, Aceites Naturales (Onagra, Aguacate, Macadamia, Almendra Dulce)"},
+  {"id": 169, "nombre": "eos Shea Better Body Lotion", "sku": "SLF-EOS-001", "marca": "eos", "linea": "Selfcare", "categoria": "Cremas Corporales", "tamano": "473 ml", "tono": "Vanilla Cashmere, Coconut Waters, Fresh & Cozy", "fecha_vencimiento": "", "precio_costo": 422.86, "porcentaje_ganancia": 75.0, "precio_venta": 740.0, "precio_final": 740.0, "descuento": 0.0, "stock": 10, "stock_fisico": 5, "stock_online": 5, "stock_minimo": 5, "es_nuevo": true, "es_destacado": true, "activo": true, "imagen_url": "/img/productos/p73_01_eos_vanilla_cashmere.jpg", "imagenes_tonos": {"Vanilla Cashmere": "/img/productos/p73_01_eos_vanilla_cashmere.jpg", "Coconut Waters": "/img/productos/p73_02_eos_coconut_waters.jpg", "Fresh & Cozy": "/img/productos/p73_03_eos_fresh_cozy.jpg"}, "descripcion": "Loción corporal de hidratación intensa por hasta 24 horas, enriquecida con manteca y aceite de karité 100% natural. Deja la piel suave, tersa y profundamente hidratada con rápida absorción. Disponible en 3 aromas virales.", "beneficios": "Hidratación 24 horas · Rápida absorción no grasa · 3 aromas icónicos", "ingredientes": "Manteca de Karité 100% natural, Aceite de Karité, Vitamina E"},
 ];
 
 function getLocalDateYMD(d = new Date()) {
@@ -2673,6 +2667,94 @@ function initPublicNavbar() {
     span.innerHTML = ` · 🎉 <strong>${escapeHtml(promo.porcentaje)}% OFF</strong> en toda la tienda con el código <strong>${escapeHtml(promo.codigo)}</strong>`;
     bar.appendChild(span);
   }).catch(() => {});
+}
+
+// =========================================================================
+// Agrupación visual de presentaciones/tamaños (ml, oz, unidad/set, versiones)
+// Mantiene SKUs y stock independientes en BD/Admin, y unifica tarjetas en tienda
+// =========================================================================
+function getVariantBaseName(nombre) {
+  return String(nombre || '').replace(/\s*\([^)]+\)\s*$/, '').trim();
+}
+
+function getSizeVariantLabel(p) {
+  if (!p) return '';
+  const tam = String(p.tamano || '').trim();
+  if (tam) return tam;
+  const m = String(p.nombre || '').match(/\(([^)]+)\)\s*$/);
+  return m ? m[1].trim() : '';
+}
+
+function getVariantGroupKey(p) {
+  if (!p) return '';
+  const base = getVariantBaseName(p.nombre);
+  const hasParen = /\([^)]+\)\s*$/.test(String(p.nombre || ''));
+  if (!hasParen && !String(p.tamano || '').trim()) return `id::${p.id}`;
+  return `${normalizeText(p.marca)}::${normalizeText(p.categoria)}::${normalizeText(base)}`;
+}
+
+function getSizeVariantsForProduct(product, allProducts) {
+  if (!product || !Array.isArray(allProducts)) return product ? [product] : [];
+  const key = getVariantGroupKey(product);
+  if (key.startsWith('id::')) return [product];
+  const siblings = allProducts.filter(p => getVariantGroupKey(p) === key);
+  if (siblings.length <= 1) return [product];
+  const labels = new Set(siblings.map(getSizeVariantLabel).filter(Boolean));
+  if (labels.size <= 1) return [product];
+  return [...siblings].sort((a, b) => Number(a.precio_final || 0) - Number(b.precio_final || 0) || a.id - b.id);
+}
+
+function groupProductsForStorefront(products) {
+  if (!Array.isArray(products)) return [];
+  const groups = new Map();
+  for (const p of products) {
+    const key = getVariantGroupKey(p);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(p);
+  }
+  const result = [];
+  for (const [, members] of groups.entries()) {
+    const labels = new Set(members.map(getSizeVariantLabel).filter(Boolean));
+    if (members.length === 1 || labels.size <= 1) {
+      for (const m of members) {
+        result.push({
+          ...m,
+          _displayName: m.nombre,
+          _sizeVariants: [m],
+          _isSizeGroup: false,
+          _minPrice: Number(m.precio_final || 0),
+          _maxPrice: Number(m.precio_final || 0),
+          _totalStock: Number(m.stock || 0),
+          _maxDiscount: Number(m.descuento || 0),
+          _anyNew: !!m.es_nuevo,
+          _anyFeatured: !!m.es_destacado,
+        });
+      }
+      continue;
+    }
+    const sorted = [...members].sort((a, b) => Number(a.precio_final || 0) - Number(b.precio_final || 0) || a.id - b.id);
+    const inStock = sorted.filter(x => Number(x.stock || 0) > 0);
+    const rep = inStock.find(x => x.es_destacado) || inStock[0] || sorted[0];
+    const prices = sorted.map(x => Number(x.precio_final || 0));
+    const minP = Math.min(...prices);
+    const maxP = Math.max(...prices);
+    const totalStock = sorted.reduce((s, x) => s + Number(x.stock || 0), 0);
+    const maxDesc = Math.max(...sorted.map(x => Number(x.descuento || 0)));
+    const isSizeGroup = sorted.some(x => String(x.tamano || '').trim() !== '');
+    result.push({
+      ...rep,
+      _displayName: getVariantBaseName(rep.nombre),
+      _sizeVariants: sorted,
+      _isSizeGroup: isSizeGroup,
+      _minPrice: minP,
+      _maxPrice: maxP,
+      _totalStock: totalStock,
+      _maxDiscount: maxDesc,
+      _anyNew: sorted.some(x => x.es_nuevo),
+      _anyFeatured: sorted.some(x => x.es_destacado),
+    });
+  }
+  return result;
 }
 
 document.addEventListener('DOMContentLoaded', () => {

@@ -6,7 +6,7 @@ from models import (
     OrderStatusHistory, LoyaltyTransaction, SystemState
 )
 from catalog_data import (
-    CATALOG_VERSION, CATALOG_MEDIA_VERSION, CATEGORIES_DATA, BRANDS_DATA, PRODUCTS_DATA
+    CATALOG_VERSION, CATALOG_MEDIA_VERSION, MERGED_LEGACY_SKUS, CATEGORIES_DATA, BRANDS_DATA, PRODUCTS_DATA
 )
 
 
@@ -141,25 +141,60 @@ def replace_catalog_with_official_2026(clean_demo_transactions: bool = True) -> 
 
 def sync_catalog_media_urls() -> int:
     """
-    Actualización NO destructiva de fotos HD principales e imágenes por tono (imagenes_tonos)
-    haciendo match por SKU. Conserva pedidos, facturas, stock y productos nuevos del admin.
+    Actualización NO destructiva de fotos HD principales, imágenes por tono/aroma (imagenes_tonos)
+    y consolidación segura de variantes agrupadas (Tree Hut y eos) haciendo match por SKU.
+    Conserva pedidos, facturas, stock y productos nuevos del admin.
     """
-    media_by_sku = {
-        p['sku']: (
-            p.get('imagen_url'),
-            json.dumps(p['imagenes_tonos'], ensure_ascii=False) if p.get('imagenes_tonos') else None,
-        )
-        for p in PRODUCTS_DATA
-    }
+    catalog_by_sku = {p['sku']: p for p in PRODUCTS_DATA}
+    consolidated_parents = set(MERGED_LEGACY_SKUS.values())
+
+    # 1. Consolidar SKUs heredados ya fusionados en su producto padre (sin romper FKs en PostgreSQL)
+    merged_removed = 0
+    for old_sku, parent_sku in MERGED_LEGACY_SKUS.items():
+        old_prod = Product.query.filter_by(sku=old_sku).first()
+        if not old_prod:
+            continue
+        parent_prod = Product.query.filter_by(sku=parent_sku).first()
+        if parent_prod:
+            InventoryMovement.query.filter_by(product_id=old_prod.id).update(
+                {InventoryMovement.product_id: parent_prod.id}, synchronize_session=False
+            )
+            OrderItem.query.filter_by(product_id=old_prod.id).update(
+                {OrderItem.product_id: parent_prod.id}, synchronize_session=False
+            )
+            InvoiceItem.query.filter_by(product_id=old_prod.id).update(
+                {InvoiceItem.product_id: parent_prod.id}, synchronize_session=False
+            )
+        else:
+            InventoryMovement.query.filter_by(product_id=old_prod.id).delete(synchronize_session=False)
+            OrderItem.query.filter_by(product_id=old_prod.id).update(
+                {OrderItem.product_id: None}, synchronize_session=False
+            )
+            InvoiceItem.query.filter_by(product_id=old_prod.id).update(
+                {InvoiceItem.product_id: None}, synchronize_session=False
+            )
+        db.session.delete(old_prod)
+        merged_removed += 1
+    if merged_removed:
+        db.session.flush()
+
+    # 2. Actualizar fotos HD, mapa imagenes_tonos y metadatos de productos consolidados
     updated = 0
     for prod in Product.query.all():
-        if prod.sku in media_by_sku:
-            img_url, shades_json = media_by_sku[prod.sku]
-            if img_url:
-                prod.imagen_url = img_url
-            if shades_json:
-                prod.imagenes_tonos = shades_json
-            updated += 1
+        pdata = catalog_by_sku.get(prod.sku)
+        if not pdata:
+            continue
+        if pdata.get('imagen_url'):
+            prod.imagen_url = pdata['imagen_url']
+        if pdata.get('imagenes_tonos'):
+            prod.imagenes_tonos = json.dumps(pdata['imagenes_tonos'], ensure_ascii=False)
+        if prod.sku in consolidated_parents:
+            prod.nombre = pdata['nombre']
+            prod.tono = pdata.get('tono')
+            prod.descripcion = pdata.get('descripcion')
+            prod.beneficios = pdata.get('beneficios')
+            prod.ingredientes = pdata.get('ingredientes')
+        updated += 1
 
     state = db.session.get(SystemState, 'catalog_media_version')
     if state:
@@ -168,7 +203,11 @@ def sync_catalog_media_urls() -> int:
         db.session.add(SystemState(key='catalog_media_version', value=CATALOG_MEDIA_VERSION))
 
     db.session.commit()
-    print(f"[MEDIA SYNC] Fotos HD + tonos ({CATALOG_MEDIA_VERSION}) actualizadas en {updated} productos.", flush=True)
+    print(
+        f"[MEDIA SYNC] Fotos HD + variantes ({CATALOG_MEDIA_VERSION}) actualizadas en {updated} productos "
+        f"({merged_removed} SKUs fusionados).",
+        flush=True
+    )
     return updated
 
 

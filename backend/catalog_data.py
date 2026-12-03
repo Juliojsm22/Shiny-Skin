@@ -8,7 +8,15 @@ Fuente única de verdad para seed.py, migración automática de Render/PostgreSQ
 """
 
 CATALOG_VERSION = '2026-canva-v1'
-CATALOG_MEDIA_VERSION = '2026-hq-shades-v1'
+CATALOG_MEDIA_VERSION = '2026-hq-shades-v2'
+MERGED_LEGACY_SKUS = {
+    'SLF-TRH-002': 'SLF-TRH-001',
+    'SLF-TRH-003': 'SLF-TRH-001',
+    'SLF-TRH-004': 'SLF-TRH-001',
+    'SLF-TRH-005': 'SLF-TRH-001',
+    'SLF-EOS-002': 'SLF-EOS-001',
+    'SLF-EOS-003': 'SLF-EOS-001',
+}
 USD_TO_NIO = 37.0
 DEFAULT_MARGIN_PCT = 75.0
 DEFAULT_STOCK_FISICO = 5
@@ -298,6 +306,18 @@ SHADE_IMAGES_BY_SLUG = {
         'Raspberry Jelly': '/img/productos/tonos/p67_01_rhode_peptide_tint__raspberry_jelly.jpg',
         'Espresso': '/img/productos/tonos/p67_01_rhode_peptide_tint__espresso.jpg',
         'PBJ': '/img/productos/tonos/p67_01_rhode_peptide_tint__pbj.jpg',
+    },
+    'p71_02_treehut_coco_colada': {
+        'Coco Colada': '/img/productos/p71_02_treehut_coco_colada.jpg',
+        'Vanilla': '/img/productos/p71_03_treehut_vanilla.jpg',
+        'Strawberry': '/img/productos/p72_01_treehut_strawberry.jpg',
+        'Watermelon': '/img/productos/p72_02_treehut_watermelon.jpg',
+        'Pineapple': '/img/productos/p72_03_treehut_pineapple.jpg',
+    },
+    'p73_01_eos_vanilla_cashmere': {
+        'Vanilla Cashmere': '/img/productos/p73_01_eos_vanilla_cashmere.jpg',
+        'Coconut Waters': '/img/productos/p73_02_eos_coconut_waters.jpg',
+        'Fresh & Cozy': '/img/productos/p73_03_eos_fresh_cozy.jpg',
     },
 }
 
@@ -1825,72 +1845,23 @@ PRODUCTS_DATA = [
         beneficios='Aroma floral afrutado vibrante · Apto cuerpo y cabello · Frescura duradera',
         ingredientes='Notas de Fruta del Dragón Rosa, Lichi, Jazmín Brasileño, Vainilla'
     ),
+    # Páginas 71–72 — Tree Hut (5 aromas en 1 producto con foto dinámica por aroma)
     _make_product(
-        'SLF-TRH-001', 'Tree Hut Coco Colada Shea Sugar Scrub', 'Tree Hut',
+        'SLF-TRH-001', 'Tree Hut Shea Sugar Scrub', 'Tree Hut',
         'Exfoliantes Corporales', 'Selfcare', 20, 'p71_02_treehut_coco_colada',
-        'Exfoliante corporal que combina azúcar natural y manteca de karité para eliminar células muertas, suavizar e hidratar la piel. Su aroma dulce y tropical a coco y piña deja la piel fresca y perfumada.',
-        tamano='510 g', descuento=15,
-        beneficios='Exfolia y suaviza · Hidrata con manteca de karité · Aroma coco y piña',
-        ingredientes='Azúcar Natural, Manteca de Karité, Aceite de Coco, Extracto de Piña'
-    ),
-    _make_product(
-        'SLF-TRH-002', 'Tree Hut Vanilla Shea Sugar Scrub', 'Tree Hut',
-        'Exfoliantes Corporales', 'Selfcare', 20, 'p71_03_treehut_vanilla',
-        'Exfoliante corporal que combina azúcar natural y manteca de karité para suavizar, nutrir e hidratar la piel, dejando un aroma cálido y dulce a vainilla.',
-        tamano='510 g', descuento=15,
-        beneficios='Exfoliación nutritiva · Piel sedosa · Aroma cálido a vainilla',
-        ingredientes='Azúcar Natural, Manteca de Karité, Extracto de Vainilla, Aceites naturales'
+        'Exfoliante corporal que combina azúcar natural, manteca de karité y una mezcla de aceites naturales para eliminar células muertas, suavizar, nutrir e hidratar la piel con un glow irresistible. Disponible en 5 aromas deliciosos.',
+        tamano='510 g', tono='Coco Colada, Vanilla, Strawberry, Watermelon, Pineapple', descuento=15,
+        beneficios='Exfolia y suaviza · Hidrata con manteca de karité · 5 aromas irresistibles',
+        ingredientes='Azúcar Natural, Manteca de Karité, Aceites Naturales (Onagra, Aguacate, Macadamia, Almendra Dulce)'
     ),
 
-    # Página 72 — Tree Hut
+    # Página 73 — eos (3 aromas en 1 producto con foto dinámica por aroma)
     _make_product(
-        'SLF-TRH-003', 'Tree Hut Strawberry Shea Sugar Scrub', 'Tree Hut',
-        'Exfoliantes Corporales', 'Selfcare', 20, 'p72_01_treehut_strawberry',
-        'Exfoliante corporal que combina azúcar natural y manteca de karité para suavizar, nutrir e hidratar la piel. Su aroma dulce y afrutado a fresa deja la piel fresca y deliciosamente perfumada.',
-        tamano='510 g', descuento=15,
-        beneficios='Exfolia suavemente · Nutre e hidrata · Aroma dulce a fresa',
-        ingredientes='Azúcar Natural, Manteca de Karité, Extracto de Fresa, BHA suave'
-    ),
-    _make_product(
-        'SLF-TRH-004', 'Tree Hut Watermelon Shea Sugar Scrub', 'Tree Hut',
-        'Exfoliantes Corporales', 'Selfcare', 20, 'p72_02_treehut_watermelon',
-        'Exfoliante corporal que mezcla azúcar natural y manteca de karité para suavizar, nutrir e hidratar la piel. Su aroma dulce y jugoso a sandía deja la piel fresca y con un perfume veraniego.',
-        tamano='510 g', descuento=15,
-        beneficios='Piel suave y fresca · Hidratación profunda · Aroma jugoso a sandía',
-        ingredientes='Azúcar Natural, Manteca de Karité, Extracto de Sandía, Colágeno Vegano'
-    ),
-    _make_product(
-        'SLF-TRH-005', 'Tree Hut Pineapple Shea Sugar Scrub', 'Tree Hut',
-        'Exfoliantes Corporales', 'Selfcare', 20, 'p72_03_treehut_pineapple',
-        'Exfolia, hidrata y despierta tu piel con un glow irresistible y el delicioso aroma a piña. Con azúcar, manteca de karité, enzimas de piña y una mezcla de aceites naturales, deja tu piel suave, nutrida y radiante.',
-        tamano='510 g', descuento=15,
-        beneficios='Ilumina con enzimas de piña · Suaviza e hidrata · Aroma tropical',
-        ingredientes='Azúcar Natural, Manteca de Karité, Enzimas de Piña, Ácido Poliglutámico'
-    ),
-
-    # Página 73 — eos
-    _make_product(
-        'SLF-EOS-001', 'eos Shea Better Body Lotion Vanilla Cashmere', 'eos',
+        'SLF-EOS-001', 'eos Shea Better Body Lotion', 'eos',
         'Cremas Corporales', 'Selfcare', 20, 'p73_01_eos_vanilla_cashmere',
-        'Loción corporal de hidratación intensa por hasta 24 horas, con manteca de karité y un delicioso aroma a vainilla y cashmere. Deja la piel suave, tersa y profundamente hidratada.',
-        tamano='473 ml', es_nuevo=True, es_destacado=True,
-        beneficios='Hidratación 24 horas · Rápida absorción · Aroma viral Vanilla Cashmere',
-        ingredientes='Manteca de Karité 100% natural, Aceite de Karité, Vitamina E'
-    ),
-    _make_product(
-        'SLF-EOS-002', 'eos Shea Better Body Lotion Coconut Waters', 'eos',
-        'Cremas Corporales', 'Selfcare', 20, 'p73_02_eos_coconut_waters',
-        'Loción corporal de hidratación intensa por hasta 24 horas, enriquecida con manteca de karité. Deja la piel suave, tersa e hidratada, con un fresco aroma a Coconut Waters.',
-        tamano='473 ml', es_nuevo=True,
-        beneficios='Hidratación 24 horas · Textura ligera no grasa · Aroma fresco a coco',
-        ingredientes='Manteca de Karité 100% natural, Aceite de Karité, Vitamina E'
-    ),
-    _make_product(
-        'SLF-EOS-003', 'eos Shea Better Body Lotion Fresh & Cozy', 'eos',
-        'Cremas Corporales', 'Selfcare', 20, 'p73_03_eos_fresh_cozy',
-        'Loción corporal de hidratación intensa por hasta 24 horas, enriquecida con manteca de karité. Deja la piel suave, tersa e hidratada, con una fragancia fresca y acogedora.',
-        tamano='473 ml', es_nuevo=True,
-        beneficios='Hidratación 24 horas · Piel suave y tersa · Fragancia limpia y acogedora',
+        'Loción corporal de hidratación intensa por hasta 24 horas, enriquecida con manteca y aceite de karité 100% natural. Deja la piel suave, tersa y profundamente hidratada con rápida absorción. Disponible en 3 aromas virales.',
+        tamano='473 ml', tono='Vanilla Cashmere, Coconut Waters, Fresh & Cozy', es_nuevo=True, es_destacado=True,
+        beneficios='Hidratación 24 horas · Rápida absorción no grasa · 3 aromas icónicos',
         ingredientes='Manteca de Karité 100% natural, Aceite de Karité, Vitamina E'
     ),
 ]

@@ -165,7 +165,7 @@
         <a href="#" onclick="event.preventDefault();openTrackingModal()" class="btn btn-outline btn-lg">📦 Consultar mi pedido</a>
       </div>
       <div class="hero-stats">
-        <div><div class="hero-stat-num" id="statProductos">175+</div><div class="hero-stat-label">Productos originales</div></div>
+        <div><div class="hero-stat-num" id="statProductos">149+</div><div class="hero-stat-label">Productos originales</div></div>
         <div><div class="hero-stat-num" id="statMarcas">42+</div><div class="hero-stat-label">Marcas globales</div></div>
         <div><div class="hero-stat-num">100%</div><div class="hero-stat-label">Stock verificado</div></div>
       </div>
@@ -393,46 +393,70 @@ function getProductShadesCount(p) {
 
 function formatTonoMeta(p) {
   const n = getProductShadesCount(p);
-  if (n > 1) return `🎨 ${n} tonos disponibles`;
+  const isAroma = normalizeText(p.linea) === 'selfcare';
+  if (n > 1) return isAroma ? `🌸 ${n} aromas disponibles` : `🎨 ${n} tonos disponibles`;
   return p.tono || '';
 }
 
+function formatSizeGroupMeta(p) {
+  const sv = Array.isArray(p._sizeVariants) ? p._sizeVariants : [];
+  if (sv.length <= 1) return p.tamano || '';
+  const labels = sv.map(getSizeVariantLabel).filter(Boolean);
+  if (!p._isSizeGroup) return `✨ ${labels.join(' · ')}`;
+  if (labels.length <= 3) return `📏 ${labels.join(' · ')}`;
+  return `📏 ${labels.length} tamaños (${labels[0]} – ${labels[labels.length - 1]})`;
+}
+
 function renderProductCard(p) {
-  const hasDiscount = Number(p.descuento || 0) > 0;
-  const agotado = Number(p.stock || 0) <= 0;
+  const sv = Array.isArray(p._sizeVariants) ? p._sizeVariants : [p];
+  const multiSize = sv.length > 1;
+  const maxDiscount = multiSize ? Number(p._maxDiscount || 0) : Number(p.descuento || 0);
+  const hasDiscount = maxDiscount > 0;
+  const agotado = multiSize ? Number(p._totalStock || 0) <= 0 : Number(p.stock || 0) <= 0;
   const imgSrc = resolveImageUrl(p.imagen_url);
   const multiShade = getProductShadesCount(p) > 1;
-  const metaText = [p.tamano, formatTonoMeta(p)].filter(Boolean).join(' · ');
+  const isAroma = normalizeText(p.linea) === 'selfcare';
+  const displayName = p._displayName || p.nombre;
+  const metaText = [formatSizeGroupMeta(p), formatTonoMeta(p)].filter(Boolean).join(' · ');
+  const showFromPrice = multiSize && Number(p._minPrice || 0) < Number(p._maxPrice || 0);
+
+  let ctaLabel = '🛒 Agregar al carrito';
+  let quickIcon = '🛒';
+  let quickTitle = 'Agregar al carrito';
+  if (multiSize && multiShade) { ctaLabel = '📏 Elegir tamaño y tono'; quickIcon = '📏'; quickTitle = 'Elegir tamaño y tono'; }
+  else if (multiSize) { ctaLabel = p._isSizeGroup ? '📏 Elegir tamaño' : '✨ Elegir versión'; quickIcon = p._isSizeGroup ? '📏' : '✨'; quickTitle = p._isSizeGroup ? 'Elegir tamaño' : 'Elegir versión'; }
+  else if (multiShade) { ctaLabel = isAroma ? '🌸 Elegir aroma' : '🎨 Elegir tono'; quickIcon = isAroma ? '🌸' : '🎨'; quickTitle = isAroma ? 'Elegir aroma' : 'Elegir tono'; }
+
   return `
   <article class="product-card fade-in" data-product-id="${p.id}">
     <div class="product-card-img">
       <a href="producto.html?id=${p.id}">
-        <img src="${imgSrc}" onerror="handleImgError(this)" alt="${escapeHtml(p.nombre)}" loading="lazy" />
+        <img src="${imgSrc}" onerror="handleImgError(this)" alt="${escapeHtml(displayName)}" loading="lazy" />
       </a>
       <div class="product-card-badges">
-        ${p.es_nuevo ? '<span class="badge tag-new">Nuevo</span>' : ''}
-        ${hasDiscount ? `<span class="badge tag-sale">-${p.descuento}%</span>` : ''}
+        ${(multiSize ? p._anyNew : p.es_nuevo) ? '<span class="badge tag-new">Nuevo</span>' : ''}
+        ${hasDiscount ? `<span class="badge tag-sale">-${maxDiscount}%</span>` : ''}
         ${agotado ? '<span class="badge badge-danger">Agotado</span>' : ''}
       </div>
       <div class="product-card-actions">
-        ${!agotado ? (multiShade
-          ? `<a href="producto.html?id=${p.id}" class="product-action-btn" title="Elegir tono">🎨</a>`
+        ${!agotado ? ((multiSize || multiShade)
+          ? `<a href="producto.html?id=${p.id}" class="product-action-btn" title="${quickTitle}">${quickIcon}</a>`
           : `<button class="product-action-btn" onclick="addToCart(${p.id}, event)" title="Agregar al carrito">🛒</button>`) : ''}
         <a href="producto.html?id=${p.id}" class="product-action-btn" title="Ver detalles">👁</a>
       </div>
     </div>
     <div class="product-card-body">
       <div class="product-brand">${escapeHtml(p.marca || 'Shiny Skin')}</div>
-      <a href="producto.html?id=${p.id}"><div class="product-name">${escapeHtml(p.nombre)}</div></a>
+      <a href="producto.html?id=${p.id}"><div class="product-name">${escapeHtml(displayName)}</div></a>
       ${metaText ? `<div class="product-meta-pill">${escapeHtml(metaText)}</div>` : ''}
       <div class="product-price">
-        <span class="price-main">${formatCurrency(p.precio_final)}</span>
-        ${hasDiscount ? `<span class="price-original">${formatCurrency(p.precio_venta)}</span>` : ''}
+        <span class="price-main">${showFromPrice ? `Desde ${formatCurrency(p._minPrice)}` : formatCurrency(p.precio_final)}</span>
+        ${!multiSize && hasDiscount ? `<span class="price-original">${formatCurrency(p.precio_venta)}</span>` : ''}
       </div>
     </div>
     <div class="product-card-footer">
-      ${!agotado && multiShade
-        ? `<a href="producto.html?id=${p.id}" class="btn-add-cart" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">🎨 Elegir tono</a>`
+      ${!agotado && (multiSize || multiShade)
+        ? `<a href="producto.html?id=${p.id}" class="btn-add-cart" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">${ctaLabel}</a>`
         : `<button class="btn-add-cart" onclick="addToCart(${p.id}, event)" ${agotado ? 'disabled' : ''}>
             ${agotado ? 'Sin existencias' : '🛒 Agregar al carrito'}
           </button>`
@@ -474,20 +498,21 @@ function addToCart(productId, event) {
 
 async function initHome() {
   catalogCache = await fetchProductos();
-  document.getElementById('statProductos').textContent = `${catalogCache.length}+`;
-  const uniqueBrands = new Set(catalogCache.map(p => p.marca).filter(Boolean)).size;
+  const groupedHome = groupProductsForStorefront(catalogCache);
+  document.getElementById('statProductos').textContent = `${groupedHome.length}+`;
+  const uniqueBrands = new Set(groupedHome.map(p => p.marca).filter(Boolean)).size;
   const sm = document.getElementById('statMarcas');
   if (sm && uniqueBrands > 0) sm.textContent = `${uniqueBrands}+`;
-  const skCount = catalogCache.filter(p => matchesCategoryFilter(p, 'skincare')).length;
+  const skCount = groupedHome.filter(p => matchesCategoryFilter(p, 'skincare')).length;
   const hc = document.getElementById('homeCountSkincare');
   if (hc && skCount > 0) hc.textContent = `${skCount} productos disponibles`;
 
-  const featured = catalogCache.filter(p => p.es_destacado).slice(0, 8);
-  const featList = featured.length ? featured : catalogCache.slice(0, 8);
+  const featured = groupedHome.filter(p => p._anyFeatured).slice(0, 8);
+  const featList = featured.length ? featured : groupedHome.slice(0, 8);
   document.getElementById('featuredGrid').innerHTML = featList.map(renderProductCard).join('') || '<div class="empty-state" style="grid-column:1/-1;"><p>No hay productos disponibles</p></div>';
 
-  const newProds = catalogCache.filter(p => p.es_nuevo).slice(0, 4);
-  const newList = newProds.length ? newProds : catalogCache.slice(0, 4);
+  const newProds = groupedHome.filter(p => p._anyNew).slice(0, 4);
+  const newList = newProds.length ? newProds : groupedHome.slice(0, 4);
   document.getElementById('newProductsGrid').innerHTML = newList.map(renderProductCard).join('');
 }
 

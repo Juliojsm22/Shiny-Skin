@@ -193,8 +193,11 @@ const CATEGORY_DEFS = [
   { key: 'corporales',   label: '🥥 Cremas Corporales',     sub: true },
 ];
 
+let groupedAllProducts = [];
+
 async function init() {
   allProducts = await fetchProductos();
+  groupedAllProducts = groupProductsForStorefront(allProducts);
   handleURLParams();
   renderCategoryFilters();
   renderBrandFilters();
@@ -238,8 +241,8 @@ function renderCategoryFilters() {
   const container = document.getElementById('categoryFilters');
   container.innerHTML = CATEGORY_DEFS.map(c => {
     const count = c.key === 'all'
-      ? allProducts.length
-      : allProducts.filter(p => matchesCategoryFilter(p, c.key)).length;
+      ? groupedAllProducts.length
+      : groupedAllProducts.filter(p => matchesCategoryFilter(p, c.key)).length;
     const isActive = normalizeText(catFilter) === c.key;
     return `
       <div class="filtro-item ${c.sub ? 'sub-cat' : ''} ${isActive ? 'active' : ''}" onclick="setCatFilter('${c.key}')">
@@ -250,7 +253,7 @@ function renderCategoryFilters() {
 }
 
 function renderBrandFilters() {
-  const brands = [...new Set(allProducts.map(p => p.marca).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const brands = [...new Set(groupedAllProducts.map(p => p.marca).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   const container = document.getElementById('brandFilters');
   container.innerHTML = brands.map(b => {
     const isAct = normalizeText(brandFilter) === normalizeText(b);
@@ -258,7 +261,7 @@ function renderBrandFilters() {
     return `
       <div class="filtro-item ${isAct ? 'active' : ''}" onclick="setBrandFilter('${safeBrand}')">
         <span>${b}</span>
-        <span class="filtro-count">${allProducts.filter(p => p.marca === b).length}</span>
+        <span class="filtro-count">${groupedAllProducts.filter(p => p.marca === b).length}</span>
       </div>`;
   }).join('');
 }
@@ -273,9 +276,9 @@ function getFiltered() {
   const onlyAvailable = document.getElementById('chkDisponible').checked;
   const sort = document.getElementById('sortSelect').value;
 
-  let result = allProducts.filter(p => {
+  const matchedRaw = allProducts.filter(p => {
     if (q) {
-      const hay = normalizeText(`${p.nombre} ${p.marca || ''} ${p.sku || ''} ${p.ingredientes || ''} ${p.categoria || ''}`);
+      const hay = normalizeText(`${p.nombre} ${p.tamano || ''} ${p.tono || ''} ${p.marca || ''} ${p.sku || ''} ${p.ingredientes || ''} ${p.categoria || ''}`);
       if (!hay.includes(q)) return false;
     }
     if (catFilter !== 'all' && !matchesCategoryFilter(p, catFilter)) return false;
@@ -287,10 +290,12 @@ function getFiltered() {
     return true;
   });
 
-  if (sort === 'price-asc')  result.sort((a, b) => a.precio_final - b.precio_final);
-  else if (sort === 'price-desc') result.sort((a, b) => b.precio_final - a.precio_final);
-  else if (sort === 'name')  result.sort((a, b) => a.nombre.localeCompare(b.nombre));
-  else result.sort((a, b) => Number(b.es_destacado) - Number(a.es_destacado) || b.id - a.id);
+  const result = groupProductsForStorefront(matchedRaw);
+
+  if (sort === 'price-asc')  result.sort((a, b) => a._minPrice - b._minPrice);
+  else if (sort === 'price-desc') result.sort((a, b) => b._maxPrice - a._maxPrice);
+  else if (sort === 'name')  result.sort((a, b) => a._displayName.localeCompare(b._displayName));
+  else result.sort((a, b) => Number(b._anyFeatured) - Number(a._anyFeatured) || b.id - a.id);
 
   return result;
 }
@@ -424,39 +429,61 @@ function getProductShadesCount(p) {
 
 function formatTonoMeta(p) {
   const n = getProductShadesCount(p);
-  if (n > 1) return `🎨 ${n} tonos disponibles`;
+  const isAroma = normalizeText(p.linea) === 'selfcare';
+  if (n > 1) return isAroma ? `🌸 ${n} aromas disponibles` : `🎨 ${n} tonos disponibles`;
   return p.tono || '';
 }
 
+function formatSizeGroupMeta(p) {
+  const sv = Array.isArray(p._sizeVariants) ? p._sizeVariants : [];
+  if (sv.length <= 1) return p.tamano || '';
+  const labels = sv.map(getSizeVariantLabel).filter(Boolean);
+  if (!p._isSizeGroup) return `✨ ${labels.join(' · ')}`;
+  if (labels.length <= 3) return `📏 ${labels.join(' · ')}`;
+  return `📏 ${labels.length} tamaños (${labels[0]} – ${labels[labels.length - 1]})`;
+}
+
 function renderProductCard(p) {
-  const hasDiscount = Number(p.descuento || 0) > 0;
-  const agotado = Number(p.stock || 0) <= 0;
+  const sv = Array.isArray(p._sizeVariants) ? p._sizeVariants : [p];
+  const multiSize = sv.length > 1;
+  const maxDiscount = multiSize ? Number(p._maxDiscount || 0) : Number(p.descuento || 0);
+  const hasDiscount = maxDiscount > 0;
+  const agotado = multiSize ? Number(p._totalStock || 0) <= 0 : Number(p.stock || 0) <= 0;
   const imgSrc = resolveImageUrl(p.imagen_url);
   const multiShade = getProductShadesCount(p) > 1;
-  const metaText = [p.tamano, formatTonoMeta(p)].filter(Boolean).join(' · ');
+  const isAroma = normalizeText(p.linea) === 'selfcare';
+  const displayName = p._displayName || p.nombre;
+  const metaText = [formatSizeGroupMeta(p), formatTonoMeta(p)].filter(Boolean).join(' · ');
+  const showFromPrice = multiSize && Number(p._minPrice || 0) < Number(p._maxPrice || 0);
+
+  let ctaLabel = '🛒 Agregar al carrito';
+  if (multiSize && multiShade) ctaLabel = '📏 Elegir tamaño y tono';
+  else if (multiSize) ctaLabel = p._isSizeGroup ? '📏 Elegir tamaño' : '✨ Elegir versión';
+  else if (multiShade) ctaLabel = isAroma ? '🌸 Elegir aroma' : '🎨 Elegir tono';
+
   return `<article class="product-card fade-in" data-product-id="${p.id}">
     <div class="product-card-img">
       <a href="producto.html?id=${p.id}">
-        <img src="${imgSrc}" onerror="handleImgError(this)" alt="${escapeHtml(p.nombre)}" loading="lazy"/>
+        <img src="${imgSrc}" onerror="handleImgError(this)" alt="${escapeHtml(displayName)}" loading="lazy"/>
       </a>
       <div class="product-card-badges">
-        ${p.es_nuevo ? '<span class="badge tag-new">Nuevo</span>' : ''}
-        ${hasDiscount ? `<span class="badge tag-sale">-${p.descuento}%</span>` : ''}
+        ${(multiSize ? p._anyNew : p.es_nuevo) ? '<span class="badge tag-new">Nuevo</span>' : ''}
+        ${hasDiscount ? `<span class="badge tag-sale">-${maxDiscount}%</span>` : ''}
         ${agotado ? '<span class="badge badge-danger">Agotado</span>' : ''}
       </div>
     </div>
     <div class="product-card-body">
       <div class="product-brand">${escapeHtml(p.marca || 'Shiny Skin')} · <span style="font-weight:500;text-transform:none;">${escapeHtml(p.categoria || '')}</span></div>
-      <a href="producto.html?id=${p.id}"><div class="product-name">${escapeHtml(p.nombre)}</div></a>
+      <a href="producto.html?id=${p.id}"><div class="product-name">${escapeHtml(displayName)}</div></a>
       ${metaText ? `<div class="product-meta-pill">${escapeHtml(metaText)}</div>` : ''}
       <div class="product-price">
-        <span class="price-main">${formatCurrency(p.precio_final)}</span>
-        ${hasDiscount ? `<span class="price-original">${formatCurrency(p.precio_venta)}</span>` : ''}
+        <span class="price-main">${showFromPrice ? `Desde ${formatCurrency(p._minPrice)}` : formatCurrency(p.precio_final)}</span>
+        ${!multiSize && hasDiscount ? `<span class="price-original">${formatCurrency(p.precio_venta)}</span>` : ''}
       </div>
     </div>
     <div class="product-card-footer">
-      ${!agotado && multiShade
-        ? `<a href="producto.html?id=${p.id}" class="btn-add-cart" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">🎨 Elegir tono</a>`
+      ${!agotado && (multiSize || multiShade)
+        ? `<a href="producto.html?id=${p.id}" class="btn-add-cart" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">${ctaLabel}</a>`
         : `<button class="btn-add-cart" onclick="addToCart(${p.id})" ${agotado ? 'disabled' : ''}>
             ${agotado ? 'Agotado temporalmente' : '🛒 Agregar al carrito'}
           </button>`

@@ -82,6 +82,8 @@
 <script src="js/api.js"></script>
 <script>
 let productData = null;
+let allProductsCache = [];
+let sizeVariants = [];
 let qty = 1;
 let selectedShade = '';
 
@@ -91,6 +93,7 @@ async function init() {
   if (!id) { window.location = 'tienda.html'; return; }
 
   const products = await fetchProductos();
+  allProductsCache = products;
   productData = products.find(p => p.id == id);
   if (!productData) {
     try { productData = await api.productos.get(id); } catch {}
@@ -108,6 +111,26 @@ async function init() {
     return;
   }
 
+  sizeVariants = getSizeVariantsForProduct(productData, allProductsCache);
+  renderProductDetail();
+  loadRelated(allProductsCache);
+}
+
+function selectSizeVariant(variantId) {
+  const nextProd = sizeVariants.find(v => v.id == variantId);
+  if (!nextProd || nextProd.id == productData.id) return;
+  productData = nextProd;
+  const maxStock = Math.max(1, Number(productData.stock || 1));
+  qty = Math.max(1, Math.min(qty, maxStock));
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set('id', String(productData.id));
+    window.history.replaceState(null, '', url.toString());
+  } catch {}
+  renderProductDetail();
+}
+
+function renderProductDetail() {
   document.title = `${productData.nombre} – Shiny Skin`;
   document.getElementById('pageDesc').content = productData.descripcion || '';
   document.getElementById('breadcrumbProd').textContent = productData.nombre;
@@ -125,7 +148,9 @@ async function init() {
   const shadeImagesMap = (productData.imagenes_tonos && typeof productData.imagenes_tonos === 'object')
     ? productData.imagenes_tonos
     : {};
-  selectedShade = shades.length > 0 ? shades[0] : '';
+  if (!selectedShade || !shades.includes(selectedShade)) {
+    selectedShade = shades.length > 0 ? shades[0] : '';
+  }
 
   const initialMainImg = (selectedShade && shadeImagesMap[selectedShade])
     ? resolveImageUrl(shadeImagesMap[selectedShade])
@@ -153,21 +178,49 @@ async function init() {
       </div>`;
   }
 
+  const isAromaProduct = normalizeText(productData.linea) === 'selfcare';
+  const variantIcon = isAromaProduct ? '🌸' : '🎨';
+  const variantSingular = isAromaProduct ? 'Aroma' : 'Tono';
+  const variantPlural = isAromaProduct ? 'aromas' : 'tonos';
+  const currentSizeLabel = getSizeVariantLabel(productData);
+  const isSizeGroup = sizeVariants.some(v => String(v.tamano || '').trim() !== '');
+
   const specs = [
     productData.categoria ? `📂 ${productData.categoria}` : null,
     productData.tamano ? `⚖️ Contenido: ${productData.tamano}` : null,
-    shades.length === 1 ? `🎨 Tono: ${shades[0]}` : (shades.length > 1 ? `🎨 ${shades.length} tonos disponibles` : null),
+    shades.length === 1 ? `${variantIcon} ${variantSingular}: ${shades[0]}` : (shades.length > 1 ? `${variantIcon} ${shades.length} ${variantPlural} disponibles` : null),
     productData.sku ? `🏷️ SKU: ${productData.sku}` : null,
   ].filter(Boolean);
+
+  const sizeSelectorHTML = sizeVariants.length > 1 ? `
+      <div style="margin-bottom:18px;padding:14px 16px;background:var(--color-surface-2);border-radius:var(--radius-md);border:1px solid var(--color-surface-3);">
+        <div style="font-size:0.75rem;font-weight:700;color:var(--color-primary-dark);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:10px;">
+          ${isSizeGroup ? '📏 Selecciona el tamaño / ml' : '✨ Selecciona la versión'} <span id="selectedSizeLbl" style="color:var(--color-primary);text-transform:none;font-weight:700;">· ${escapeHtml(currentSizeLabel)}</span>
+        </div>
+        <div id="sizePills" style="display:flex;flex-wrap:wrap;gap:8px;">
+          ${sizeVariants.map(v => {
+            const isSel = v.id == productData.id;
+            const vLbl = getSizeVariantLabel(v) || v.nombre;
+            const vDesc = Number(v.descuento || 0);
+            const vOut = Number(v.stock || 0) <= 0;
+            return `<button type="button" data-variant-id="${v.id}" class="badge ${isSel ? 'badge-primary' : 'badge-muted'}" style="cursor:pointer;border:none;padding:8px 14px;font-size:0.82rem;display:inline-flex;align-items:center;gap:6px;transition:all 0.2s ease;${vOut ? 'opacity:0.55;' : ''}" onclick="selectSizeVariant(${v.id})">
+              <strong>${escapeHtml(vLbl)}</strong>
+              <span style="opacity:0.9;font-weight:600;">· ${formatCurrency(v.precio_final)}</span>
+              ${vDesc > 0 ? `<span style="background:rgba(255,255,255,0.22);padding:1px 6px;border-radius:99px;font-size:0.72rem;">-${vDesc}%</span>` : ''}
+              ${vOut ? `<span style="font-size:0.7rem;">(Agotado)</span>` : ''}
+            </button>`;
+          }).join('')}
+        </div>
+      </div>` : '';
 
   const shadeSelectorHTML = shades.length > 1 ? `
       <div style="margin-bottom:20px;padding:14px 16px;background:var(--color-surface-2);border-radius:var(--radius-md);border:1px solid var(--color-surface-3);">
         <div style="font-size:0.75rem;font-weight:700;color:var(--color-primary-dark);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:10px;">
-          🎨 Selecciona tu tono / variante <span id="selectedShadeLbl" style="color:var(--color-primary);text-transform:none;font-weight:700;">· ${escapeHtml(selectedShade)}</span>
+          ${variantIcon} ${isAromaProduct ? 'Selecciona tu aroma / variante' : 'Selecciona tu tono / variante'} <span id="selectedShadeLbl" style="color:var(--color-primary);text-transform:none;font-weight:700;">· ${escapeHtml(selectedShade)}</span>
         </div>
         <div id="shadePills" style="display:flex;flex-wrap:wrap;gap:7px;">
-          ${shades.map((sh, i) => `
-            <button type="button" data-shade="${escapeHtml(sh)}" class="badge ${i === 0 ? 'badge-primary' : 'badge-muted'}" style="cursor:pointer;border:none;padding:7px 13px;font-size:0.8rem;transition:all 0.2s ease;" onclick="selectShadeByName('${escapeHtml(sh).replace(/'/g, "\\'")}')">
+          ${shades.map(sh => `
+            <button type="button" data-shade="${escapeHtml(sh)}" class="badge ${sh === selectedShade ? 'badge-primary' : 'badge-muted'}" style="cursor:pointer;border:none;padding:7px 13px;font-size:0.8rem;transition:all 0.2s ease;" onclick="selectShadeByName('${escapeHtml(sh).replace(/'/g, "\\'")}')">
               ${escapeHtml(sh)}
             </button>`).join('')}
         </div>
@@ -179,14 +232,14 @@ async function init() {
     <div class="producto-gallery fade-in">
       <div class="gallery-main" style="background:#ffffff;position:relative;">
         <img id="mainImg" src="${initialMainImg}" onerror="handleImgError(this)" alt="${escapeHtml(productData.nombre)}" style="object-fit:contain;padding:14px;background:#ffffff;transition:opacity 0.22s ease;" />
-        ${shades.length > 1 ? `<span id="galleryShadeBadge" style="position:absolute;bottom:12px;left:12px;background:rgba(16,50,82,0.88);color:#fff;padding:5px 12px;border-radius:99px;font-size:0.74rem;font-weight:700;backdrop-filter:blur(4px);">🎨 ${escapeHtml(selectedShade)}</span>` : ''}
+        ${shades.length > 1 ? `<span id="galleryShadeBadge" style="position:absolute;bottom:12px;left:12px;background:rgba(16,50,82,0.88);color:#fff;padding:5px 12px;border-radius:99px;font-size:0.74rem;font-weight:700;backdrop-filter:blur(4px);">${variantIcon} ${escapeHtml(selectedShade)}</span>` : ''}
       </div>
       ${galleryThumbsHTML}
     </div>
 
     <div class="producto-info fade-in-delay-1">
       <div class="producto-marca">${productData.marca || 'K-Beauty'} ${productData.pais_origen ? `· ${productData.pais_origen}` : ''}</div>
-      <h1 class="producto-titulo">${productData.nombre}</h1>
+      <h1 class="producto-titulo">${escapeHtml(sizeVariants.length > 1 ? getVariantBaseName(productData.nombre) : productData.nombre)}</h1>
 
       <div class="${productData.stock > 0 ? 'stock-badge in-stock' : 'stock-badge out-stock'}">
         <div class="stock-dot"></div>
@@ -203,6 +256,8 @@ async function init() {
 
       ${specs.length ? `<div class="producto-specs">${specs.map(s => `<span class="spec-chip">${escapeHtml(s)}</span>`).join('')}</div>` : ''}
 
+      ${sizeSelectorHTML}
+
       ${shadeSelectorHTML}
 
       <p class="producto-descripcion">${escapeHtml(productData.descripcion || 'Fórmula original importada por Shiny Skin para el cuidado y belleza de tu piel.')}</p>
@@ -218,7 +273,7 @@ async function init() {
       <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
         <div class="cantidad-selector">
           <button class="qty-btn" onclick="changeQty(-1)" id="qtyMinus">–</button>
-          <span class="qty-display" id="qtyDisplay">1</span>
+          <span class="qty-display" id="qtyDisplay">${qty}</span>
           <button class="qty-btn" onclick="changeQty(1)">+</button>
         </div>
         <span style="font-size:0.82rem;color:var(--color-text-muted);">Máx. ${productData.stock || 0} uds.</span>
@@ -240,8 +295,6 @@ async function init() {
       </div>
     </div>
   </div>`;
-
-  loadRelated(products);
 }
 
 function selectShadeByName(shade) {
@@ -257,7 +310,8 @@ function selectShadeByName(shade) {
   const lbl = document.getElementById('selectedShadeLbl');
   if (lbl) lbl.textContent = `· ${shade}`;
   const badge = document.getElementById('galleryShadeBadge');
-  if (badge) badge.textContent = `🎨 ${shade}`;
+  const icon = productData && normalizeText(productData.linea) === 'selfcare' ? '🌸' : '🎨';
+  if (badge) badge.textContent = `${icon} ${shade}`;
 
   const shadeMap = (productData && productData.imagenes_tonos && typeof productData.imagenes_tonos === 'object')
     ? productData.imagenes_tonos
@@ -328,23 +382,31 @@ function addToCartAndGo(event, stay = true) {
 }
 
 function loadRelated(products) {
-  let related = products.filter(p => p.id != productData.id && (p.categoria === productData.categoria || p.marca === productData.marca)).slice(0, 4);
+  const siblingIds = new Set(sizeVariants.map(v => v.id));
+  siblingIds.add(productData.id);
+  const grouped = groupProductsForStorefront(products.filter(p => !siblingIds.has(p.id)));
+  let related = grouped.filter(p => p.categoria === productData.categoria || p.marca === productData.marca).slice(0, 4);
   if (related.length < 4) {
-    const extras = products.filter(p => p.id != productData.id && !related.some(r => r.id == p.id)).slice(0, 4 - related.length);
+    const extras = grouped.filter(p => !related.some(r => r.id == p.id)).slice(0, 4 - related.length);
     related = related.concat(extras);
   }
   const grid = document.getElementById('relatedGrid');
-  grid.innerHTML = related.map(p => `<article class="product-card fade-in">
-    <a href="producto.html?id=${p.id}"><div class="product-card-img"><img src="${resolveImageUrl(p.imagen_url)}" onerror="handleImgError(this)" alt="${p.nombre}" loading="lazy"/></div></a>
-    <div class="product-card-body">
-      <div class="product-brand">${p.marca || 'K-Beauty'}</div>
-      <a href="producto.html?id=${p.id}"><div class="product-name">${p.nombre}</div></a>
-      <div class="product-price"><span class="price-main">${formatCurrency(p.precio_final)}</span></div>
-    </div>
-    <div class="product-card-footer">
-      <a href="producto.html?id=${p.id}" class="btn-add-cart">Ver detalles →</a>
-    </div>
-  </article>`).join('');
+  grid.innerHTML = related.map(p => {
+    const name = p._displayName || p.nombre;
+    const multiSize = Array.isArray(p._sizeVariants) && p._sizeVariants.length > 1;
+    const showFrom = multiSize && Number(p._minPrice || 0) < Number(p._maxPrice || 0);
+    return `<article class="product-card fade-in">
+      <a href="producto.html?id=${p.id}"><div class="product-card-img"><img src="${resolveImageUrl(p.imagen_url)}" onerror="handleImgError(this)" alt="${escapeHtml(name)}" loading="lazy"/></div></a>
+      <div class="product-card-body">
+        <div class="product-brand">${escapeHtml(p.marca || 'K-Beauty')}</div>
+        <a href="producto.html?id=${p.id}"><div class="product-name">${escapeHtml(name)}</div></a>
+        <div class="product-price"><span class="price-main">${showFrom ? `Desde ${formatCurrency(p._minPrice)}` : formatCurrency(p.precio_final)}</span></div>
+      </div>
+      <div class="product-card-footer">
+        <a href="producto.html?id=${p.id}" class="btn-add-cart">Ver detalles →</a>
+      </div>
+    </article>`;
+  }).join('');
 }
 
 init();
