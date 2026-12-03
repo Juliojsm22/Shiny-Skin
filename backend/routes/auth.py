@@ -1,16 +1,40 @@
+import re
 import secrets
+import time
 from datetime import timedelta
 from flask import Blueprint, jsonify, request
 from models import (
-    db, User, PasswordResetToken, InventoryMovement,
+    db, User, PasswordResetToken, PasswordRecoveryLog, InventoryMovement,
     Order, OrderStatusHistory, Invoice, Expense, LoyaltyTransaction
 )
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
 from routes.utils import admin_required, now_ni_naive, _extract_uid, validate_full_name, validate_ni_phone
 from routes.loyalty import get_or_create_loyalty_config, apply_loyalty_tx
+from mailer import get_mail_provider_status, send_recovery_code_email, send_test_email
 
 auth_bp = Blueprint('auth', __name__)
+
+_RECOVERY_CODE_RE = re.compile(r'^\d{6}$')
+_RECOVERY_REQ_LIMIT = {}   # key -> [timestamps]
+_RECOVERY_FAIL_LIMIT = {}  # key -> [timestamps]
+
+
+def _client_ip() -> str:
+    fwd = (request.headers.get('X-Forwarded-For') or '').split(',')[0].strip()
+    return (fwd or request.remote_addr or 'local')[:64]
+
+
+def _rate_check(bucket: dict, key: str, max_hits: int, window_sec: int, record: bool = False) -> bool:
+    now = time.time()
+    recent = [t for t in bucket.get(key, []) if now - t < window_sec]
+    if len(recent) >= max_hits:
+        bucket[key] = recent
+        return True
+    if record:
+        recent.append(now)
+    bucket[key] = recent
+    return False
 
 
 def _issue_token(user: User) -> str:
@@ -117,41 +141,198 @@ def me():
 
 @auth_bp.route('/forgot-password', methods=['POST'])
 def forgot_password():
-    """Solicitud segura de recuperación de contraseña (sin exponer códigos ni cuentas de personal)."""
+    """Recuperación automática por correo con código de 6 dígitos (solo clientes) + bitácora Admin."""
     data = request.get_json(silent=True) or {}
     email = (data.get('email') or '').strip().lower()
-    if not email:
-        return jsonify({'error': 'Ingresa tu correo electrónico registrado.'}), 400
+    if not email or '@' not in email:
+        return jsonify({'error': 'Ingresa un correo electrónico válido.'}), 400
 
-    # Nunca exponer ni emitir códigos de recuperación públicos para cuentas de personal ni en HTTP
-    return jsonify({
-        'message': 'Por seguridad, para restablecer tu contraseña contáctanos por el WhatsApp oficial de Shiny Skin con tu correo registrado.'
-    }), 200
+    ip = _client_ip()
+    rate_key = f'{email}|{ip}'
+    if _rate_check(_RECOVERY_REQ_LIMIT, rate_key, max_hits=3, window_sec=600, record=True):
+        return jsonify({'error': 'Has solicitado varios códigos seguidos. Espera unos minutos antes de intentar de nuevo.'}), 429
+
+    generic_ok = {
+        'message': 'Si tu correo está registrado en Club Shiny, recibirás un código de 6 dígitos en los próximos instantes. Revisa tu bandeja de entrada o carpeta de Spam.'
+    }
+
+    user = User.query.filter(db.func.lower(User.email) == email).first()
+    if not user or not user.activo:
+        return jsonify(generic_ok), 200
+
+    # Bloqueo estricto para cuentas de personal (admin / vendedor) con registro auditable
+    if user.rol in ('admin', 'vendedor'):
+        db.session.add(PasswordRecoveryLog(
+            user_id=user.id,
+            email=user.email,
+            nombre_usuario=user.nombre,
+            estado='bloqueado',
+            canal_envio='sistema',
+            ip_origen=ip,
+            detalle=f'Intento de recuperación pública bloqueado sobre cuenta {user.rol}',
+        ))
+        db.session.commit()
+        return jsonify(generic_ok), 200
+
+    # Invalidar códigos previos sin usar del mismo cliente
+    PasswordResetToken.query.filter_by(user_id=user.id, used=False).update({'used': True}, synchronize_session=False)
+
+    code = ''.join(secrets.choice('0123456789') for _ in range(6))
+    stored_token = f'{user.id}:{code}:{secrets.token_hex(4)}'
+    reset_row = PasswordResetToken(
+        user_id=user.id,
+        token=stored_token,
+        expires_at=now_ni_naive() + timedelta(minutes=15),
+        used=False,
+    )
+    db.session.add(reset_row)
+    db.session.flush()
+
+    ok, provider, detail = send_recovery_code_email(user.email, user.nombre, code, expires_minutes=15)
+    if not ok:
+        reset_row.used = True
+        db.session.add(PasswordRecoveryLog(
+            user_id=user.id,
+            email=user.email,
+            nombre_usuario=user.nombre,
+            estado='fallido_envio',
+            canal_envio=provider,
+            ip_origen=ip,
+            detalle=detail[:250],
+        ))
+        db.session.commit()
+        return jsonify({
+            'error': 'En este momento el servicio de correo automático no está disponible. Intenta nuevamente más tarde.'
+        }), 503
+
+    db.session.add(PasswordRecoveryLog(
+        user_id=user.id,
+        email=user.email,
+        nombre_usuario=user.nombre,
+        estado='codigo_enviado',
+        canal_envio=provider,
+        ip_origen=ip,
+        detalle=f'Código de 6 dígitos enviado al correo ({provider})',
+    ))
+    db.session.commit()
+    return jsonify(generic_ok), 200
 
 
 @auth_bp.route('/reset-password', methods=['POST'])
 def reset_password():
-    """Restablecimiento de contraseña mediante código temporal (bloqueado para cuentas de personal)."""
+    """Restablecimiento automático de contraseña con código de 6 dígitos (solo clientes) + bitácora Admin."""
     data = request.get_json(silent=True) or {}
     email = (data.get('email') or '').strip().lower()
-    token = (data.get('token') or '').strip()
+    code = re.sub(r'\s+', '', str(data.get('token') or data.get('codigo') or '').strip())
     new_password = data.get('new_password') or ''
 
-    if not email or not token or len(new_password) < 6:
-        return jsonify({'error': 'Verifica el correo, el código de 6 dígitos y una nueva contraseña (mín. 6 caracteres).'}), 400
+    if not email or not _RECOVERY_CODE_RE.match(code) or len(new_password) < 6:
+        return jsonify({'error': 'Verifica tu correo, el código de 6 dígitos y una nueva contraseña (mín. 6 caracteres).'}), 400
+
+    ip = _client_ip()
+    fail_key = f'{email}|{ip}'
+    if _rate_check(_RECOVERY_FAIL_LIMIT, fail_key, max_hits=5, window_sec=900, record=False):
+        return jsonify({'error': 'Demasiados intentos incorrectos. Solicita un código nuevo en unos minutos.'}), 429
 
     user = User.query.filter(db.func.lower(User.email) == email).first()
-    if not user or user.rol in ('admin', 'vendedor'):
-        return jsonify({'error': 'El código de recuperación es inválido o ha expirado.'}), 400
+    if not user or not user.activo or user.rol != 'cliente':
+        _rate_check(_RECOVERY_FAIL_LIMIT, fail_key, max_hits=5, window_sec=900, record=True)
+        return jsonify({'error': 'El código de verificación es inválido o ha expirado.'}), 400
 
-    reset = PasswordResetToken.query.filter_by(user_id=user.id, token=token, used=False).first()
-    if not reset or reset.expires_at < now_ni_naive():
-        return jsonify({'error': 'El código de recuperación es inválido o ha expirado.'}), 400
+    now_dt = now_ni_naive()
+    candidates = (
+        PasswordResetToken.query
+        .filter_by(user_id=user.id, used=False)
+        .order_by(PasswordResetToken.id.desc())
+        .all()
+    )
+    matched = None
+    for cand in candidates:
+        if cand.expires_at < now_dt:
+            continue
+        raw_tok = cand.token or ''
+        cand_code = raw_tok.split(':')[1] if ':' in raw_tok else raw_tok
+        if secrets.compare_digest(cand_code, code):
+            matched = cand
+            break
+
+    if not matched:
+        _rate_check(_RECOVERY_FAIL_LIMIT, fail_key, max_hits=5, window_sec=900, record=True)
+        return jsonify({'error': 'El código de verificación es inválido o ha expirado.'}), 400
 
     user.password_hash = generate_password_hash(new_password)
-    reset.used = True
+    PasswordResetToken.query.filter_by(user_id=user.id, used=False).update({'used': True}, synchronize_session=False)
+    _RECOVERY_FAIL_LIMIT.pop(fail_key, None)
+
+    latest_log = (
+        PasswordRecoveryLog.query
+        .filter_by(user_id=user.id, estado='codigo_enviado')
+        .order_by(PasswordRecoveryLog.id.desc())
+        .first()
+    )
+    if latest_log:
+        latest_log.estado = 'completado'
+        latest_log.completed_at = now_dt
+        latest_log.ip_origen = ip
+        latest_log.detalle = 'Contraseña restablecida exitosamente por la clienta'
+    else:
+        db.session.add(PasswordRecoveryLog(
+            user_id=user.id,
+            email=user.email,
+            nombre_usuario=user.nombre,
+            estado='completado',
+            canal_envio='correo',
+            ip_origen=ip,
+            detalle='Contraseña restablecida exitosamente por la clienta',
+            completed_at=now_dt,
+        ))
+
     db.session.commit()
-    return jsonify({'message': 'Contraseña actualizada correctamente. Ya puedes iniciar sesión.'})
+    return jsonify({'message': '¡Contraseña actualizada correctamente! Ya puedes iniciar sesión.'}), 200
+
+
+@auth_bp.route('/recuperaciones', methods=['GET'])
+@admin_required
+def list_password_recoveries():
+    """Bitácora de recuperaciones de cuentas de clientes + estado del proveedor de correo."""
+    logs = (
+        PasswordRecoveryLog.query
+        .order_by(PasswordRecoveryLog.created_at.desc(), PasswordRecoveryLog.id.desc())
+        .limit(60)
+        .all()
+    )
+    return jsonify({
+        'mail_status': get_mail_provider_status(),
+        'resumen': {
+            'total': len(logs),
+            'completados': sum(1 for x in logs if x.estado == 'completado'),
+            'enviados': sum(1 for x in logs if x.estado == 'codigo_enviado'),
+            'fallidos': sum(1 for x in logs if x.estado == 'fallido_envio'),
+            'bloqueados': sum(1 for x in logs if x.estado == 'bloqueado'),
+        },
+        'logs': [x.to_dict() for x in logs],
+    }), 200
+
+
+@auth_bp.route('/recuperaciones/probar-correo', methods=['POST'])
+@admin_required
+def test_mail_configuration():
+    """Envía un correo de prueba para verificar la configuración en Render."""
+    uid = _extract_uid(get_jwt_identity())
+    admin = db.session.get(User, uid) if uid else None
+    body = request.get_json(silent=True) or {}
+    target = (body.get('email') or (admin.email if admin else '')).strip().lower()
+    if not target or '@' not in target:
+        return jsonify({'error': 'Ingresa un correo de destino válido para la prueba.'}), 400
+
+    ok, provider, detail = send_test_email(target, admin.nombre if admin else 'Administradora')
+    if not ok:
+        return jsonify({'ok': False, 'provider': provider, 'error': detail}), 400
+    return jsonify({
+        'ok': True,
+        'provider': provider,
+        'message': f'Correo de prueba enviado a {target} ({provider}). Revisa tu bandeja de entrada.',
+    }), 200
 
 
 # ---- Administración de Usuarios (FRQ-0003 / HU-14 / UC2) ----
@@ -274,6 +455,7 @@ def deactivate_user_admin(user_id):
         nombre_borrado = user.nombre
         # Limpiar referencias FK sin perder historial comercial (pedidos, facturas, gastos, kardex)
         PasswordResetToken.query.filter_by(user_id=user.id).delete(synchronize_session=False)
+        PasswordRecoveryLog.query.filter_by(user_id=user.id).update({'user_id': None}, synchronize_session=False)
         LoyaltyTransaction.query.filter_by(user_id=user.id).delete(synchronize_session=False)
         InventoryMovement.query.filter_by(user_id=user.id).update({'user_id': None}, synchronize_session=False)
         Order.query.filter_by(user_id=user.id).update({'user_id': None}, synchronize_session=False)

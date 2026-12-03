@@ -1989,6 +1989,8 @@ const api = {
     createUsuario:  (data)     => api.post('/auth/usuarios', data, true),
     updateUsuario:  (id, data) => api.put(`/auth/usuarios/${id}`, data, true),
     deleteUsuario:  (id, permanent = false) => api.delete(`/auth/usuarios/${id}${permanent ? '?permanent=1' : ''}`, true),
+    recuperaciones: ()         => api.get('/auth/recuperaciones', true),
+    probarCorreo:   (email)    => api.post('/auth/recuperaciones/probar-correo', email ? { email } : {}, true),
   },
 
   // ---- Productos ----

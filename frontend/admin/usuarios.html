@@ -122,6 +122,72 @@
       </div>
     </div>
 
+    <!-- ===== BITÁCORA DE RECUPERACIÓN DE CUENTAS (AUDITORÍA ADMIN) ===== -->
+    <div class="admin-card" id="recuperacionesCard" style="margin-top:22px;border:1px solid rgba(148,197,255,0.22);">
+      <div class="admin-card-header" style="flex-wrap:wrap;gap:12px;">
+        <div>
+          <div class="admin-card-title" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            📧 Recuperación de Cuentas de Clientes (Auditoría)
+            <span id="mailProviderBadge" class="status-badge status-pendiente">Verificando correo...</span>
+          </div>
+          <div style="font-size:0.78rem;color:rgba(188,210,233,0.72);margin-top:3px;">
+            Las clientas recuperan su contraseña solas con un código de 6 dígitos enviado a su correo (vence en 15 min). Aquí ves cada solicitud y cambio.
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-admin-secondary" id="btnTestMail" onclick="testRecoveryEmail()">✉️ Enviar Correo de Prueba</button>
+          <button type="button" class="btn-admin-secondary" onclick="loadRecoveries()">🔄 Actualizar</button>
+        </div>
+      </div>
+
+      <div class="admin-card-body" style="padding:16px 20px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-bottom:14px;">
+          <div style="padding:11px 14px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);">
+            <div style="font-size:0.7rem;color:rgba(255,255,255,0.62);text-transform:uppercase;font-weight:700;">Solicitudes</div>
+            <div style="font-size:1.25rem;font-weight:800;color:#ffffff;" id="recTotVal">0</div>
+          </div>
+          <div style="padding:11px 14px;border-radius:12px;background:rgba(16,185,129,0.1);border:1px solid rgba(52,211,153,0.25);">
+            <div style="font-size:0.7rem;color:rgba(255,255,255,0.62);text-transform:uppercase;font-weight:700;">✅ Completadas</div>
+            <div style="font-size:1.25rem;font-weight:800;color:#34d399;" id="recOkVal">0</div>
+          </div>
+          <div style="padding:11px 14px;border-radius:12px;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.25);">
+            <div style="font-size:0.7rem;color:rgba(255,255,255,0.62);text-transform:uppercase;font-weight:700;">📧 Pendientes</div>
+            <div style="font-size:1.25rem;font-weight:800;color:#7dd3fc;" id="recPendVal">0</div>
+          </div>
+          <div style="padding:11px 14px;border-radius:12px;background:rgba(239,68,68,0.1);border:1px solid rgba(248,113,113,0.25);">
+            <div style="font-size:0.7rem;color:rgba(255,255,255,0.62);text-transform:uppercase;font-weight:700;">🛡️ Bloqueadas / Error</div>
+            <div style="font-size:1.25rem;font-weight:800;color:#fca5a5;" id="recBlkVal">0</div>
+          </div>
+        </div>
+
+        <div id="mailSetupGuide" style="display:none;padding:12px 15px;border-radius:12px;background:rgba(245,158,11,0.12);border:1px solid rgba(251,191,36,0.35);color:#fde68a;font-size:0.8rem;line-height:1.6;margin-bottom:14px;">
+          <strong>⚙️ Falta activar el envío de correos en Render (Environment Variables):</strong><br>
+          Agrega <strong>una</strong> de estas opciones en tu servicio de Render:<br>
+          • <strong>Opción A (Recomendada en Render — Brevo gratis 300 correos/día):</strong> <code>BREVO_API_KEY</code> y <code>MAIL_FROM</code> (tu correo verificado en Brevo).<br>
+          • <strong>Opción B (Resend API):</strong> <code>RESEND_API_KEY</code> y <code>MAIL_FROM</code>.<br>
+          • <strong>Opción C (Gmail SMTP con Contraseña de Aplicación):</strong> <code>SMTP_USER</code>, <code>SMTP_PASSWORD</code> (16 letras de Google) y opcional <code>SMTP_PORT=465</code>.
+        </div>
+
+        <div class="admin-table-wrapper">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Fecha y Hora</th>
+                <th>Cliente</th>
+                <th>Correo</th>
+                <th>Estado</th>
+                <th>Canal</th>
+                <th>Detalle / IP</th>
+              </tr>
+            </thead>
+            <tbody id="recoveriesBody">
+              <tr><td colspan="6" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5);">Cargando historial de recuperaciones...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
   </div>
 </div>
 
@@ -491,8 +557,85 @@ async function deleteUserPermanent(id) {
   }
 }
 
+async function loadRecoveries() {
+  const tbody = document.getElementById('recoveriesBody');
+  const badge = document.getElementById('mailProviderBadge');
+  const guide = document.getElementById('mailSetupGuide');
+  try {
+    const data = await api.auth.recuperaciones();
+    const st = data.mail_status || {};
+    const res = data.resumen || {};
+    document.getElementById('recTotVal').textContent = res.total || 0;
+    document.getElementById('recOkVal').textContent = res.completados || 0;
+    document.getElementById('recPendVal').textContent = res.enviados || 0;
+    document.getElementById('recBlkVal').textContent = (res.bloqueados || 0) + (res.fallidos || 0);
+
+    if (st.configured) {
+      badge.className = 'status-badge status-entregado';
+      badge.textContent = `🟢 Activo · ${st.label || st.provider}`;
+      guide.style.display = 'none';
+    } else {
+      badge.className = 'status-badge status-pendiente';
+      badge.textContent = '🟡 Correo pendiente en Render';
+      guide.style.display = 'block';
+    }
+
+    const logs = data.logs || [];
+    if (!logs.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:22px;color:rgba(255,255,255,0.5);">Aún no hay solicitudes de recuperación de contraseña registradas.</td></tr>';
+      return;
+    }
+
+    const stateMap = {
+      completado:     { cls: 'status-entregado', lbl: '✅ Completado' },
+      codigo_enviado: { cls: 'status-confirmado', lbl: '📧 Código enviado' },
+      bloqueado:      { cls: 'status-cancelado', lbl: '🛡️ Bloqueado' },
+      fallido_envio:  { cls: 'status-pendiente', lbl: '⚠️ Error envío' },
+    };
+
+    tbody.innerHTML = logs.map(l => {
+      const m = stateMap[l.estado] || { cls: 'status-pendiente', lbl: l.estado };
+      return `
+        <tr>
+          <td style="font-size:0.78rem;white-space:nowrap;">
+            ${formatDateTime(l.created_at)}
+            ${l.completed_at ? `<div style="font-size:0.7rem;color:#34d399;">✓ ${formatDateTime(l.completed_at)}</div>` : ''}
+          </td>
+          <td><strong>${escapeHtml(l.nombre_usuario || '—')}</strong></td>
+          <td style="font-size:0.82rem;">${escapeHtml(l.email)}</td>
+          <td><span class="status-badge ${m.cls}">${m.lbl}</span></td>
+          <td><span class="badge badge-muted" style="font-size:0.72rem;">${escapeHtml(l.canal_envio || '—')}</span></td>
+          <td style="font-size:0.78rem;">
+            ${escapeHtml(l.detalle || '—')}
+            <div style="font-size:0.7rem;color:rgba(188,210,233,0.55);">IP: ${escapeHtml(l.ip_origen || '—')}</div>
+          </td>
+        </tr>`;
+    }).join('');
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:20px;color:#fca5a5;">${escapeHtml(err.message || 'No se pudo cargar la bitácora')}</td></tr>`;
+  }
+}
+
+async function testRecoveryEmail() {
+  const defaultEmail = window.SISCO_USER?.email || '';
+  const target = prompt('¿A qué correo deseas enviar el correo de prueba?', defaultEmail);
+  if (!target || !target.trim()) return;
+  const btn = document.getElementById('btnTestMail');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Enviando...'; }
+  try {
+    const res = await api.auth.probarCorreo(target.trim());
+    showToast(res.message || 'Correo de prueba enviado correctamente', 'success');
+    await loadRecoveries();
+  } catch (err) {
+    showToast(err.message || 'No se pudo enviar el correo de prueba', 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '✉️ Enviar Correo de Prueba'; }
+  }
+}
+
 loadColectivoAdmin();
 loadUsers();
+loadRecoveries();
 </script>
 </body>
 </html>

@@ -19,7 +19,7 @@
     <div class="login-tabs" id="authTabs">
       <div class="login-tab active" id="tabLogin" onclick="switchTab('login')">Iniciar sesión</div>
       <div class="login-tab" id="tabRegister" onclick="switchTab('register')">Crear cuenta</div>
-      <div class="login-tab" id="tabRecover" onclick="switchTab('recover')">Ayuda</div>
+      <div class="login-tab" id="tabRecover" onclick="switchTab('recover')">Recuperar</div>
     </div>
 
     <!-- Login Form (100% Clientes) -->
@@ -67,18 +67,40 @@
       <button type="submit" class="btn btn-primary btn-lg" style="width:100%;" id="regBtn">Crear mi cuenta</button>
     </form>
 
-    <!-- Password Help Form -->
-    <div id="recoverForm" style="display:none;">
-      <p class="login-subtitle">¿Olvidaste tu contraseña de Club Shiny? 💬</p>
-      <div style="background:var(--color-surface-2);border:1px solid var(--color-surface-3);border-radius:14px;padding:14px;font-size:0.83rem;color:var(--color-text-muted);line-height:1.6;margin-bottom:16px;">
-        Por tu seguridad y para proteger tus <strong>Puntos Club Shiny</strong>, escríbenos a nuestro WhatsApp oficial indicando tu nombre y correo registrado para restablecer tu acceso en minutos.
+    <!-- Password Recovery Form (Código de 6 dígitos por correo) -->
+    <form id="recoverForm" style="display:none;" onsubmit="doRecover(event)">
+      <div id="recoverStep1">
+        <p class="login-subtitle">Te enviaremos un código de 6 dígitos a tu correo para crear una nueva contraseña</p>
+        <div class="form-group" style="margin-bottom:16px;">
+          <label class="form-label" for="recEmail">Correo electrónico registrado *</label>
+          <input class="form-control" id="recEmail" type="email" placeholder="tucorreo@ejemplo.com" autocomplete="email" />
+        </div>
+        <button type="button" class="btn btn-primary btn-lg" style="width:100%;" onclick="requestResetCode()" id="btnReqCode">📧 Enviar código a mi correo</button>
       </div>
-      <div class="form-group" style="margin-bottom:14px;">
-        <label class="form-label" for="recEmail">Tu correo registrado</label>
-        <input class="form-control" id="recEmail" type="email" placeholder="tucorreo@ejemplo.com" />
+
+      <div id="recoverStep2" style="display:none;">
+        <div style="background:linear-gradient(135deg,rgba(37,99,153,0.1),rgba(56,189,248,0.12));border:1px solid rgba(37,99,153,0.28);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:0.8rem;color:var(--color-primary-darker);line-height:1.5;" id="resetInfoBanner">
+          📬 Revisa tu correo (y tu carpeta de <strong>Spam</strong>). El código vence en 15 minutos.
+        </div>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label" for="recToken">Código de 6 dígitos *</label>
+          <input class="form-control" id="recToken" type="text" inputmode="numeric" maxlength="6" placeholder="000000" style="text-align:center;font-size:1.3rem;font-weight:800;letter-spacing:6px;" oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)" />
+        </div>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label" for="recNewPass">Nueva contraseña *</label>
+          <input class="form-control" id="recNewPass" type="password" placeholder="Mínimo 6 caracteres" minlength="6" autocomplete="new-password" />
+        </div>
+        <div class="form-group" style="margin-bottom:18px;">
+          <label class="form-label" for="recNewPass2">Confirmar nueva contraseña *</label>
+          <input class="form-control" id="recNewPass2" type="password" placeholder="Repite tu nueva contraseña" minlength="6" autocomplete="new-password" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;" id="btnResetPass">✅ Cambiar mi contraseña</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:0.8rem;">
+          <a onclick="resetRecoveryStep1()" style="color:var(--color-text-muted);cursor:pointer;font-weight:600;">← Cambiar correo</a>
+          <a onclick="requestResetCode(true)" id="lnkResendCode" style="color:var(--color-primary-dark);cursor:pointer;font-weight:700;">Reenviar código</a>
+        </div>
       </div>
-      <button type="button" class="btn btn-primary btn-lg" style="width:100%;" onclick="openWhatsAppRecovery()">💬 Solicitar ayuda por WhatsApp</button>
-    </div>
+    </form>
 
     <div style="text-align:center;margin-top:18px;padding-top:14px;border-top:1px solid var(--color-surface-3);">
       <a href="index.html" style="font-size:0.83rem;color:var(--color-primary-dark);font-weight:600;">← Volver a la tienda Shiny Skin</a>
@@ -184,15 +206,101 @@ async function doRegister(e) {
   }
 }
 
-function openWhatsAppRecovery() {
+let _resendCooldownTimer = null;
+let _resendWaitSec = 0;
+
+function startResendCooldown(seconds = 45) {
+  const lnk = document.getElementById('lnkResendCode');
+  if (_resendCooldownTimer) clearInterval(_resendCooldownTimer);
+  _resendWaitSec = seconds;
+  if (!lnk) return;
+  lnk.style.pointerEvents = 'none';
+  lnk.style.opacity = '0.5';
+  lnk.textContent = `Reenviar (${_resendWaitSec}s)`;
+  _resendCooldownTimer = setInterval(() => {
+    _resendWaitSec--;
+    if (_resendWaitSec <= 0) {
+      clearInterval(_resendCooldownTimer);
+      _resendCooldownTimer = null;
+      lnk.style.pointerEvents = 'auto';
+      lnk.style.opacity = '1';
+      lnk.textContent = 'Reenviar código';
+    } else {
+      lnk.textContent = `Reenviar (${_resendWaitSec}s)`;
+    }
+  }, 1000);
+}
+
+function resetRecoveryStep1() {
+  document.getElementById('recoverStep1').style.display = 'block';
+  document.getElementById('recoverStep2').style.display = 'none';
+  document.getElementById('recToken').value = '';
+  document.getElementById('recNewPass').value = '';
+  document.getElementById('recNewPass2').value = '';
+}
+
+async function requestResetCode(isResend = false) {
+  if (isResend && _resendWaitSec > 0) return;
   const email = (document.getElementById('recEmail')?.value || '').trim();
-  const msg = email
-    ? `Hola Shiny Skin, necesito ayuda para recuperar el acceso a mi cuenta de Club Shiny registrada con el correo: ${email}`
-    : 'Hola Shiny Skin, necesito ayuda para recuperar el acceso a mi cuenta de Club Shiny.';
-  const url = typeof buildWhatsAppUrl === 'function'
-    ? buildWhatsAppUrl(getStoreWhatsApp(), msg)
-    : `https://api.whatsapp.com/send?phone=50581679324&text=${encodeURIComponent(msg)}`;
-  window.open(url, '_blank', 'noopener');
+  if (!email || !email.includes('@')) {
+    showToast('Ingresa un correo electrónico válido.', 'error');
+    return;
+  }
+  const btn = document.getElementById('btnReqCode');
+  if (btn) { btn.disabled = true; btn.textContent = 'Enviando código...'; }
+  try {
+    const res = await api.auth.forgotPassword({ email });
+    document.getElementById('recoverStep1').style.display = 'none';
+    document.getElementById('recoverStep2').style.display = 'block';
+    const banner = document.getElementById('resetInfoBanner');
+    if (banner) {
+      banner.innerHTML = `📬 Enviamos un código de 6 dígitos a <strong>${escapeHtml(email)}</strong> (revisa también tu carpeta de <strong>Spam</strong>). Vence en 15 minutos.`;
+    }
+    showToast(res.message || 'Revisa tu correo para ver tu código de 6 dígitos.', 'success');
+    startResendCooldown(45);
+    setTimeout(() => document.getElementById('recToken')?.focus(), 80);
+  } catch (err) {
+    showToast(err.message || 'No se pudo enviar el código. Intenta nuevamente.', 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '📧 Enviar código a mi correo'; }
+  }
+}
+
+async function doRecover(e) {
+  e.preventDefault();
+  const email = (document.getElementById('recEmail')?.value || '').trim();
+  const token = (document.getElementById('recToken')?.value || '').trim();
+  const new_password = document.getElementById('recNewPass')?.value || '';
+  const new_password2 = document.getElementById('recNewPass2')?.value || '';
+
+  if (!email || !/^\d{6}$/.test(token)) {
+    showToast('Ingresa el código de 6 dígitos que recibiste en tu correo.', 'error');
+    return;
+  }
+  if (new_password.length < 6) {
+    showToast('La nueva contraseña debe tener al menos 6 caracteres.', 'error');
+    return;
+  }
+  if (new_password !== new_password2) {
+    showToast('Las contraseñas no coinciden. Verifícalas e intenta de nuevo.', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('btnResetPass');
+  if (btn) { btn.disabled = true; btn.textContent = 'Actualizando...'; }
+  try {
+    const res = await api.auth.resetPassword({ email, token, new_password });
+    showToast(res.message || '¡Contraseña actualizada! Ahora inicia sesión.', 'success');
+    resetRecoveryStep1();
+    document.getElementById('loginEmail').value = email;
+    document.getElementById('loginPass').value = '';
+    switchTab('login');
+    setTimeout(() => document.getElementById('loginPass')?.focus(), 100);
+  } catch (err) {
+    showToast(err.message || 'Código inválido o expirado.', 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '✅ Cambiar mi contraseña'; }
+  }
 }
 </script>
 </body>

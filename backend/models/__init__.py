@@ -66,6 +66,36 @@ class PasswordResetToken(db.Model):
     user = db.relationship('User')
 
 
+class PasswordRecoveryLog(db.Model):
+    """Bitácora auditable para Administración de cada solicitud y cambio de contraseña de clientes."""
+    __tablename__ = 'password_recovery_logs'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True, index=True)
+    email = db.Column(db.String(150), nullable=False)
+    nombre_usuario = db.Column(db.String(120), nullable=True)
+    estado = db.Column(db.String(30), nullable=False, default='codigo_enviado')
+    # codigo_enviado, completado, fallido_envio, bloqueado
+    canal_envio = db.Column(db.String(30), nullable=True)
+    ip_origen = db.Column(db.String(64), nullable=True)
+    detalle = db.Column(db.String(255), nullable=True)
+    created_at = db.Column(db.DateTime, default=ni_now)
+    completed_at = db.Column(db.DateTime, nullable=True)
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'user_id': self.user_id,
+            'email': self.email,
+            'nombre_usuario': self.nombre_usuario or '—',
+            'estado': self.estado,
+            'canal_envio': self.canal_envio or '—',
+            'ip_origen': self.ip_origen or '—',
+            'detalle': self.detalle or '',
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'completed_at': self.completed_at.isoformat() if self.completed_at else None,
+        }
+
+
 class Category(db.Model):
     __tablename__ = 'categories'
     id = db.Column(db.Integer, primary_key=True)
