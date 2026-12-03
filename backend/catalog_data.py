@@ -8,6 +8,7 @@ Fuente única de verdad para seed.py, migración automática de Render/PostgreSQ
 """
 
 CATALOG_VERSION = '2026-canva-v1'
+CATALOG_MEDIA_VERSION = '2026-hq-shades-v1'
 USD_TO_NIO = 37.0
 DEFAULT_MARGIN_PCT = 75.0
 DEFAULT_STOCK_FISICO = 5
@@ -88,10 +89,223 @@ BRANDS_DATA = [
 ]
 
 
+# Mapa oficial de fotos HD individuales por tono
+SHADE_IMAGES_BY_SLUG = {
+    'p13_02_eucerin_oil_control_color': {
+        'Claro': '/img/productos/tonos/p13_02_eucerin_oil_control_color__claro.jpg',
+        'Medio': '/img/productos/tonos/p13_02_eucerin_oil_control_color__medio.jpg',
+    },
+    'p15_03_bioderma_micellar': {
+        'Sébium (Piel Mixta/Grasa)': '/img/productos/tonos/p15_03_bioderma_micellar__sebium_piel_mixta_grasa.jpg',
+        'Sensibio (Piel Sensible)': '/img/productos/tonos/p15_03_bioderma_micellar__sensibio_piel_sensible.jpg',
+    },
+    'p36_01_nyx_fat_oil': {
+        '02 Missed Call': '/img/productos/tonos/p36_01_nyx_fat_oil__02_missed_call.jpg',
+        '03 Supermodel': '/img/productos/tonos/p36_01_nyx_fat_oil__03_supermodel.jpg',
+        '04 That’s Chic': '/img/productos/tonos/p36_01_nyx_fat_oil__04_that_s_chic.jpg',
+        '05 Newsfeed': '/img/productos/tonos/p36_01_nyx_fat_oil__05_newsfeed.jpg',
+        '07 Scrollin': '/img/productos/tonos/p36_01_nyx_fat_oil__07_scrollin.jpg',
+        '08 Status Update': '/img/productos/tonos/p36_01_nyx_fat_oil__08_status_update.jpg',
+    },
+    'p37_01_nyx_buttermelt_blush': {
+        'U Know Butta': '/img/productos/tonos/p37_01_nyx_buttermelt_blush__u_know_butta.jpg',
+        'Had Butta': '/img/productos/tonos/p37_01_nyx_buttermelt_blush__had_butta.jpg',
+        'Getting Butta': '/img/productos/tonos/p37_01_nyx_buttermelt_blush__getting_butta.jpg',
+        'Feeling Butta': '/img/productos/tonos/p37_01_nyx_buttermelt_blush__feeling_butta.jpg',
+    },
+    'p39_01_rare_soft_pinch_mini': {
+        'Joy': '/img/productos/tonos/p39_01_rare_soft_pinch_mini__joy.jpg',
+        'Hope': '/img/productos/tonos/p39_01_rare_soft_pinch_mini__hope.jpg',
+        'Grateful': '/img/productos/tonos/p39_01_rare_soft_pinch_mini__grateful.jpg',
+        'Happy': '/img/productos/tonos/p39_01_rare_soft_pinch_mini__happy.jpg',
+    },
+    'p40_01_elf_camo_concealer': {
+        'Fair Rose': '/img/productos/tonos/p40_01_elf_camo_concealer__fair_rose.jpg',
+        'Fair Warm': '/img/productos/tonos/p40_01_elf_camo_concealer__fair_warm.jpg',
+        'Fair Beige': '/img/productos/tonos/p40_01_elf_camo_concealer__fair_beige.jpg',
+        'Light Ivory': '/img/productos/tonos/p40_01_elf_camo_concealer__light_ivory.jpg',
+        'Light Sand': '/img/productos/tonos/p40_01_elf_camo_concealer__light_sand.jpg',
+        'Light Peach': '/img/productos/tonos/p40_01_elf_camo_concealer__light_peach.jpg',
+        'Light Beige': '/img/productos/tonos/p40_01_elf_camo_concealer__light_beige.jpg',
+        'Medium Sand': '/img/productos/tonos/p40_01_elf_camo_concealer__medium_sand.jpg',
+        'Medium Beige': '/img/productos/tonos/p40_01_elf_camo_concealer__medium_beige.jpg',
+        'Medium Warm': '/img/productos/tonos/p40_01_elf_camo_concealer__medium_warm.jpg',
+        'Medium Golden': '/img/productos/tonos/p40_01_elf_camo_concealer__medium_golden.jpg',
+        'Medium Neutral': '/img/productos/tonos/p40_01_elf_camo_concealer__medium_neutral.jpg',
+        'Tan Neutral': '/img/productos/tonos/p40_01_elf_camo_concealer__tan_neutral.jpg',
+    },
+    'p42_01_elf_camo_blush': {
+        'Peach Perfect': '/img/productos/tonos/p42_01_elf_camo_blush__peach_perfect.jpg',
+        'Dusty Rosé': '/img/productos/tonos/p42_01_elf_camo_blush__dusty_rose.jpg',
+        'Suave Mauve': '/img/productos/tonos/p42_01_elf_camo_blush__suave_mauve.jpg',
+        'Coral Crush': '/img/productos/tonos/p42_01_elf_camo_blush__coral_crush.jpg',
+        'Comin’ in hot Pink': '/img/productos/tonos/p42_01_elf_camo_blush__comin_in_hot_pink.jpg',
+        'Berry Well': '/img/productos/tonos/p42_01_elf_camo_blush__berry_well.jpg',
+        'Pinky Promise': '/img/productos/tonos/p42_01_elf_camo_blush__pinky_promise.jpg',
+    },
+    'p43_01_elf_halo_glow_filter': {
+        '0 Fair': '/img/productos/tonos/p43_01_elf_halo_glow_filter__0_fair.jpg',
+        '0.5 Fair': '/img/productos/tonos/p43_01_elf_halo_glow_filter__0_5_fair.jpg',
+        '1 Fair': '/img/productos/tonos/p43_01_elf_halo_glow_filter__1_fair.jpg',
+        '2 Fair / Light': '/img/productos/tonos/p43_01_elf_halo_glow_filter__2_fair_light.jpg',
+        '4 Medium Neutral': '/img/productos/tonos/p43_01_elf_halo_glow_filter__4_medium_neutral.jpg',
+        '5 Medium': '/img/productos/tonos/p43_01_elf_halo_glow_filter__5_medium.jpg',
+    },
+    'p44_01_elf_lip_liner': {
+        'Dark Cocoa': '/img/productos/tonos/p44_01_elf_lip_liner__dark_cocoa.jpg',
+        'Truth or Bare': '/img/productos/tonos/p44_01_elf_lip_liner__truth_or_bare.jpg',
+        'Spill the tea': '/img/productos/tonos/p44_01_elf_lip_liner__spill_the_tea.jpg',
+        'Baddest Beige': '/img/productos/tonos/p44_01_elf_lip_liner__baddest_beige.jpg',
+        'Mauve Aside': '/img/productos/tonos/p44_01_elf_lip_liner__mauve_aside.jpg',
+    },
+    'p45_01_elf_lip_oil': {
+        'Pink Quartz': '/img/productos/tonos/p45_01_elf_lip_oil__pink_quartz.jpg',
+        'Red Delicious': '/img/productos/tonos/p45_01_elf_lip_oil__red_delicious.jpg',
+        'Honey Talks': '/img/productos/tonos/p45_01_elf_lip_oil__honey_talks.jpg',
+        'Rose Envy': '/img/productos/tonos/p45_01_elf_lip_oil__rose_envy.jpg',
+        'Jam Session': '/img/productos/tonos/p45_01_elf_lip_oil__jam_session.jpg',
+    },
+    'p46_01_elf_melting_lip_balm': {
+        'Vanilla Toffee': '/img/productos/tonos/p46_01_elf_melting_lip_balm__vanilla_toffee.jpg',
+        'Yummy Gummy': '/img/productos/tonos/p46_01_elf_melting_lip_balm__yummy_gummy.jpg',
+        'Strawberry Shortcake': '/img/productos/tonos/p46_01_elf_melting_lip_balm__strawberry_shortcake.jpg',
+        'Wild Cherry': '/img/productos/tonos/p46_01_elf_melting_lip_balm__wild_cherry.jpg',
+    },
+    'p47_03_elf_squeeze_me_duo': {
+        'Mango & Watermelon': '/img/productos/tonos/p47_03_elf_squeeze_me_duo__mango_watermelon.jpg',
+        'Bubblegum & Cherry': '/img/productos/tonos/p47_03_elf_squeeze_me_duo__bubblegum_cherry.jpg',
+    },
+    'p48_01_elf_silky_highlighter': {
+        'Soft Pearl Era': '/img/productos/tonos/p48_01_elf_silky_highlighter__soft_pearl_era.jpg',
+        'Prosecco Poppin': '/img/productos/tonos/p48_01_elf_silky_highlighter__prosecco_poppin.jpg',
+    },
+    'p48_02_elf_glow_reviver_slipstick': {
+        'Cherry On Top': '/img/productos/tonos/p48_02_elf_glow_reviver_slipstick__cherry_on_top.jpg',
+        'Jam Packed': '/img/productos/tonos/p48_02_elf_glow_reviver_slipstick__jam_packed.jpg',
+        'Trufflemaker': '/img/productos/tonos/p48_02_elf_glow_reviver_slipstick__trufflemaker.jpg',
+        'Mauve Mentality': '/img/productos/tonos/p48_02_elf_glow_reviver_slipstick__mauve_mentality.jpg',
+    },
+    'p49_01_elf_blush_tint': {
+        'Cherry Cola': '/img/productos/tonos/p49_01_elf_blush_tint__cherry_cola.jpg',
+        'Left On Read': '/img/productos/tonos/p49_01_elf_blush_tint__left_on_read.jpg',
+    },
+    'p49_02_elf_camo_bronzer': {
+        '1 Fair': '/img/productos/tonos/p49_02_elf_camo_bronzer__1_fair.jpg',
+        '2 Fair Light': '/img/productos/tonos/p49_02_elf_camo_bronzer__2_fair_light.jpg',
+    },
+    'p50_01_sheglam_powder_duo': {
+        'Translucent': '/img/productos/tonos/p50_01_sheglam_powder_duo__translucent.jpg',
+        'Taro': '/img/productos/tonos/p50_01_sheglam_powder_duo__taro.jpg',
+        'Bubblegum': '/img/productos/tonos/p50_01_sheglam_powder_duo__bubblegum.jpg',
+    },
+    'p51_01_sheglam_color_bloom': {
+        'On Point': '/img/productos/tonos/p51_01_sheglam_color_bloom__on_point.jpg',
+        'Love Cake': '/img/productos/tonos/p51_01_sheglam_color_bloom__love_cake.jpg',
+        'Risky Business': '/img/productos/tonos/p51_01_sheglam_color_bloom__risky_business.jpg',
+        'Candy Apple': '/img/productos/tonos/p51_01_sheglam_color_bloom__candy_apple.jpg',
+        'Fine Carmine': '/img/productos/tonos/p51_01_sheglam_color_bloom__fine_carmine.jpg',
+        'Devoted': '/img/productos/tonos/p51_01_sheglam_color_bloom__devoted.jpg',
+    },
+    'p52_01_missha_bb_cream': {
+        '#13 Bright Beige': '/img/productos/tonos/p52_01_missha_bb_cream__13_bright_beige.jpg',
+        '#21 Light Beige': '/img/productos/tonos/p52_01_missha_bb_cream__21_light_beige.jpg',
+        '#23 Natural Beige': '/img/productos/tonos/p52_01_missha_bb_cream__23_natural_beige.jpg',
+        '#25 Warm Beige': '/img/productos/tonos/p52_01_missha_bb_cream__25_warm_beige.jpg',
+        '#27 Honey Beige': '/img/productos/tonos/p52_01_missha_bb_cream__27_honey_beige.jpg',
+        '#29 Caramel Beige': '/img/productos/tonos/p52_01_missha_bb_cream__29_caramel_beige.jpg',
+    },
+    'p53_01_etude_water_tint': {
+        'Orange Ade': '/img/productos/tonos/p53_01_etude_water_tint__orange_ade.jpg',
+        'Cherry Ade': '/img/productos/tonos/p53_01_etude_water_tint__cherry_ade.jpg',
+        'Red Grapefruit Ade': '/img/productos/tonos/p53_01_etude_water_tint__red_grapefruit_ade.jpg',
+    },
+    'p54_01_tirtir_red_cushion': {
+        '17C Porcelain': '/img/productos/tonos/p54_01_tirtir_red_cushion__17c_porcelain.jpg',
+        '21N Ivory': '/img/productos/tonos/p54_01_tirtir_red_cushion__21n_ivory.jpg',
+        '23N Sand': '/img/productos/tonos/p54_01_tirtir_red_cushion__23n_sand.jpg',
+        '25N Mocha': '/img/productos/tonos/p54_01_tirtir_red_cushion__25n_mocha.jpg',
+        '29N Natural Beige': '/img/productos/tonos/p54_01_tirtir_red_cushion__29n_natural_beige.jpg',
+    },
+    'p56_03_vaseline_lip_therapy': {
+        'Original': '/img/productos/tonos/p56_03_vaseline_lip_therapy__original.jpg',
+        'Rosy Lips': '/img/productos/tonos/p56_03_vaseline_lip_therapy__rosy_lips.jpg',
+        'Aloe Vera': '/img/productos/tonos/p56_03_vaseline_lip_therapy__aloe_vera.jpg',
+        'Cocoa Butter': '/img/productos/tonos/p56_03_vaseline_lip_therapy__cocoa_butter.jpg',
+    },
+    'p57_03_maybelline_teddy_tint': {
+        'Petalcore': '/img/productos/tonos/p57_03_maybelline_teddy_tint__petalcore.jpg',
+        'Mascara Tear': '/img/productos/tonos/p57_03_maybelline_teddy_tint__mascara_tear.jpg',
+    },
+    'p59_01_maybelline_matte_ink': {
+        'Savant': '/img/productos/tonos/p59_01_maybelline_matte_ink__savant.jpg',
+        'Exhilarator': '/img/productos/tonos/p59_01_maybelline_matte_ink__exhilarator.jpg',
+        'Charmer': '/img/productos/tonos/p59_01_maybelline_matte_ink__charmer.jpg',
+    },
+    'p60_01_maybelline_lifter_gloss': {
+        'Pearl': '/img/productos/tonos/p60_01_maybelline_lifter_gloss__pearl.jpg',
+        'Moon': '/img/productos/tonos/p60_01_maybelline_lifter_gloss__moon.jpg',
+        'Stone': '/img/productos/tonos/p60_01_maybelline_lifter_gloss__stone.jpg',
+        'Petal': '/img/productos/tonos/p60_01_maybelline_lifter_gloss__petal.jpg',
+        'Heat': '/img/productos/tonos/p60_01_maybelline_lifter_gloss__heat.jpg',
+        'Sweetheart': '/img/productos/tonos/p60_01_maybelline_lifter_gloss__sweetheart.jpg',
+    },
+    'p61_01_maybelline_vinyl_ink': {
+        'Lippy': '/img/productos/tonos/p61_01_maybelline_vinyl_ink__lippy.jpg',
+        'Peachy': '/img/productos/tonos/p61_01_maybelline_vinyl_ink__peachy.jpg',
+        'Coy': '/img/productos/tonos/p61_01_maybelline_vinyl_ink__coy.jpg',
+        'Red-Hot': '/img/productos/tonos/p61_01_maybelline_vinyl_ink__red_hot.jpg',
+        'Witty': '/img/productos/tonos/p61_01_maybelline_vinyl_ink__witty.jpg',
+        'Royal': '/img/productos/tonos/p61_01_maybelline_vinyl_ink__royal.jpg',
+        'Fearless': '/img/productos/tonos/p61_01_maybelline_vinyl_ink__fearless.jpg',
+    },
+    'p62_01_maybelline_fitme_powder': {
+        '05 Fair': '/img/productos/tonos/p62_01_maybelline_fitme_powder__05_fair.jpg',
+        '10 Fair Light': '/img/productos/tonos/p62_01_maybelline_fitme_powder__10_fair_light.jpg',
+        '15 Light': '/img/productos/tonos/p62_01_maybelline_fitme_powder__15_light.jpg',
+        '20 Light Medium': '/img/productos/tonos/p62_01_maybelline_fitme_powder__20_light_medium.jpg',
+    },
+    'p63_01_maybelline_fitme_foundation': {
+        '124': '/img/productos/tonos/p63_01_maybelline_fitme_foundation__124.jpg',
+        '222': '/img/productos/tonos/p63_01_maybelline_fitme_foundation__222.jpg',
+        '228': '/img/productos/tonos/p63_01_maybelline_fitme_foundation__228.jpg',
+        '235': '/img/productos/tonos/p63_01_maybelline_fitme_foundation__235.jpg',
+        '310': '/img/productos/tonos/p63_01_maybelline_fitme_foundation__310.jpg',
+    },
+    'p64_01_maybelline_lumi_matte': {
+        '110': '/img/productos/tonos/p64_01_maybelline_lumi_matte__110.jpg',
+        '120': '/img/productos/tonos/p64_01_maybelline_lumi_matte__120.jpg',
+        '128': '/img/productos/tonos/p64_01_maybelline_lumi_matte__128.jpg',
+        '220': '/img/productos/tonos/p64_01_maybelline_lumi_matte__220.jpg',
+        '250': '/img/productos/tonos/p64_01_maybelline_lumi_matte__250.jpg',
+    },
+    'p65_01_pixi_ontheglow_blush': {
+        'Fleur': '/img/productos/tonos/p65_01_pixi_ontheglow_blush__fleur.jpg',
+        'CheekTone': '/img/productos/tonos/p65_01_pixi_ontheglow_blush__cheektone.jpg',
+        'Juicy': '/img/productos/tonos/p65_01_pixi_ontheglow_blush__juicy.jpg',
+        'Ruby': '/img/productos/tonos/p65_01_pixi_ontheglow_blush__ruby.jpg',
+    },
+    'p66_01_tocobo_plumping_lip_oil': {
+        '00 Frozen Berry': '/img/productos/tonos/p66_01_tocobo_plumping_lip_oil__00_frozen_berry.jpg',
+        '04 Bitter Brown': '/img/productos/tonos/p66_01_tocobo_plumping_lip_oil__04_bitter_brown.jpg',
+        '05 Rosy Girl': '/img/productos/tonos/p66_01_tocobo_plumping_lip_oil__05_rosy_girl.jpg',
+        '06 Berry Candy': '/img/productos/tonos/p66_01_tocobo_plumping_lip_oil__06_berry_candy.jpg',
+        '13 Choco Berry': '/img/productos/tonos/p66_01_tocobo_plumping_lip_oil__13_choco_berry.jpg',
+        '18 Cozy Pink': '/img/productos/tonos/p66_01_tocobo_plumping_lip_oil__18_cozy_pink.jpg',
+    },
+    'p67_01_rhode_peptide_tint': {
+        'Ribbon': '/img/productos/tonos/p67_01_rhode_peptide_tint__ribbon.jpg',
+        'Toast': '/img/productos/tonos/p67_01_rhode_peptide_tint__toast.jpg',
+        'Raspberry Jelly': '/img/productos/tonos/p67_01_rhode_peptide_tint__raspberry_jelly.jpg',
+        'Espresso': '/img/productos/tonos/p67_01_rhode_peptide_tint__espresso.jpg',
+        'PBJ': '/img/productos/tonos/p67_01_rhode_peptide_tint__pbj.jpg',
+    },
+}
+
 def _make_product(
     sku, nombre, marca, categoria, linea, precio_usd, img_slug,
     descripcion, tamano=None, tono=None, descuento=0,
-    es_nuevo=False, es_destacado=False, beneficios=None, ingredientes=None
+    es_nuevo=False, es_destacado=False, beneficios=None, ingredientes=None,
+    imagenes_tonos=None
 ):
     precio_venta = round(float(precio_usd) * USD_TO_NIO, 2)
     precio_costo = round(precio_venta / (1.0 + DEFAULT_MARGIN_PCT / 100.0), 2)
@@ -118,6 +332,7 @@ def _make_product(
         'ingredientes': ingredientes,
         'imagen_url': f'/img/productos/{img_slug}.jpg',
         'imagen_url2': None,
+        'imagenes_tonos': imagenes_tonos if imagenes_tonos is not None else dict(SHADE_IMAGES_BY_SLUG.get(img_slug, {})),
         'es_nuevo': bool(es_nuevo),
         'es_destacado': bool(es_destacado),
         'activo': True,

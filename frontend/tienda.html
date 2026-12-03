@@ -415,17 +415,25 @@ function setView(v) {
   document.getElementById('gridViewBtn').classList.toggle('active', v !== 'list');
 }
 
-function formatTonoMeta(tono) {
-  if (!tono) return '';
-  const parts = String(tono).split(',').map(s => s.trim()).filter(Boolean);
-  return parts.length > 2 ? `${parts.length} tonos disponibles` : tono;
+function getProductShadesCount(p) {
+  const mapCount = p.imagenes_tonos && typeof p.imagenes_tonos === 'object' ? Object.keys(p.imagenes_tonos).length : 0;
+  if (mapCount > 1) return mapCount;
+  if (!p.tono) return 0;
+  return String(p.tono).split(',').map(s => s.trim()).filter(Boolean).length;
+}
+
+function formatTonoMeta(p) {
+  const n = getProductShadesCount(p);
+  if (n > 1) return `🎨 ${n} tonos disponibles`;
+  return p.tono || '';
 }
 
 function renderProductCard(p) {
   const hasDiscount = Number(p.descuento || 0) > 0;
   const agotado = Number(p.stock || 0) <= 0;
   const imgSrc = resolveImageUrl(p.imagen_url);
-  const metaText = [p.tamano, formatTonoMeta(p.tono)].filter(Boolean).join(' · ');
+  const multiShade = getProductShadesCount(p) > 1;
+  const metaText = [p.tamano, formatTonoMeta(p)].filter(Boolean).join(' · ');
   return `<article class="product-card fade-in" data-product-id="${p.id}">
     <div class="product-card-img">
       <a href="producto.html?id=${p.id}">
@@ -447,9 +455,12 @@ function renderProductCard(p) {
       </div>
     </div>
     <div class="product-card-footer">
-      <button class="btn-add-cart" onclick="addToCart(${p.id})" ${agotado ? 'disabled' : ''}>
-        ${agotado ? 'Agotado temporalmente' : '🛒 Agregar al carrito'}
-      </button>
+      ${!agotado && multiShade
+        ? `<a href="producto.html?id=${p.id}" class="btn-add-cart" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">🎨 Elegir tono</a>`
+        : `<button class="btn-add-cart" onclick="addToCart(${p.id})" ${agotado ? 'disabled' : ''}>
+            ${agotado ? 'Agotado temporalmente' : '🛒 Agregar al carrito'}
+          </button>`
+      }
     </div>
   </article>`;
 }
