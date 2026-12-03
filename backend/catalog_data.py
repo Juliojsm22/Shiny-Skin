@@ -8,7 +8,7 @@ Fuente única de verdad para seed.py, migración automática de Render/PostgreSQ
 """
 
 CATALOG_VERSION = '2026-canva-v1'
-CATALOG_MEDIA_VERSION = '2026-hq-shades-v2'
+CATALOG_MEDIA_VERSION = '2026-hq-sizes-v3'
 MERGED_LEGACY_SKUS = {
     'SLF-TRH-002': 'SLF-TRH-001',
     'SLF-TRH-003': 'SLF-TRH-001',
@@ -234,6 +234,13 @@ SHADE_IMAGES_BY_SLUG = {
         '25N Mocha': '/img/productos/tonos/p54_01_tirtir_red_cushion__25n_mocha.jpg',
         '29N Natural Beige': '/img/productos/tonos/p54_01_tirtir_red_cushion__29n_natural_beige.jpg',
     },
+    'p54_01_tirtir_mini': {
+        '17C Porcelain': '/img/productos/tonos/p54_01_tirtir_mini__17c_porcelain.jpg',
+        '21N Ivory': '/img/productos/tonos/p54_01_tirtir_mini__21n_ivory.jpg',
+        '23N Sand': '/img/productos/tonos/p54_01_tirtir_mini__23n_sand.jpg',
+        '25N Mocha': '/img/productos/tonos/p54_01_tirtir_mini__25n_mocha.jpg',
+        '29N Natural Beige': '/img/productos/tonos/p54_01_tirtir_mini__29n_natural_beige.jpg',
+    },
     'p56_03_vaseline_lip_therapy': {
         'Original': '/img/productos/tonos/p56_03_vaseline_lip_therapy__original.jpg',
         'Rosy Lips': '/img/productos/tonos/p56_03_vaseline_lip_therapy__rosy_lips.jpg',
@@ -321,6 +328,46 @@ SHADE_IMAGES_BY_SLUG = {
     },
 }
 
+# Fotos HD individuales por tamaño / presentación exacta (36 SKUs en 16 productos agrupados)
+SIZE_IMAGES_BY_SKU = {
+    'SKN-ORD-001': '/img/productos/tamanos/skn_ord_001_240ml.jpg',
+    'SKN-ORD-002': '/img/productos/tamanos/skn_ord_002_100ml.jpg',
+    'SKN-ORD-003': '/img/productos/tamanos/skn_ord_003_30ml.jpg',
+    'SKN-ORD-004': '/img/productos/tamanos/skn_ord_004_60ml.jpg',
+    'SKN-CRV-001': '/img/productos/tamanos/skn_crv_001_19oz.jpg',
+    'SKN-CRV-002': '/img/productos/tamanos/skn_crv_002_16oz.jpg',
+    'SKN-CRV-003': '/img/productos/tamanos/skn_crv_003_12oz.jpg',
+    'SKN-CRV-004': '/img/productos/tamanos/skn_crv_004_8oz.jpg',
+    'SKN-CRV-005': '/img/productos/tamanos/skn_crv_005_3oz.jpg',
+    'SKN-CRV-006': '/img/productos/tamanos/skn_crv_006_16oz.jpg',
+    'SKN-CRV-007': '/img/productos/tamanos/skn_crv_007_12oz.jpg',
+    'SKN-CRV-008': '/img/productos/tamanos/skn_crv_008_8oz.jpg',
+    'SKN-CRV-017': '/img/productos/tamanos/skn_crv_017_16oz.jpg',
+    'SKN-CRV-018': '/img/productos/tamanos/skn_crv_018_8oz.jpg',
+    'SKN-CRV-019': '/img/productos/tamanos/skn_crv_019_16oz.jpg',
+    'SKN-CRV-020': '/img/productos/tamanos/skn_crv_020_12oz.jpg',
+    'SKN-CTP-001': '/img/productos/tamanos/skn_ctp_001_20oz.jpg',
+    'SKN-CTP-002': '/img/productos/tamanos/skn_ctp_002_16oz.jpg',
+    'SKN-BDM-001': '/img/productos/tamanos/skn_bdm_001_500ml.jpg',
+    'SKN-BDM-002': '/img/productos/tamanos/skn_bdm_002_200ml.jpg',
+    'SKN-BDM-003': '/img/productos/tamanos/skn_bdm_003_500ml.jpg',
+    'SKN-BDM-004': '/img/productos/tamanos/skn_bdm_004_200ml.jpg',
+    'SKN-CSX-002': '/img/productos/tamanos/skn_csx_002_150ml.jpg',
+    'SKN-CSX-003': '/img/productos/tamanos/skn_csx_003_50ml.jpg',
+    'SKN-S14-004': '/img/productos/tamanos/skn_s14_004_100ml.jpg',
+    'SKN-S14-005': '/img/productos/tamanos/skn_s14_005_55ml.jpg',
+    'SKN-S14-010': '/img/productos/tamanos/skn_s14_010_100ml.jpg',
+    'SKN-S14-011': '/img/productos/tamanos/skn_s14_011_50ml.jpg',
+    'SKN-S14-013': '/img/productos/tamanos/skn_s14_013_100ml.jpg',
+    'SKN-S14-014': '/img/productos/tamanos/skn_s14_014_50ml.jpg',
+    'SKN-BDC-001': '/img/productos/tamanos/skn_bdc_001_1ud.jpg',
+    'SKN-BDC-002': '/img/productos/tamanos/skn_bdc_002_set4.jpg',
+    'MKP-TIR-001': '/img/productos/tamanos/mkp_tir_001_full.jpg',
+    'MKP-TIR-002': '/img/productos/tamanos/mkp_tir_002_mini.jpg',
+    'MKP-MAY-004': '/img/productos/tamanos/mkp_may_004_waterproof.jpg',
+    'MKP-MAY-005': '/img/productos/tamanos/mkp_may_005_washable.jpg',
+}
+
 def _make_product(
     sku, nombre, marca, categoria, linea, precio_usd, img_slug,
     descripcion, tamano=None, tono=None, descuento=0,
@@ -329,6 +376,7 @@ def _make_product(
 ):
     precio_venta = round(float(precio_usd) * USD_TO_NIO, 2)
     precio_costo = round(precio_venta / (1.0 + DEFAULT_MARGIN_PCT / 100.0), 2)
+    default_shades_key = 'p54_01_tirtir_mini' if sku == 'MKP-TIR-002' else img_slug
     return {
         'sku': sku,
         'nombre': nombre,
@@ -350,9 +398,9 @@ def _make_product(
         'descripcion': descripcion,
         'beneficios': beneficios,
         'ingredientes': ingredientes,
-        'imagen_url': f'/img/productos/{img_slug}.jpg',
+        'imagen_url': SIZE_IMAGES_BY_SKU.get(sku, f'/img/productos/{img_slug}.jpg'),
         'imagen_url2': None,
-        'imagenes_tonos': imagenes_tonos if imagenes_tonos is not None else dict(SHADE_IMAGES_BY_SLUG.get(img_slug, {})),
+        'imagenes_tonos': imagenes_tonos if imagenes_tonos is not None else dict(SHADE_IMAGES_BY_SLUG.get(default_shades_key, {})),
         'es_nuevo': bool(es_nuevo),
         'es_destacado': bool(es_destacado),
         'activo': True,

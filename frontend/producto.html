@@ -171,6 +171,18 @@ function renderProductDetail() {
           <img src="${t.src}" onerror="handleImgError(this)" alt="${escapeHtml(t.shade)}" style="object-fit:contain;background:#fff;"/>
         </div>`).join('') +
       `</div>`;
+  } else if (sizeVariants.length > 1) {
+    galleryThumbsHTML = `<div class="gallery-thumbs" id="sizeGalleryThumbs" style="flex-wrap:wrap;">` +
+      sizeVariants.map(v => {
+        const vLbl = getSizeVariantLabel(v) || v.nombre;
+        const vSrc = resolveImageUrl(v.imagen_url);
+        return `
+        <div class="gallery-thumb ${v.id == productData.id ? 'active' : ''}" data-variant-id="${v.id}" title="${escapeHtml(vLbl)}" onclick="selectSizeVariant(${v.id})" style="position:relative;">
+          <img src="${vSrc}" onerror="handleImgError(this)" alt="${escapeHtml(vLbl)}" style="object-fit:contain;background:#fff;"/>
+          <span style="position:absolute;bottom:2px;left:50%;transform:translateX(-50%);background:rgba(16,50,82,0.86);color:#fff;font-size:0.62rem;font-weight:700;padding:1px 5px;border-radius:6px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(vLbl)}</span>
+        </div>`;
+      }).join('') +
+      `</div>`;
   } else if (img2) {
     galleryThumbsHTML = `<div class="gallery-thumbs">
         <div class="gallery-thumb active" onclick="setImg('${img1}',this)"><img src="${img1}" onerror="handleImgError(this)" alt="Vista 1"/></div>
@@ -232,6 +244,7 @@ function renderProductDetail() {
     <div class="producto-gallery fade-in">
       <div class="gallery-main" style="background:#ffffff;position:relative;">
         <img id="mainImg" src="${initialMainImg}" onerror="handleImgError(this)" alt="${escapeHtml(productData.nombre)}" style="object-fit:contain;padding:14px;background:#ffffff;transition:opacity 0.22s ease;" />
+        ${sizeVariants.length > 1 ? `<span id="gallerySizeBadge" style="position:absolute;top:12px;left:12px;background:rgba(16,50,82,0.88);color:#fff;padding:5px 12px;border-radius:99px;font-size:0.74rem;font-weight:700;backdrop-filter:blur(4px);">${isSizeGroup ? '📏' : '✨'} ${escapeHtml(currentSizeLabel)}</span>` : ''}
         ${shades.length > 1 ? `<span id="galleryShadeBadge" style="position:absolute;bottom:12px;left:12px;background:rgba(16,50,82,0.88);color:#fff;padding:5px 12px;border-radius:99px;font-size:0.74rem;font-weight:700;backdrop-filter:blur(4px);">${variantIcon} ${escapeHtml(selectedShade)}</span>` : ''}
       </div>
       ${galleryThumbsHTML}
