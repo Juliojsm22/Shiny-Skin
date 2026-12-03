@@ -1068,8 +1068,25 @@ async function handleLocalApi(method, path, body) {
       if (data.porcentaje_ganancia !== undefined) prod.porcentaje_ganancia = parseFloat(data.porcentaje_ganancia) || 0;
       if (data.precio_venta !== undefined) prod.precio_venta = parseFloat(data.precio_venta) || 0;
       if (data.descuento !== undefined) prod.descuento = parseFloat(data.descuento) || 0;
-      if (data.stock_fisico !== undefined) prod.stock_fisico = parseInt(data.stock_fisico) || 0;
-      if (data.stock_online !== undefined) prod.stock_online = parseInt(data.stock_online) || 0;
+      if (data.stock_tonos && typeof data.stock_tonos === 'object') {
+        const cleanSt = {};
+        let tFis = 0, tOnl = 0;
+        Object.entries(data.stock_tonos).forEach(([k, v]) => {
+          const fis = Math.max(0, parseInt(typeof v === 'object' ? (v.fisico ?? v.stock ?? 0) : v) || 0);
+          const onl = Math.max(0, parseInt(typeof v === 'object' ? (v.online ?? 0) : 0) || 0);
+          cleanSt[k] = { fisico: fis, online: onl, stock: fis + onl };
+          tFis += fis; tOnl += onl;
+        });
+        prod.stock_tonos = cleanSt;
+        prod.stock_fisico = tFis;
+        prod.stock_online = tOnl;
+      } else if (data.stock_fisico !== undefined || data.stock_online !== undefined) {
+        if (data.stock_fisico !== undefined) prod.stock_fisico = parseInt(data.stock_fisico) || 0;
+        if (data.stock_online !== undefined) prod.stock_online = parseInt(data.stock_online) || 0;
+      } else if (data.stock !== undefined) {
+        prod.stock_fisico = Math.max(0, parseInt(data.stock) || 0);
+        prod.stock_online = 0;
+      }
       if (data.stock_minimo !== undefined) prod.stock_minimo = parseInt(data.stock_minimo) || 5;
       if (data.descripcion !== undefined) prod.descripcion = String(data.descripcion).trim();
       if (data.beneficios !== undefined) prod.beneficios = String(data.beneficios).trim();
@@ -1140,12 +1157,23 @@ async function handleLocalApi(method, path, body) {
     const p = db.productos.find(x => Number(x.id) === Number(data.product_id));
     if (!p) throw new Error('Producto no encontrado');
     const cant = Math.max(1, parseInt(data.cantidad) || 0);
-    const ubi = data.ubicacion === 'online' ? 'online' : 'fisico';
+    const rawUbi = String(data.ubicacion || 'total').toLowerCase();
     const ant = p.stock;
-    if (ubi === 'fisico') p.stock_fisico += cant;
-    else p.stock_online += cant;
+    const tono = String(data.tono || '').trim();
+    if (tono && p.stock_tonos && p.stock_tonos[tono]) {
+      if (rawUbi === 'online') p.stock_tonos[tono].online += cant;
+      else p.stock_tonos[tono].fisico += cant;
+      p.stock_tonos[tono].stock = p.stock_tonos[tono].fisico + p.stock_tonos[tono].online;
+      p.stock_fisico = Object.values(p.stock_tonos).reduce((s, v) => s + (v.fisico || 0), 0);
+      p.stock_online = Object.values(p.stock_tonos).reduce((s, v) => s + (v.online || 0), 0);
+    } else if (rawUbi === 'online') {
+      p.stock_online += cant;
+    } else {
+      p.stock_fisico += cant;
+    }
     enrichProductComputed(p);
-    const mov = { id: nextId(db.movimientos), product_id: p.id, producto: p.nombre, sku: p.sku, tipo: 'entrada', ubicacion: ubi, cantidad: cant, stock_anterior: ant, stock_nuevo: p.stock, motivo: data.motivo || 'Entrada de mercadería', usuario: currentUser.nombre, fecha: nowIso };
+    const ubiLog = (rawUbi === 'fisico' || rawUbi === 'online') ? rawUbi : 'general';
+    const mov = { id: nextId(db.movimientos), product_id: p.id, producto: p.nombre, sku: p.sku, tipo: 'entrada', ubicacion: ubiLog, cantidad: cant, stock_anterior: ant, stock_nuevo: p.stock, motivo: (data.motivo || 'Entrada de mercadería') + (tono ? ` [${tono}]` : ''), usuario: currentUser.nombre, fecha: nowIso };
     db.movimientos.unshift(mov);
     saveLocalDB(db);
     return { message: 'Entrada registrada', producto: p, movimiento: mov };
@@ -1155,14 +1183,37 @@ async function handleLocalApi(method, path, body) {
     const p = db.productos.find(x => Number(x.id) === Number(data.product_id));
     if (!p) throw new Error('Producto no encontrado');
     const cant = Math.max(1, parseInt(data.cantidad) || 0);
-    const ubi = data.ubicacion === 'online' ? 'online' : 'fisico';
-    const disp = ubi === 'fisico' ? p.stock_fisico : p.stock_online;
-    if (cant > disp) throw new Error(`Stock insuficiente en ${ubi} (disponible: ${disp})`);
+    const rawUbi = String(data.ubicacion || 'total').toLowerCase();
     const ant = p.stock;
-    if (ubi === 'fisico') p.stock_fisico -= cant;
-    else p.stock_online -= cant;
+    const tono = String(data.tono || '').trim();
+    if (tono && p.stock_tonos && p.stock_tonos[tono]) {
+      const entry = p.stock_tonos[tono];
+      const disp = rawUbi === 'fisico' ? entry.fisico : (rawUbi === 'online' ? entry.online : entry.stock);
+      if (cant > disp) throw new Error(`Stock insuficiente para "${tono}" (disponible: ${disp})`);
+      if (rawUbi === 'fisico') entry.fisico -= cant;
+      else if (rawUbi === 'online') entry.online -= cant;
+      else {
+        const takeFis = Math.min(entry.fisico, cant);
+        entry.fisico -= takeFis;
+        entry.online = Math.max(0, entry.online - (cant - takeFis));
+      }
+      entry.stock = entry.fisico + entry.online;
+      p.stock_fisico = Object.values(p.stock_tonos).reduce((s, v) => s + (v.fisico || 0), 0);
+      p.stock_online = Object.values(p.stock_tonos).reduce((s, v) => s + (v.online || 0), 0);
+    } else {
+      const disp = rawUbi === 'fisico' ? p.stock_fisico : (rawUbi === 'online' ? p.stock_online : p.stock);
+      if (cant > disp) throw new Error(`Stock insuficiente (disponible: ${disp})`);
+      if (rawUbi === 'fisico') p.stock_fisico -= cant;
+      else if (rawUbi === 'online') p.stock_online -= cant;
+      else {
+        const takeFis = Math.min(p.stock_fisico, cant);
+        p.stock_fisico -= takeFis;
+        p.stock_online = Math.max(0, p.stock_online - (cant - takeFis));
+      }
+    }
     enrichProductComputed(p);
-    const mov = { id: nextId(db.movimientos), product_id: p.id, producto: p.nombre, sku: p.sku, tipo: 'salida', ubicacion: ubi, cantidad: cant, stock_anterior: ant, stock_nuevo: p.stock, motivo: data.motivo || 'Baja por merma/daño', usuario: currentUser.nombre, fecha: nowIso };
+    const ubiLog = (rawUbi === 'fisico' || rawUbi === 'online') ? rawUbi : 'general';
+    const mov = { id: nextId(db.movimientos), product_id: p.id, producto: p.nombre, sku: p.sku, tipo: 'salida', ubicacion: ubiLog, cantidad: cant, stock_anterior: ant, stock_nuevo: p.stock, motivo: (data.motivo || 'Baja por merma/daño') + (tono ? ` [${tono}]` : ''), usuario: currentUser.nombre, fecha: nowIso };
     db.movimientos.unshift(mov);
     saveLocalDB(db);
     return { message: 'Salida registrada', producto: p, movimiento: mov };
@@ -1189,12 +1240,27 @@ async function handleLocalApi(method, path, body) {
     const p = db.productos.find(x => Number(x.id) === Number(data.product_id));
     if (!p) throw new Error('Producto no encontrado');
     const nStock = Math.max(0, parseInt(data.nuevo_stock ?? data.stock_nuevo) || 0);
-    const ubi = data.ubicacion === 'online' ? 'online' : 'fisico';
+    const rawUbi = String(data.ubicacion || 'total').toLowerCase();
     const ant = p.stock;
-    if (ubi === 'fisico') p.stock_fisico = nStock;
-    else p.stock_online = nStock;
+    const tono = String(data.tono || '').trim();
+    if (tono && p.stock_tonos && p.stock_tonos[tono]) {
+      if (rawUbi === 'fisico') p.stock_tonos[tono].fisico = nStock;
+      else if (rawUbi === 'online') p.stock_tonos[tono].online = nStock;
+      else { p.stock_tonos[tono].fisico = nStock; p.stock_tonos[tono].online = 0; }
+      p.stock_tonos[tono].stock = p.stock_tonos[tono].fisico + p.stock_tonos[tono].online;
+      p.stock_fisico = Object.values(p.stock_tonos).reduce((s, v) => s + (v.fisico || 0), 0);
+      p.stock_online = Object.values(p.stock_tonos).reduce((s, v) => s + (v.online || 0), 0);
+    } else if (rawUbi === 'fisico') {
+      p.stock_fisico = nStock;
+    } else if (rawUbi === 'online') {
+      p.stock_online = nStock;
+    } else {
+      p.stock_fisico = nStock;
+      p.stock_online = 0;
+    }
     enrichProductComputed(p);
-    const mov = { id: nextId(db.movimientos), product_id: p.id, producto: p.nombre, sku: p.sku, tipo: 'ajuste', ubicacion: ubi, cantidad: Math.abs(p.stock - ant), stock_anterior: ant, stock_nuevo: p.stock, motivo: data.motivo || 'Ajuste por conteo físico', usuario: currentUser.nombre, fecha: nowIso };
+    const ubiLog = (rawUbi === 'fisico' || rawUbi === 'online') ? rawUbi : 'general';
+    const mov = { id: nextId(db.movimientos), product_id: p.id, producto: p.nombre, sku: p.sku, tipo: 'ajuste', ubicacion: ubiLog, cantidad: Math.abs(p.stock - ant), stock_anterior: ant, stock_nuevo: p.stock, motivo: (data.motivo || 'Ajuste por conteo físico') + (tono ? ` [${tono}]` : ''), usuario: currentUser.nombre, fecha: nowIso };
     db.movimientos.unshift(mov);
     saveLocalDB(db);
     return { message: 'Ajuste aplicado', producto: p, movimiento: mov };

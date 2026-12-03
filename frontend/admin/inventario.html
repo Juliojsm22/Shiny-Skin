@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Inventario Dual – SISCO Shiny Skin</title>
+  <title>Inventario – SISCO Shiny Skin</title>
   <link rel="stylesheet" href="../css/main.css"/><link rel="stylesheet" href="../css/admin.css"/>
 </head>
 <body class="admin-body">
@@ -11,10 +11,9 @@
 
 <div class="admin-main">
   <header class="admin-topbar">
-    <div class="topbar-title">📦 Control de Inventario Dual (Concept Store + Online)</div>
+    <div class="topbar-title">📦 Control de Inventario</div>
     <div class="topbar-actions" style="display:flex;gap:8px;flex-wrap:wrap;">
       <button type="button" class="btn-admin-secondary" onclick="exportInventoryCSV()">📊 Exportar Excel</button>
-      <button class="btn-admin-secondary" onclick="openMovModal('traslado')">🔄 Trasladar Stock</button>
       <button class="btn-admin-secondary" onclick="openMovModal('salida')">⚠️ Merma / Salida</button>
       <button class="btn-admin-primary" onclick="openMovModal('entrada')">📥 Entrada de Mercadería</button>
     </div>
@@ -27,20 +26,20 @@
       <div class="kpi-card blue">
         <div class="kpi-icon">📊</div>
         <div class="kpi-value" id="invTotalUnidades">0</div>
-        <div class="kpi-label">Unidades Totales</div>
+        <div class="kpi-label">Unidades Disponibles</div>
         <div class="kpi-change up" id="invValorVenta">Valor catálogo: —</div>
       </div>
-      <div class="kpi-card pink">
-        <div class="kpi-icon">🏬</div>
-        <div class="kpi-value" id="invStockFisico">0</div>
-        <div class="kpi-label">Stock Tienda Física</div>
-        <div class="kpi-change" style="color:var(--color-brand-pastel);">Concept Store · Camino de Oriente</div>
-      </div>
       <div class="kpi-card green">
-        <div class="kpi-icon">🌐</div>
-        <div class="kpi-value" id="invStockOnline">0</div>
-        <div class="kpi-label">Stock Canal Online</div>
-        <div class="kpi-change up">Web, WhatsApp e Instagram</div>
+        <div class="kpi-icon">✅</div>
+        <div class="kpi-value" id="invConStock">0</div>
+        <div class="kpi-label">Productos con Stock</div>
+        <div class="kpi-change up">Disponibles para venta</div>
+      </div>
+      <div class="kpi-card pink">
+        <div class="kpi-icon">❌</div>
+        <div class="kpi-value" id="invAgotados">0</div>
+        <div class="kpi-label">Productos Agotados</div>
+        <div class="kpi-change down">Con 0 unidades</div>
       </div>
       <div class="kpi-card gold">
         <div class="kpi-icon">⚠️</div>
@@ -52,7 +51,7 @@
 
     <!-- Pestañas -->
     <div class="admin-tabs">
-      <div class="admin-tab active" id="tabBtnStock" onclick="switchInvTab('stock')">📦 Existencias por Ubicación</div>
+      <div class="admin-tab active" id="tabBtnStock" onclick="switchInvTab('stock')">📦 Existencias</div>
       <div class="admin-tab" id="tabBtnKardex" onclick="switchInvTab('kardex')">📜 Kardex de Movimientos</div>
       <div class="admin-tab" id="tabBtnRotacion" onclick="switchInvTab('rotacion')">📈 Rotación y Vencimientos (HU-11)</div>
     </div>
@@ -80,9 +79,7 @@
             <thead>
               <tr>
                 <th>Producto / SKU</th>
-                <th>🏬 Tienda Física</th>
-                <th>🌐 Online</th>
-                <th>Total Sincronizado</th>
+                <th>Unidades Disponibles</th>
                 <th>Mínimo</th>
                 <th>Vencimiento</th>
                 <th>Acciones Rápidas</th>
@@ -103,7 +100,6 @@
             <option value="entrada">📥 Entradas de lote</option>
             <option value="venta">🛒 Ventas (Web / POS)</option>
             <option value="salida">⚠️ Salidas / Mermas</option>
-            <option value="traslado">🔄 Traslados Físico ↔ Online</option>
             <option value="anulacion">↩️ Devoluciones por anulación</option>
             <option value="ajuste">⚖️ Ajustes de auditoría</option>
           </select>
@@ -117,7 +113,6 @@
                 <th>Fecha</th>
                 <th>Producto</th>
                 <th>Tipo</th>
-                <th>Ubicación</th>
                 <th>Variación</th>
                 <th>Saldo</th>
                 <th>Motivo / Referencia</th>
@@ -171,27 +166,9 @@
         <select class="admin-form-control" id="movTono" onchange="updateMovTonoInfo()"></select>
       </div>
 
-      <div class="admin-form-grid" style="margin-bottom:14px;">
-        <div class="admin-form-group" id="ubicacionGroup">
-          <label class="admin-form-label" id="ubicacionLabel">Ubicación destino *</label>
-          <select class="admin-form-control" id="movUbicacion" onchange="updateMovProdInfo()">
-            <option value="fisico">🏬 Tienda Física (Concept Store)</option>
-            <option value="online">🌐 Canal Online</option>
-          </select>
-        </div>
-
-        <div class="admin-form-group" id="origenGroup" style="display:none;">
-          <label class="admin-form-label">Trasladar desde *</label>
-          <select class="admin-form-control" id="movOrigen">
-            <option value="fisico_a_online">🏬 Física → 🌐 Online</option>
-            <option value="online_a_fisico">🌐 Online → 🏬 Física</option>
-          </select>
-        </div>
-
-        <div class="admin-form-group">
-          <label class="admin-form-label" id="cantidadLabel">Cantidad *</label>
-          <input class="admin-form-control" type="number" min="0" id="movCantidad" required value="5" />
-        </div>
+      <div class="admin-form-group" style="margin-bottom:14px;">
+        <label class="admin-form-label" id="cantidadLabel">Cantidad *</label>
+        <input class="admin-form-control" type="number" min="0" id="movCantidad" required value="5" />
       </div>
 
       <div class="admin-form-group" style="margin-bottom:18px;">
@@ -230,15 +207,15 @@ async function refreshAll() {
 
 function renderKPIs() {
   const totalUds = allProducts.reduce((s, p) => s + Number(p.stock || 0), 0);
-  const totalFis = allProducts.reduce((s, p) => s + Number(p.stock_fisico ?? p.stock ?? 0), 0);
-  const totalOnl = allProducts.reduce((s, p) => s + Number(p.stock_online ?? 0), 0);
+  const conStock = allProducts.filter(p => Number(p.stock || 0) > 0).length;
+  const agotados = allProducts.filter(p => Number(p.stock || 0) <= 0).length;
   const valorCat = allProducts.reduce((s, p) => s + Number(p.stock || 0) * Number(p.precio_final || 0), 0);
   const criticos = allProducts.filter(p => Number(p.stock || 0) <= Number(p.stock_minimo ?? 5)).length;
   const porVencer = allProducts.filter(p => p.por_vencer).length;
 
   document.getElementById('invTotalUnidades').textContent = totalUds;
-  document.getElementById('invStockFisico').textContent = totalFis;
-  document.getElementById('invStockOnline').textContent = totalOnl;
+  document.getElementById('invConStock').textContent = conStock;
+  document.getElementById('invAgotados').textContent = agotados;
   document.getElementById('invValorVenta').textContent = `Valor venta: ${formatCurrency(valorCat)}`;
   document.getElementById('invCriticos').textContent = criticos;
   document.getElementById('invPorVencerLbl').textContent = `${porVencer} próximos a vencer`;
@@ -247,7 +224,7 @@ function renderKPIs() {
 function populateProductSelect(selectedId = null) {
   const sel = document.getElementById('movProdId');
   sel.innerHTML = allProducts.map(p =>
-    `<option value="${p.id}" ${selectedId == p.id ? 'selected' : ''}>${p.nombre} (${p.sku || 'S/SKU'}) — Total: ${p.stock}</option>`
+    `<option value="${p.id}" ${selectedId == p.id ? 'selected' : ''}>${p.nombre} (${p.sku || 'S/SKU'}) — ${p.stock} uds.</option>`
   ).join('');
   updateMovProdInfo();
 }
@@ -266,7 +243,7 @@ function updateMovProdInfo() {
       tonoGrp.style.display = 'block';
       tonoSel.innerHTML = stKeys.map(k => {
         const info = stMap[k] || {};
-        return `<option value="${escapeHtml(k)}">${escapeHtml(k)} — 🏬 ${info.fisico ?? 0} · 🌐 ${info.online ?? 0} (Total: ${info.stock ?? 0})</option>`;
+        return `<option value="${escapeHtml(k)}">${escapeHtml(k)} — ${info.stock ?? 0} uds. disponibles</option>`;
       }).join('');
     } else {
       tonoGrp.style.display = 'none';
@@ -275,7 +252,7 @@ function updateMovProdInfo() {
   }
 
   if (p && hint) {
-    hint.textContent = `Actual -> 🏬 Tienda Física: ${p.stock_fisico ?? p.stock} uds. | 🌐 Online: ${p.stock_online ?? 0} uds. | Total: ${p.stock} uds.`;
+    hint.textContent = `Stock actual disponible: ${p.stock} uds.`;
   }
   updateMovTonoInfo();
 }
@@ -286,12 +263,10 @@ function updateMovTonoInfo() {
   const tonoSel = document.getElementById('movTono');
   const tono = (tonoSel && document.getElementById('movTonoGroup')?.style.display !== 'none') ? tonoSel.value : '';
   if (p && document.getElementById('movMode')?.value === 'ajuste') {
-    const ubi = document.getElementById('movUbicacion')?.value || 'fisico';
     if (tono && p.stock_tonos && p.stock_tonos[tono]) {
-      const ti = p.stock_tonos[tono];
-      document.getElementById('movCantidad').value = ubi === 'online' ? (ti.online ?? 0) : (ti.fisico ?? 0);
+      document.getElementById('movCantidad').value = p.stock_tonos[tono].stock ?? 0;
     } else {
-      document.getElementById('movCantidad').value = ubi === 'online' ? (p.stock_online ?? 0) : (p.stock_fisico ?? p.stock ?? 0);
+      document.getElementById('movCantidad').value = p.stock ?? 0;
     }
   }
 }
@@ -311,7 +286,7 @@ function renderStockTable() {
 
   const tbody = document.getElementById('stockTableBody');
   if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:32px;color:rgba(255,255,255,0.4);">Sin productos que coincidan</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:32px;color:rgba(255,255,255,0.4);">Sin productos que coincidan</td></tr>';
     return;
   }
 
@@ -327,11 +302,9 @@ function renderStockTable() {
           <div class="table-product-name">${p.nombre}</div>
           <div class="table-product-sku">${p.sku || ''} · ${p.marca || ''}${stChip}</div>
         </td>
-        <td style="font-weight:700;">${p.stock_fisico ?? p.stock} uds.</td>
-        <td style="font-weight:700;">${p.stock_online ?? 0} uds.</td>
-        <td style="min-width:150px;">
+        <td style="min-width:160px;">
           <div class="stock-indicator ${cls}">
-            <span style="font-weight:800;min-width:34px;">${p.stock}</span>
+            <span style="font-weight:800;min-width:44px;">${p.stock} uds</span>
             <div class="stock-bar"><div class="stock-fill" style="width:${pct}%;"></div></div>
           </div>
         </td>
@@ -342,7 +315,7 @@ function renderStockTable() {
         <td>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn-table btn-table-edit" onclick="openMovModal('entrada', ${p.id})">+ Entrada</button>
-            <button class="btn-table btn-table-view" onclick="openMovModal('traslado', ${p.id})">🔄 Traslado</button>
+            <button class="btn-table btn-table-view" onclick="openMovModal('salida', ${p.id})">− Salida</button>
             <button class="btn-table btn-table-delete" style="color:#fbbf24;border-color:rgba(251,191,36,0.3);background:rgba(251,191,36,0.1);" onclick="openMovModal('ajuste', ${p.id})">⚖️ Ajuste</button>
           </div>
         </td>
@@ -356,7 +329,7 @@ async function loadMovimientos() {
   try {
     const movs = await api.inventario.movimientos(tipo ? { tipo } : {});
     if (!movs.length) {
-      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:30px;color:rgba(255,255,255,0.4);">No hay movimientos registrados</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:rgba(255,255,255,0.4);">No hay movimientos registrados</td></tr>';
       return;
     }
     tbody.innerHTML = movs.map(m => {
@@ -372,7 +345,6 @@ async function loadMovimientos() {
           <td style="font-size:0.78rem;white-space:nowrap;">${formatDateTime(m.fecha)}</td>
           <td><div class="table-product-name">${m.producto || '—'}</div><div class="table-product-sku">${m.sku || ''}</div></td>
           <td><span class="badge badge-primary">${m.tipo}</span></td>
-          <td>${m.ubicacion || 'general'}</td>
           <td>${signHtml}</td>
           <td style="font-size:0.82rem;">${m.stock_anterior ?? '—'} → <strong>${m.stock_nuevo ?? '—'}</strong></td>
           <td style="font-size:0.82rem;">${m.motivo || '—'}</td>
@@ -380,7 +352,7 @@ async function loadMovimientos() {
         </tr>`;
     }).join('');
   } catch {
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:30px;">Conecta el servidor para consultar el kardex histórico</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;">Conecta el servidor para consultar el kardex histórico</td></tr>';
   }
 }
 
@@ -425,15 +397,11 @@ function openMovModal(mode, prodId = null) {
   const titles = {
     entrada: '📥 Registrar Entrada de Mercadería',
     salida: '⚠️ Registrar Salida por Merma o Daño',
-    traslado: '🔄 Trasladar Stock entre Tienda Física y Online',
     ajuste: '⚖️ Ajuste Auditado de Existencias'
   };
   document.getElementById('movModalTitle').textContent = titles[mode] || 'Operación';
 
-  document.getElementById('ubicacionGroup').style.display = mode === 'traslado' ? 'none' : 'flex';
-  document.getElementById('origenGroup').style.display = mode === 'traslado' ? 'flex' : 'none';
-  document.getElementById('ubicacionLabel').textContent = mode === 'ajuste' ? 'Ubicación a ajustar *' : 'Ubicación *';
-  document.getElementById('cantidadLabel').textContent = mode === 'ajuste' ? 'Nuevo conteo real *' : 'Cantidad de unidades *';
+  document.getElementById('cantidadLabel').textContent = mode === 'ajuste' ? 'Nuevo stock disponible *' : 'Cantidad de unidades *';
   document.getElementById('movCantidad').min = mode === 'ajuste' ? 0 : 1;
   if (mode === 'ajuste') {
     updateMovTonoInfo();
@@ -453,7 +421,6 @@ async function submitMovimiento(e) {
   const mode = document.getElementById('movMode').value;
   const product_id = parseInt(document.getElementById('movProdId').value);
   const cantidad = parseInt(document.getElementById('movCantidad').value);
-  const ubicacion = document.getElementById('movUbicacion').value;
   const motivo = document.getElementById('movMotivo').value.trim();
   const tonoGrp = document.getElementById('movTonoGroup');
   const tono = (tonoGrp && tonoGrp.style.display !== 'none') ? document.getElementById('movTono').value : '';
@@ -462,16 +429,11 @@ async function submitMovimiento(e) {
   btn.disabled = true;
   try {
     if (mode === 'entrada') {
-      await api.inventario.entrada({ product_id, cantidad, ubicacion, motivo, ...(tono ? { tono } : {}) });
+      await api.inventario.entrada({ product_id, cantidad, ubicacion: 'total', motivo, ...(tono ? { tono } : {}) });
     } else if (mode === 'salida') {
-      await api.inventario.salida({ product_id, cantidad, ubicacion, motivo, ...(tono ? { tono } : {}) });
-    } else if (mode === 'traslado') {
-      const dir = document.getElementById('movOrigen').value;
-      const origen = dir === 'fisico_a_online' ? 'fisico' : 'online';
-      const destino = dir === 'fisico_a_online' ? 'online' : 'fisico';
-      await api.inventario.traslado({ product_id, cantidad, origen, destino, motivo, ...(tono ? { tono } : {}) });
+      await api.inventario.salida({ product_id, cantidad, ubicacion: 'total', motivo, ...(tono ? { tono } : {}) });
     } else if (mode === 'ajuste') {
-      await api.inventario.ajuste({ product_id, stock_nuevo: cantidad, ubicacion, motivo, ...(tono ? { tono } : {}) });
+      await api.inventario.ajuste({ product_id, stock_nuevo: cantidad, ubicacion: 'total', motivo, ...(tono ? { tono } : {}) });
     }
     showToast('Inventario actualizado y registrado en Kardex', 'success');
     closeMovModal();
@@ -484,13 +446,13 @@ async function submitMovimiento(e) {
 }
 
 function exportInventoryCSV() {
-  const headers = ['SKU', 'Producto', 'Marca', 'Stock Tienda Física', 'Stock Online', 'Stock Total', 'Stock Mínimo', 'Costo Unitario (C$)', 'Precio Final (C$)', 'Valor en Stock (C$)', 'Vencimiento'];
+  const headers = ['SKU', 'Producto', 'Marca', 'Unidades Disponibles', 'Stock Mínimo', 'Costo Unitario (C$)', 'Precio Final (C$)', 'Valor en Stock (C$)', 'Vencimiento'];
   const rows = allProducts.map(p => [
-    p.sku || '', p.nombre, p.marca || '', p.stock_fisico ?? p.stock, p.stock_online ?? 0,
-    p.stock, p.stock_minimo ?? 5, p.precio_costo, p.precio_final,
+    p.sku || '', p.nombre, p.marca || '', p.stock, p.stock_minimo ?? 5,
+    p.precio_costo, p.precio_final,
     ((p.stock || 0) * (p.precio_final || 0)).toFixed(2), p.fecha_vencimiento || ''
   ]);
-  downloadCSVFile(`SISCO_Inventario_Dual_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+  downloadCSVFile(`SISCO_Inventario_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
 }
 
 init();

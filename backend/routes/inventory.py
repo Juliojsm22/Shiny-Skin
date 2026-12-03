@@ -33,7 +33,7 @@ def entrada_stock():
         cantidad = int(data.get('cantidad') or 0)
     except (TypeError, ValueError):
         return jsonify({'error': 'La cantidad debe ser un número entero válido.'}), 400
-    ubicacion = (data.get('ubicacion') or 'online').lower()
+    ubicacion = (data.get('ubicacion') or 'total').lower()
 
     if not pid or cantidad <= 0:
         return jsonify({'error': 'Selecciona un producto e ingresa una cantidad mayor a cero.'}), 400
@@ -45,19 +45,27 @@ def entrada_stock():
     tkey = product.resolve_tone_key(tono_raw) if (tono_raw and st_map) else None
 
     if tkey is not None:
-        if ubicacion == 'fisico':
-            st_map[tkey]['fisico'] += cantidad
-        else:
-            ubicacion = 'online'
+        if ubicacion == 'online':
             st_map[tkey]['online'] += cantidad
+            ubicacion_log = 'online'
+        elif ubicacion == 'fisico':
+            st_map[tkey]['fisico'] += cantidad
+            ubicacion_log = 'fisico'
+        else:
+            st_map[tkey]['fisico'] += cantidad
+            ubicacion_log = 'general'
         st_map[tkey]['stock'] = st_map[tkey]['fisico'] + st_map[tkey]['online']
         product.set_stock_tonos(st_map, resync_totals=True)
     else:
-        if ubicacion == 'fisico':
-            product.stock_fisico = (product.stock_fisico or 0) + cantidad
-        else:
-            ubicacion = 'online'
+        if ubicacion == 'online':
             product.stock_online = (product.stock_online or 0) + cantidad
+            ubicacion_log = 'online'
+        elif ubicacion == 'fisico':
+            product.stock_fisico = (product.stock_fisico or 0) + cantidad
+            ubicacion_log = 'fisico'
+        else:
+            product.stock_fisico = (product.stock_fisico or 0) + cantidad
+            ubicacion_log = 'general'
         product.sync_stock()
 
     user = get_current_user_obj()
@@ -67,7 +75,7 @@ def entrada_stock():
     mov = InventoryMovement(
         product_id=product.id,
         tipo='entrada',
-        ubicacion=ubicacion,
+        ubicacion=ubicacion_log,
         cantidad=cantidad,
         stock_anterior=stock_ant,
         stock_nuevo=product.stock,
@@ -96,7 +104,7 @@ def salida_stock():
         cantidad = int(data.get('cantidad') or 0)
     except (TypeError, ValueError):
         return jsonify({'error': 'La cantidad debe ser un número entero válido.'}), 400
-    ubicacion = (data.get('ubicacion') or 'fisico').lower()
+    ubicacion = (data.get('ubicacion') or 'total').lower()
     motivo = (data.get('motivo') or 'Salida por merma / daño').strip()
 
     if not pid or cantidad <= 0:
@@ -112,36 +120,53 @@ def salida_stock():
         if ubicacion == 'fisico':
             disponible = st_map[tkey]['fisico']
             if cantidad > disponible:
-                return jsonify({'error': f'Stock insuficiente en Tienda Física para "{tkey}" (disponible: {disponible} uds).'}), 400
+                return jsonify({'error': f'Stock insuficiente para "{tkey}" (disponible: {disponible} uds).'}), 400
             st_map[tkey]['fisico'] = disponible - cantidad
-        else:
-            ubicacion = 'online'
+            st_map[tkey]['stock'] = st_map[tkey]['fisico'] + st_map[tkey]['online']
+            product.set_stock_tonos(st_map, resync_totals=True)
+            ubicacion_log = 'fisico'
+        elif ubicacion == 'online':
             disponible = st_map[tkey]['online']
             if cantidad > disponible:
-                return jsonify({'error': f'Stock insuficiente en Almacén Online para "{tkey}" (disponible: {disponible} uds).'}), 400
+                return jsonify({'error': f'Stock insuficiente para "{tkey}" (disponible: {disponible} uds).'}), 400
             st_map[tkey]['online'] = disponible - cantidad
-        st_map[tkey]['stock'] = st_map[tkey]['fisico'] + st_map[tkey]['online']
-        product.set_stock_tonos(st_map, resync_totals=True)
+            st_map[tkey]['stock'] = st_map[tkey]['fisico'] + st_map[tkey]['online']
+            product.set_stock_tonos(st_map, resync_totals=True)
+            ubicacion_log = 'online'
+        else:
+            disponible = st_map[tkey]['stock']
+            if cantidad > disponible:
+                return jsonify({'error': f'Stock insuficiente para "{tkey}" (disponible: {disponible} uds).'}), 400
+            product.deduct_stock(cantidad, prefer_fisico=True, tono=tkey)
+            ubicacion_log = 'general'
         motivo = f'{motivo} [{tkey}]'[:200]
     else:
         if ubicacion == 'fisico':
             disponible = product.stock_fisico or 0
             if cantidad > disponible:
-                return jsonify({'error': f'Stock insuficiente en Tienda Física (disponible: {disponible} uds).'}), 400
+                return jsonify({'error': f'Stock insuficiente (disponible: {disponible} uds).'}), 400
             product.stock_fisico = disponible - cantidad
-        else:
-            ubicacion = 'online'
+            product.sync_stock()
+            ubicacion_log = 'fisico'
+        elif ubicacion == 'online':
             disponible = product.stock_online or 0
             if cantidad > disponible:
-                return jsonify({'error': f'Stock insuficiente en Almacén Online (disponible: {disponible} uds).'}), 400
+                return jsonify({'error': f'Stock insuficiente (disponible: {disponible} uds).'}), 400
             product.stock_online = disponible - cantidad
-        product.sync_stock()
+            product.sync_stock()
+            ubicacion_log = 'online'
+        else:
+            disponible = product.stock or 0
+            if cantidad > disponible:
+                return jsonify({'error': f'Stock insuficiente (disponible: {disponible} uds).'}), 400
+            product.deduct_stock(cantidad, prefer_fisico=True)
+            ubicacion_log = 'general'
 
     user = get_current_user_obj()
     mov = InventoryMovement(
         product_id=product.id,
         tipo='salida',
-        ubicacion=ubicacion,
+        ubicacion=ubicacion_log,
         cantidad=cantidad,
         stock_anterior=stock_ant,
         stock_nuevo=product.stock,
@@ -250,7 +275,7 @@ def ajuste_stock():
         nuevo_stock = max(0, int(raw_nuevo))
     except (TypeError, ValueError):
         return jsonify({'error': 'El nuevo stock debe ser un número entero válido.'}), 400
-    ubicacion = (data.get('ubicacion') or 'ambos').lower()
+    ubicacion = (data.get('ubicacion') or 'total').lower()
     product = Product.query.get_or_404(pid)
     stock_ant = product.stock or 0
     tono_raw = (data.get('tono') or '').strip()
@@ -260,21 +285,27 @@ def ajuste_stock():
     if tkey is not None:
         if ubicacion == 'fisico':
             st_map[tkey]['fisico'] = nuevo_stock
+            ubicacion_log = 'fisico'
         elif ubicacion == 'online':
             st_map[tkey]['online'] = nuevo_stock
+            ubicacion_log = 'online'
         else:
-            st_map[tkey]['fisico'] = nuevo_stock // 2
-            st_map[tkey]['online'] = nuevo_stock - st_map[tkey]['fisico']
+            st_map[tkey]['fisico'] = nuevo_stock
+            st_map[tkey]['online'] = 0
+            ubicacion_log = 'general'
         st_map[tkey]['stock'] = st_map[tkey]['fisico'] + st_map[tkey]['online']
         product.set_stock_tonos(st_map, resync_totals=True)
     else:
         if ubicacion == 'fisico':
             product.stock_fisico = nuevo_stock
+            ubicacion_log = 'fisico'
         elif ubicacion == 'online':
             product.stock_online = nuevo_stock
+            ubicacion_log = 'online'
         else:
-            product.stock_fisico = nuevo_stock // 2
-            product.stock_online = nuevo_stock - product.stock_fisico
+            product.stock_fisico = nuevo_stock
+            product.stock_online = 0
+            ubicacion_log = 'general'
         product.sync_stock()
 
     diferencia = product.stock - stock_ant
@@ -285,7 +316,7 @@ def ajuste_stock():
     mov = InventoryMovement(
         product_id=product.id,
         tipo='ajuste',
-        ubicacion=ubicacion,
+        ubicacion=ubicacion_log,
         cantidad=abs(diferencia),
         stock_anterior=stock_ant,
         stock_nuevo=product.stock,

@@ -125,8 +125,8 @@
         <div class="admin-card-body" style="padding:0;">
           <div class="admin-table-wrapper">
             <table class="admin-table">
-              <thead><tr><th>Producto</th><th>Físico / Online</th><th>Total</th><th>Mín.</th></tr></thead>
-              <tbody id="stockCriticoBody"><tr><td colspan="4" style="text-align:center;padding:24px;">Cargando...</td></tr></tbody>
+              <thead><tr><th>Producto</th><th>Disponibles</th><th>Mín.</th></tr></thead>
+              <tbody id="stockCriticoBody"><tr><td colspan="3" style="text-align:center;padding:24px;">Cargando...</td></tr></tbody>
             </table>
           </div>
         </div>
@@ -222,14 +222,13 @@ async function loadCriticalStock() {
   catch { prods = (await fetchProductos()).filter(p => p.stock <= (p.stock_minimo || 5)); }
   const tbody = document.getElementById('stockCriticoBody');
   if (!prods.length) {
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:24px;color:#34d399;">✅ Todos los productos superan el stock mínimo</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;padding:24px;color:#34d399;">✅ Todos los productos superan el stock mínimo</td></tr>';
     return;
   }
   tbody.innerHTML = prods.map(p => `
     <tr>
       <td><div class="table-product-name">${p.nombre}</div><div class="table-product-sku">${p.sku || ''}</div></td>
-      <td style="font-size:0.8rem;">🏬 ${p.stock_fisico ?? p.stock} · 🌐 ${p.stock_online ?? 0}</td>
-      <td><span style="color:#f87171;font-weight:700;">${p.stock}</span></td>
+      <td><span style="color:#f87171;font-weight:700;">${p.stock} uds.</span></td>
       <td>${p.stock_minimo ?? 5}</td>
     </tr>`).join('');
 }

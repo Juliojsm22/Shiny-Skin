@@ -137,8 +137,12 @@ def _parse_stock_tonos(raw):
         if not key:
             continue
         if isinstance(v, dict):
-            fis = max(0, int(float(v.get('fisico') or 0)))
-            onl = max(0, int(float(v.get('online') or 0)))
+            if 'fisico' not in v and 'online' not in v and 'stock' in v:
+                fis = max(0, int(float(v.get('stock') or 0)))
+                onl = 0
+            else:
+                fis = max(0, int(float(v.get('fisico') or 0)))
+                onl = max(0, int(float(v.get('online') or 0)))
         else:
             fis = max(0, int(float(v or 0)))
             onl = 0
@@ -261,14 +265,14 @@ def create_product():
     if precio_venta < 0 or precio_costo < 0 or not (0 <= descuento <= 100):
         return jsonify({'error': 'Los precios deben ser positivos y el descuento entre 0% y 100%.'}), 400
 
-    # Manejo de stock dual (físico + online) o stock único
+    # Manejo de stock unificado (con compatibilidad si se envían stock_fisico/stock_online)
     if 'stock_fisico' in data or 'stock_online' in data:
         stock_fisico = max(0, int(float(data.get('stock_fisico') or 0)))
         stock_online = max(0, int(float(data.get('stock_online') or 0)))
     else:
         total_init = max(0, int(float(data.get('stock') or 0)))
-        stock_fisico = total_init // 2
-        stock_online = total_init - stock_fisico
+        stock_fisico = total_init
+        stock_online = 0
 
     raw_sku = (data.get('sku') or '').strip()
     if raw_sku:
@@ -324,11 +328,11 @@ def create_product():
         db.session.add(InventoryMovement(
             product_id=product.id,
             tipo='entrada',
-            ubicacion='ambos',
+            ubicacion='general',
             cantidad=product.stock,
             stock_anterior=0,
             stock_nuevo=product.stock,
-            motivo=f'Inventario inicial al registrar producto (Físico: {stock_fisico}, Online: {stock_online})',
+            motivo=f'Inventario inicial al registrar producto ({product.stock} uds.)',
             user_id=user.id if user else None
         ))
 
@@ -397,10 +401,8 @@ def update_product(id):
         elif 'stock' in data and data['stock'] not in ('', None):
             new_total = max(0, int(float(data['stock'])))
             if new_total != stock_prev:
-                diff = new_total - stock_prev
-                product.stock_online = max(0, (product.stock_online or 0) + diff)
-                if (product.stock_fisico or 0) + product.stock_online != new_total:
-                    product.stock_fisico = max(0, new_total - product.stock_online)
+                product.stock_fisico = new_total
+                product.stock_online = 0
                 product.sync_stock()
     except (TypeError, ValueError):
         return jsonify({'error': 'Verifica que precios, descuento y stock sean números válidos.'}), 400
@@ -410,7 +412,7 @@ def update_product(id):
         db.session.add(InventoryMovement(
             product_id=product.id,
             tipo='ajuste',
-            ubicacion='ambos',
+            ubicacion='general',
             cantidad=abs((product.stock or 0) - stock_prev),
             stock_anterior=stock_prev,
             stock_nuevo=product.stock,

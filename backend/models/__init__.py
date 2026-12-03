@@ -224,8 +224,12 @@ class Product(db.Model):
             if not key:
                 continue
             if isinstance(v, dict):
-                fis = max(0, int(v.get('fisico') or 0))
-                onl = max(0, int(v.get('online') or 0))
+                if 'fisico' not in v and 'online' not in v and 'stock' in v:
+                    fis = max(0, int(v.get('stock') or 0))
+                    onl = 0
+                else:
+                    fis = max(0, int(v.get('fisico') or 0))
+                    onl = max(0, int(v.get('online') or 0))
             else:
                 fis = max(0, int(v or 0))
                 onl = 0

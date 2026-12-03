@@ -280,7 +280,7 @@ function renderProductDetail() {
       <div id="productStockBadge" class="${availStock > 0 ? 'stock-badge in-stock' : 'stock-badge out-stock'}">
         <div class="stock-dot"></div>
         <span id="productStockText">${availStock > 0
-          ? `${activeStockInfo.tracked ? `Disponible en ${escapeHtml(selectedShade)}` : 'Disponible'} (${availStock} uds. · Tienda Física: ${activeStockInfo.fisico} | Online: ${activeStockInfo.online})`
+          ? `${activeStockInfo.tracked ? `Disponible en ${escapeHtml(selectedShade)}` : 'Disponible'} (${availStock} ${availStock === 1 ? 'unidad disponible' : 'unidades disponibles'})`
           : (activeStockInfo.tracked && productData.stock > 0
               ? `Agotado en ${escapeHtml(selectedShade)} · Selecciona otra variante con stock`
               : 'Agotado temporalmente')}</span>
@@ -379,7 +379,7 @@ function selectShadeByName(shade) {
   if (badgeEl && textEl) {
     badgeEl.className = avail > 0 ? 'stock-badge in-stock' : 'stock-badge out-stock';
     textEl.textContent = avail > 0
-      ? `${stInfo.tracked ? `Disponible en ${shade}` : 'Disponible'} (${avail} uds. · Tienda Física: ${stInfo.fisico} | Online: ${stInfo.online})`
+      ? `${stInfo.tracked ? `Disponible en ${shade}` : 'Disponible'} (${avail} ${avail === 1 ? 'unidad disponible' : 'unidades disponibles'})`
       : (stInfo.tracked && productData.stock > 0
           ? `Agotado en ${shade} · Selecciona otra variante con stock`
           : 'Agotado temporalmente');

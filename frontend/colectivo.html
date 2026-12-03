@@ -944,7 +944,7 @@
       <img src="img/SHINY LOGO 1.jpg" alt="Shiny Skin" />
       <div>
         <div class="pos-topbar-title">Shiny Skin · Caja Colectivo</div>
-        <div class="pos-topbar-sub" id="posStockBanner">Sincronizado con inventario SHAP</div>
+        <div class="pos-topbar-sub" id="posStockBanner">Sincronizado con inventario</div>
       </div>
     </div>
     <div class="pos-topbar-right">
@@ -1357,9 +1357,9 @@ async function loadCatalog(showNotice = false) {
     applyPosConfig();
   }
   groupedProducts = groupProductsForStorefront(rawProducts);
-  const totShap = rawProducts.reduce((s, p) => s + Number(p.stock_fisico || 0), 0);
+  const totUnits = rawProducts.reduce((s, p) => s + Number(p.stock || 0), 0);
   const totDisp = rawProducts.filter(p => Number(p.stock || 0) > 0).length;
-  document.getElementById('posStockBanner').textContent = `🏬 ${totShap} uds en SHAP · ${totDisp} referencias disponibles`;
+  document.getElementById('posStockBanner').textContent = `📦 ${totUnits} uds disponibles · ${totDisp} productos con stock`;
   renderCatalogGrid();
   if (showNotice) showToast('Inventario actualizado', 'info');
 }
@@ -1401,10 +1401,7 @@ function renderCatalogGrid() {
     }
     return true;
   }).sort((a, b) => {
-    const aShap = a._sizeVariants.reduce((s, v) => s + Number(v.stock_fisico || 0), 0);
-    const bShap = b._sizeVariants.reduce((s, v) => s + Number(v.stock_fisico || 0), 0);
-    return (bShap > 0 ? 1 : 0) - (aShap > 0 ? 1 : 0)
-      || (Number(b._totalStock || 0) > 0 ? 1 : 0) - (Number(a._totalStock || 0) > 0 ? 1 : 0)
+    return (Number(b._totalStock || 0) > 0 ? 1 : 0) - (Number(a._totalStock || 0) > 0 ? 1 : 0)
       || a._displayName.localeCompare(b._displayName);
   });
 
@@ -1421,14 +1418,12 @@ function renderCatalogGrid() {
   grid.innerHTML = list.map(g => {
     const sv = g._sizeVariants || [g];
     const multiSize = sv.length > 1;
-    const totalShap = sv.reduce((s, v) => s + Number(v.stock_fisico || 0), 0);
-    const totalCasa = sv.reduce((s, v) => s + Number(v.stock_online || 0), 0);
     const totalAll = Number(g._totalStock || 0);
     const isOut = totalAll <= 0;
 
-    let stockBadge = `<span class="pos-stock-tag zero">Agotado</span>`;
-    if (totalShap > 0) stockBadge = `<span class="pos-stock-tag shap">🏬 ${totalShap}${totalCasa > 0 ? ` · 🌐 ${totalCasa}` : ''}</span>`;
-    else if (totalCasa > 0) stockBadge = `<span class="pos-stock-tag casa">🌐 Casa: ${totalCasa}</span>`;
+    const stockBadge = totalAll > 0
+      ? `<span class="pos-stock-tag shap">${totalAll} ${totalAll === 1 ? 'ud' : 'uds'}</span>`
+      : `<span class="pos-stock-tag zero">Agotado</span>`;
 
     const shadeSum = getAvailableShadesSummary(g);
     const multiShade = shadeSum.total > 1;
@@ -1479,7 +1474,7 @@ function onProductCardTap(repId) {
 function openVariantModal(g) {
   vmGroup = g;
   const sv = g._sizeVariants || [g];
-  vmActiveProd = sv.find(v => Number(v.stock_fisico || 0) > 0) || sv.find(v => Number(v.stock || 0) > 0) || sv[0];
+  vmActiveProd = sv.find(v => Number(v.stock || 0) > 0) || sv[0];
   pickDefaultVmShade();
   vmQty = 1;
   renderVariantModal();
@@ -1491,9 +1486,8 @@ function pickDefaultVmShade() {
     ? String(vmActiveProd.tono).split(',').map(s => s.trim()).filter(Boolean)
     : [];
   if (shades.length > 1) {
-    const firstShap = shades.find(sh => getProductShadeStockInfo(vmActiveProd, sh).fisico > 0);
     const firstAny = shades.find(sh => getProductShadeStockInfo(vmActiveProd, sh).stock > 0);
-    vmSelectedShade = firstShap || firstAny || shades[0];
+    vmSelectedShade = firstAny || shades[0];
   } else {
     vmSelectedShade = '';
   }
@@ -1548,7 +1542,7 @@ function renderVariantModal() {
   const stEl = document.getElementById('vmStockLine');
   if (stInfo.stock > 0) {
     stEl.style.color = '#059669';
-    stEl.textContent = `✅ Disponible: ${stInfo.stock} uds (🏬 SHAP: ${stInfo.fisico} · 🌐 Casa: ${stInfo.online})`;
+    stEl.textContent = `✅ Disponible: ${stInfo.stock} ${stInfo.stock === 1 ? 'unidad' : 'unidades'}`;
   } else {
     stEl.style.color = '#dc2626';
     stEl.textContent = `❌ Agotado${chosenTono ? ` en "${chosenTono}"` : ''}`;
@@ -1808,9 +1802,9 @@ async function submitColectivoSale() {
         if (idx >= 0) rawProducts[idx] = upd;
       });
       groupedProducts = groupProductsForStorefront(rawProducts);
-      const totShap = rawProducts.reduce((s, p) => s + Number(p.stock_fisico || 0), 0);
+      const totUnits = rawProducts.reduce((s, p) => s + Number(p.stock || 0), 0);
       const totDisp = rawProducts.filter(p => Number(p.stock || 0) > 0).length;
-      document.getElementById('posStockBanner').textContent = `🏬 ${totShap} uds en SHAP · ${totDisp} referencias disponibles`;
+      document.getElementById('posStockBanner').textContent = `📦 ${totUnits} uds disponibles · ${totDisp} productos con stock`;
       renderCatalogGrid();
     }
     toggleMobileTicket(false);
