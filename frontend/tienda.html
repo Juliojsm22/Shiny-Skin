@@ -59,7 +59,7 @@
     <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;margin-top:6px;">
       <div>
         <h1 style="font-size:1.75rem;font-weight:800;margin-bottom:2px;color:var(--color-primary-darker);" id="pageTitle">Todos los productos</h1>
-        <p style="color:var(--color-text-muted);font-size:0.88rem;" id="pageSubtitle">Cosmética coreana y cuidado facial con stock sincronizado en tiempo real</p>
+        <p style="color:var(--color-text-muted);font-size:0.88rem;" id="pageSubtitle">Skincare, maquillaje y cuidado personal con stock sincronizado en tiempo real</p>
       </div>
       <div class="search-bar" style="max-width:360px;">
         <span class="search-ico">🔍</span>
@@ -79,51 +79,91 @@
       <span id="mobileFilterArrow">▾</span>
     </button>
     <div class="filtros-card" id="filtrosCard">
-      <div class="filtros-title">🔍 Filtrar Catálogo</div>
+      <div class="filtros-title">
+        <span>🔍 Filtrar Catálogo</span>
+        <span id="desktopActivePill" class="filtros-acc-pill" style="display:none;">0 activos</span>
+      </div>
 
-      <div class="filtros-section">
-        <div class="filtros-section-title">Línea &amp; Categoría</div>
-        <div id="categoryFilters">
-          <!-- Generado dinámicamente con conteos reales -->
+      <!-- Acordeón 1: Línea & Categoría (abierto por defecto con líneas desplegables compactas) -->
+      <div class="filtros-section open" id="secCat">
+        <button type="button" class="filtros-acc-btn" onclick="toggleFilterSection('secCat')" aria-expanded="true">
+          <span class="filtros-acc-left">
+            <span class="filtros-section-title">Línea &amp; Categoría</span>
+            <span class="filtros-acc-pill" id="pillCat" style="display:none;"></span>
+          </span>
+          <span class="filtros-acc-chevron">▾</span>
+        </button>
+        <div class="filtros-acc-body">
+          <div id="categoryFilters">
+            <!-- Generado dinámicamente con grupos desplegables y conteos reales -->
+          </div>
         </div>
       </div>
 
-      <div class="filtros-section">
-        <div class="filtros-section-title">Rango de Precio (C$)</div>
-        <div class="price-range">
-          <input class="price-input" type="number" id="minPrice" min="0" placeholder="Mín" oninput="filterProducts()" />
-          <span class="price-sep">–</span>
-          <input class="price-input" type="number" id="maxPrice" min="0" placeholder="Máx" oninput="filterProducts()" />
+      <!-- Acordeón 2: Rango de Precio (comprimido por defecto) -->
+      <div class="filtros-section" id="secPrice">
+        <button type="button" class="filtros-acc-btn" onclick="toggleFilterSection('secPrice')" aria-expanded="false">
+          <span class="filtros-acc-left">
+            <span class="filtros-section-title">Precio (C$)</span>
+            <span class="filtros-acc-pill" id="pillPrice" style="display:none;"></span>
+          </span>
+          <span class="filtros-acc-chevron">▾</span>
+        </button>
+        <div class="filtros-acc-body">
+          <div class="price-range">
+            <input class="price-input" type="number" id="minPrice" min="0" placeholder="Mín" oninput="filterProducts()" />
+            <span class="price-sep">–</span>
+            <input class="price-input" type="number" id="maxPrice" min="0" placeholder="Máx" oninput="filterProducts()" />
+          </div>
+          <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;">
+            <button type="button" class="badge badge-muted" style="cursor:pointer;" onclick="setPriceRange(0,600)">Hasta C$600</button>
+            <button type="button" class="badge badge-muted" style="cursor:pointer;" onclick="setPriceRange(600,1000)">C$600–1,000</button>
+            <button type="button" class="badge badge-muted" style="cursor:pointer;" onclick="setPriceRange(1000,99999)">C$1,000+</button>
+          </div>
         </div>
-        <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px;">
-          <button type="button" class="badge badge-muted" style="cursor:pointer;" onclick="setPriceRange(0,600)">Hasta C$600</button>
-          <button type="button" class="badge badge-muted" style="cursor:pointer;" onclick="setPriceRange(600,1000)">C$600–1,000</button>
-          <button type="button" class="badge badge-muted" style="cursor:pointer;" onclick="setPriceRange(1000,99999)">C$1,000+</button>
+      </div>
+
+      <!-- Acordeón 3: Marca (comprimido por defecto + buscador rápido interno) -->
+      <div class="filtros-section" id="secBrand">
+        <button type="button" class="filtros-acc-btn" onclick="toggleFilterSection('secBrand')" aria-expanded="false">
+          <span class="filtros-acc-left">
+            <span class="filtros-section-title">Marca <span id="brandTotalCount" style="font-weight:600;opacity:0.65;"></span></span>
+            <span class="filtros-acc-pill" id="pillBrand" style="display:none;"></span>
+          </span>
+          <span class="filtros-acc-chevron">▾</span>
+        </button>
+        <div class="filtros-acc-body">
+          <input type="text" class="brand-search-input" id="brandSearchInput" placeholder="Buscar marca..." oninput="renderBrandFilters()" aria-label="Buscar marca" />
+          <div class="brand-scroll-list" id="brandFilters"></div>
         </div>
       </div>
 
-      <div class="filtros-section">
-        <div class="filtros-section-title">Marca</div>
-        <div id="brandFilters"></div>
+      <!-- Acordeón 4: Destacados & Stock (comprimido por defecto) -->
+      <div class="filtros-section" id="secExtra">
+        <button type="button" class="filtros-acc-btn" onclick="toggleFilterSection('secExtra')" aria-expanded="false">
+          <span class="filtros-acc-left">
+            <span class="filtros-section-title">Destacados &amp; Stock</span>
+            <span class="filtros-acc-pill" id="pillExtra" style="display:none;"></span>
+          </span>
+          <span class="filtros-acc-chevron">▾</span>
+        </button>
+        <div class="filtros-acc-body">
+          <label class="filtro-item" for="chkNuevo">
+            <input type="checkbox" id="chkNuevo" onchange="filterProducts()" />
+            <span>🆕 Lo Nuevo</span>
+          </label>
+          <label class="filtro-item" for="chkDescuento">
+            <input type="checkbox" id="chkDescuento" onchange="filterProducts()" />
+            <span>🏷️ En promoción</span>
+          </label>
+          <label class="filtro-item" for="chkDisponible">
+            <input type="checkbox" id="chkDisponible" onchange="filterProducts()" />
+            <span>✅ Solo con stock disponible</span>
+          </label>
+        </div>
       </div>
 
-      <div class="filtros-section" style="margin-bottom:0;">
-        <div class="filtros-section-title">Destacados &amp; Stock</div>
-        <label class="filtro-item" for="chkNuevo">
-          <input type="checkbox" id="chkNuevo" onchange="filterProducts()" />
-          <span>🆕 Lo Nuevo</span>
-        </label>
-        <label class="filtro-item" for="chkDescuento">
-          <input type="checkbox" id="chkDescuento" onchange="filterProducts()" />
-          <span>🏷️ En promoción</span>
-        </label>
-        <label class="filtro-item" for="chkDisponible">
-          <input type="checkbox" id="chkDisponible" onchange="filterProducts()" />
-          <span>✅ Solo con stock disponible</span>
-        </label>
-      </div>
-
-      <button type="button" class="btn btn-outline btn-sm" style="width:100%;margin-top:18px;" onclick="clearFilters()">Limpiar filtros</button>
+      <button type="button" class="btn btn-outline btn-sm" style="width:100%;margin-top:14px;" onclick="clearFilters()">Limpiar filtros</button>
     </div>
   </aside>
 
@@ -175,29 +215,72 @@ let brandFilter = '';
 let currentPage = 1;
 const PAGE_SIZE = 12;
 
-const CATEGORY_DEFS = [
-  { key: 'all',          label: 'Todos los productos',     sub: false },
-  { key: 'skincare',     label: '✨ Skincare',              sub: false },
-  { key: 'limpiadores',  label: '💧 Limpiadores',           sub: true },
-  { key: 'serums',       label: '🧪 Sueros & Esencias',     sub: true },
-  { key: 'hidratantes',  label: '🧴 Hidratantes & Cremas',  sub: true },
-  { key: 'protectores',  label: '☀️ Protectores Solares',   sub: true },
-  { key: 'mascarillas',  label: '🌿 Mascarillas & Parches', sub: true },
-  { key: 'tonicos',      label: '💦 Tónicos',               sub: true },
-  { key: 'sets',         label: '🎁 Sets & Kits',           sub: true },
-  { key: 'makeup',       label: '💄 Makeup',                sub: false },
-  { key: 'labios',       label: '💋 Labios',                sub: true },
-  { key: 'rostro',       label: '🫧 Rostro',                sub: true },
-  { key: 'ojos',         label: '👁️ Cejas & Ojos',          sub: true },
-  { key: 'brochas',      label: '🖌️ Brochas & Accesorios',  sub: true },
-  { key: 'selfcare',     label: '🛁 Self-Care',             sub: false },
-  { key: 'capilar',      label: '💆‍♀️ Cuidado Capilar',       sub: true },
-  { key: 'fragancias',   label: '🌸 Fragancias & Mists',    sub: true },
-  { key: 'exfoliantes',  label: '🫧 Exfoliantes Corporales', sub: true },
-  { key: 'corporales',   label: '🥥 Cremas Corporales',     sub: true },
+const CATEGORY_TREE = [
+  {
+    key: 'skincare', label: '✨ Skincare',
+    subs: [
+      { key: 'limpiadores',  label: '💧 Limpiadores' },
+      { key: 'serums',       label: '🧪 Sueros & Esencias' },
+      { key: 'hidratantes',  label: '🧴 Hidratantes & Cremas' },
+      { key: 'protectores',  label: '☀️ Protectores Solares' },
+      { key: 'mascarillas',  label: '🌿 Mascarillas & Parches' },
+      { key: 'tonicos',      label: '💦 Tónicos' },
+      { key: 'sets',         label: '🎁 Sets & Kits' },
+    ]
+  },
+  {
+    key: 'makeup', label: '💄 Makeup',
+    subs: [
+      { key: 'labios',       label: '💋 Labios' },
+      { key: 'rostro',       label: '🫧 Rostro' },
+      { key: 'ojos',         label: '👁️ Cejas & Ojos' },
+      { key: 'brochas',      label: '🖌️ Brochas & Accesorios' },
+    ]
+  },
+  {
+    key: 'selfcare', label: '🛁 Self-Care',
+    subs: [
+      { key: 'capilar',      label: '💆‍♀️ Cuidado Capilar' },
+      { key: 'fragancias',   label: '🌸 Fragancias & Mists' },
+      { key: 'exfoliantes',  label: '🫧 Exfoliantes Corporales' },
+      { key: 'corporales',   label: '🥥 Cremas Corporales' },
+    ]
+  }
 ];
 
+const CATEGORY_DEFS = [
+  { key: 'all', label: 'Todos los productos', sub: false },
+  ...CATEGORY_TREE.flatMap(g => [{ key: g.key, label: g.label, sub: false }, ...g.subs.map(s => ({ ...s, sub: true, parent: g.key }))])
+];
+
+let expandedCatGroups = new Set();
 let groupedAllProducts = [];
+
+function toggleFilterSection(sectionId, forceOpen = null) {
+  const el = document.getElementById(sectionId);
+  if (!el) return;
+  const open = forceOpen !== null ? !!forceOpen : !el.classList.contains('open');
+  el.classList.toggle('open', open);
+  const btn = el.querySelector('.filtros-acc-btn');
+  if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+function toggleCatGroup(groupKey, ev) {
+  if (ev) ev.stopPropagation();
+  if (expandedCatGroups.has(groupKey)) expandedCatGroups.delete(groupKey);
+  else expandedCatGroups.add(groupKey);
+  renderCategoryFilters();
+}
+
+function expandParentGroupForCat(catKey) {
+  const norm = normalizeText(catKey);
+  for (const g of CATEGORY_TREE) {
+    if (g.key === norm || g.subs.some(s => s.key === norm)) {
+      expandedCatGroups.add(g.key);
+      return;
+    }
+  }
+}
 
 async function init() {
   allProducts = await fetchProductos();
@@ -218,12 +301,14 @@ function handleURLParams() {
 
   if (cat) {
     catFilter = normalizeText(cat);
+    expandParentGroupForCat(catFilter);
     const label = getCatLabel(catFilter);
     document.getElementById('pageTitle').textContent = label;
     document.getElementById('breadcrumbCat').textContent = label;
   }
   if (nuevo === 'true') {
     document.getElementById('chkNuevo').checked = true;
+    toggleFilterSection('secExtra', true);
     document.getElementById('pageTitle').textContent = 'Lo Nuevo ✨';
     document.getElementById('breadcrumbCat').textContent = 'Lo Nuevo';
   }
@@ -243,28 +328,61 @@ function getCatLabel(cat) {
 
 function renderCategoryFilters() {
   const container = document.getElementById('categoryFilters');
-  container.innerHTML = CATEGORY_DEFS.map(c => {
-    const count = c.key === 'all'
-      ? groupedAllProducts.length
-      : groupedAllProducts.filter(p => matchesCategoryFilter(p, c.key)).length;
-    const isActive = normalizeText(catFilter) === c.key;
+  const normCat = normalizeText(catFilter);
+  const allHtml = `
+    <div class="filtro-item ${normCat === 'all' ? 'active' : ''}" onclick="setCatFilter('all')">
+      <span>Todos los productos</span>
+      <span class="filtro-count">${groupedAllProducts.length}</span>
+    </div>`;
+
+  const groupsHtml = CATEGORY_TREE.map(g => {
+    const gCount = groupedAllProducts.filter(p => matchesCategoryFilter(p, g.key)).length;
+    const isGActive = normCat === g.key;
+    const isExpanded = expandedCatGroups.has(g.key);
+    const subsHtml = g.subs.map(s => {
+      const sCount = groupedAllProducts.filter(p => matchesCategoryFilter(p, s.key)).length;
+      const isSActive = normCat === s.key;
+      return `
+        <div class="filtro-item sub-cat ${isSActive ? 'active' : ''}" onclick="setCatFilter('${s.key}')">
+          <span>${s.label}</span>
+          <span class="filtro-count">${sCount}</span>
+        </div>`;
+    }).join('');
+
     return `
-      <div class="filtro-item ${c.sub ? 'sub-cat' : ''} ${isActive ? 'active' : ''}" onclick="setCatFilter('${c.key}')">
-        <span>${c.label}</span>
-        <span class="filtro-count">${count}</span>
+      <div class="cat-group ${isExpanded ? 'expanded' : ''}">
+        <div class="cat-group-header">
+          <button type="button" class="cat-sub-toggle" onclick="toggleCatGroup('${g.key}', event)" title="Mostrar subcategorías" aria-expanded="${isExpanded ? 'true' : 'false'}">▸</button>
+          <div class="filtro-item ${isGActive ? 'active' : ''}" onclick="setCatFilter('${g.key}')">
+            <span>${g.label}</span>
+            <span class="filtro-count">${gCount}</span>
+          </div>
+        </div>
+        <div class="cat-sub-list">${subsHtml}</div>
       </div>`;
   }).join('');
+
+  container.innerHTML = allHtml + groupsHtml;
 }
 
 function renderBrandFilters() {
-  const brands = [...new Set(groupedAllProducts.map(p => p.marca).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const allBrands = [...new Set(groupedAllProducts.map(p => p.marca).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const countEl = document.getElementById('brandTotalCount');
+  if (countEl) countEl.textContent = `(${allBrands.length})`;
+
+  const q = normalizeText(document.getElementById('brandSearchInput')?.value || '');
+  const brands = q ? allBrands.filter(b => normalizeText(b).includes(q)) : allBrands;
   const container = document.getElementById('brandFilters');
+  if (!brands.length) {
+    container.innerHTML = '<div style="font-size:0.78rem;color:var(--color-text-light);padding:8px 6px;">Sin coincidencias</div>';
+    return;
+  }
   container.innerHTML = brands.map(b => {
     const isAct = normalizeText(brandFilter) === normalizeText(b);
     const safeBrand = b.replace(/'/g, "\\'");
     return `
       <div class="filtro-item ${isAct ? 'active' : ''}" onclick="setBrandFilter('${safeBrand}')">
-        <span>${b}</span>
+        <span>${escapeHtml(b)}</span>
         <span class="filtro-count">${groupedAllProducts.filter(p => p.marca === b).length}</span>
       </div>`;
   }).join('');
@@ -317,16 +435,53 @@ function toggleMobileFilters(forceClose = false) {
 
 function updateActiveFiltersBadge() {
   const badge = document.getElementById('activeFiltersBadge');
-  if (!badge) return;
+  const deskPill = document.getElementById('desktopActivePill');
+  const pillCat = document.getElementById('pillCat');
+  const pillPrice = document.getElementById('pillPrice');
+  const pillBrand = document.getElementById('pillBrand');
+  const pillExtra = document.getElementById('pillExtra');
+
   let active = 0;
-  if (catFilter && catFilter !== 'all') active++;
+  const hasCat = !!(catFilter && catFilter !== 'all');
+  if (hasCat) active++;
+  if (pillCat) {
+    pillCat.textContent = hasCat ? getCatLabel(catFilter).replace(/^[^\wÁÉÍÓÚÑáéíóúñ]+/, '').trim() : '';
+    pillCat.style.display = hasCat ? 'inline-flex' : 'none';
+  }
+
+  const minV = document.getElementById('minPrice')?.value;
+  const maxV = document.getElementById('maxPrice')?.value;
+  const hasPrice = !!(minV || maxV);
+  if (hasPrice) active++;
+  if (pillPrice) {
+    pillPrice.textContent = hasPrice ? `C$${minV || 0}–${maxV || '+'}` : '';
+    pillPrice.style.display = hasPrice ? 'inline-flex' : 'none';
+  }
+
   if (brandFilter) active++;
-  if (document.getElementById('minPrice')?.value || document.getElementById('maxPrice')?.value) active++;
-  if (document.getElementById('chkNuevo')?.checked) active++;
-  if (document.getElementById('chkDescuento')?.checked) active++;
-  if (document.getElementById('chkDisponible')?.checked) active++;
-  badge.textContent = active;
-  badge.style.display = active > 0 ? 'inline-flex' : 'none';
+  if (pillBrand) {
+    pillBrand.textContent = brandFilter || '';
+    pillBrand.style.display = brandFilter ? 'inline-flex' : 'none';
+  }
+
+  let extraCnt = 0;
+  if (document.getElementById('chkNuevo')?.checked) extraCnt++;
+  if (document.getElementById('chkDescuento')?.checked) extraCnt++;
+  if (document.getElementById('chkDisponible')?.checked) extraCnt++;
+  active += extraCnt;
+  if (pillExtra) {
+    pillExtra.textContent = extraCnt > 0 ? `${extraCnt}` : '';
+    pillExtra.style.display = extraCnt > 0 ? 'inline-flex' : 'none';
+  }
+
+  if (badge) {
+    badge.textContent = active;
+    badge.style.display = active > 0 ? 'inline-flex' : 'none';
+  }
+  if (deskPill) {
+    deskPill.textContent = `${active} activo${active !== 1 ? 's' : ''}`;
+    deskPill.style.display = active > 0 ? 'inline-flex' : 'none';
+  }
 }
 
 function filterProducts() {
@@ -377,6 +532,7 @@ function goPage(p) {
 
 function setCatFilter(cat) {
   catFilter = cat;
+  if (cat !== 'all') expandParentGroupForCat(cat);
   const label = getCatLabel(cat);
   document.getElementById('pageTitle').textContent = label;
   document.getElementById('breadcrumbCat').textContent = label;
@@ -402,7 +558,10 @@ function setPriceRange(min, max) {
 function clearFilters() {
   catFilter = 'all';
   brandFilter = '';
+  expandedCatGroups.clear();
   document.getElementById('searchInput').value = '';
+  const brandSearch = document.getElementById('brandSearchInput');
+  if (brandSearch) brandSearch.value = '';
   document.getElementById('minPrice').value = '';
   document.getElementById('maxPrice').value = '';
   document.getElementById('chkNuevo').checked = false;
