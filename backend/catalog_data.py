@@ -27,7 +27,7 @@ DEFAULT_STOCK_MINIMO = 5
 
 CATEGORIES_DATA = [
     # Líneas principales (parent_id = None)
-    {'nombre': 'Skincare', 'linea': 'Skincare', 'parent': None, 'icono': '✨', 'descripcion': 'Rutina facial, dermocosmética y K-Beauty'},
+    {'nombre': 'Skincare', 'linea': 'Skincare', 'parent': None, 'icono': '✨', 'descripcion': 'Rutina facial y dermocosmética'},
     {'nombre': 'Makeup', 'linea': 'Makeup', 'parent': None, 'icono': '💄', 'descripcion': 'Maquillaje de rostro, labios, ojos y herramientas'},
     {'nombre': 'Selfcare', 'linea': 'Selfcare', 'parent': None, 'icono': '🛁', 'descripcion': 'Cuidado capilar, body mists, exfoliantes y lociones corporales'},
 
@@ -62,13 +62,13 @@ BRANDS_DATA = [
     {'nombre': 'La Roche-Posay', 'pais_origen': 'Francia', 'descripcion': 'Dermocosmética francesa para piel sensible y grasa'},
     {'nombre': 'Bioderma', 'pais_origen': 'Francia', 'descripcion': 'Biología dermatológica para limpieza y equilibrio cutáneo'},
     {'nombre': 'Good Molecules', 'pais_origen': 'Estados Unidos', 'descripcion': 'Skincare accesible formulado con activos efectivos'},
-    {'nombre': 'TOCOBO', 'pais_origen': 'Corea del Sur', 'descripcion': 'K-Beauty vegano moderno y protección solar ligera'},
-    {'nombre': 'Beauty of Joseon', 'pais_origen': 'Corea del Sur', 'descripcion': 'K-Beauty inspirado en ingredientes tradicionales hanbang'},
+    {'nombre': 'TOCOBO', 'pais_origen': 'Corea del Sur', 'descripcion': 'Skincare vegano moderno y protección solar ligera'},
+    {'nombre': 'Beauty of Joseon', 'pais_origen': 'Corea del Sur', 'descripcion': 'Skincare inspirado en ingredientes tradicionales hanbang'},
     {'nombre': 'COSRX', 'pais_origen': 'Corea del Sur', 'descripcion': 'Soluciones dermatológicas coreanas para piel real'},
     {'nombre': 'SKIN1004', 'pais_origen': 'Corea del Sur', 'descripcion': 'Centella asiática pura de Madagascar'},
     {'nombre': 'K-SECRET', 'pais_origen': 'Corea del Sur', 'descripcion': 'Fórmulas coreanas SEOUL 1988 con retinal liposomal'},
     {'nombre': 'Elizavecca', 'pais_origen': 'Corea del Sur', 'descripcion': 'Cuidado facial y capilar coreano icónico'},
-    {'nombre': 'celimax', 'pais_origen': 'Corea del Sur', 'descripcion': 'K-Beauty honesto basado en extracto de noni'},
+    {'nombre': 'celimax', 'pais_origen': 'Corea del Sur', 'descripcion': 'Skincare honesto basado en extracto de noni'},
     {'nombre': 'Anua', 'pais_origen': 'Corea del Sur', 'descripcion': 'Skincare coreano calmante e iluminador'},
     {'nombre': 'Purito Seoul', 'pais_origen': 'Corea del Sur', 'descripcion': 'Clean beauty vegano enfocado en barrera cutánea'},
     {'nombre': '#OOTD', 'pais_origen': 'Corea del Sur', 'descripcion': 'Parches y tratamientos faciales coreanos'},
@@ -80,7 +80,7 @@ BRANDS_DATA = [
     {'nombre': 'Rare Beauty', 'pais_origen': 'Estados Unidos', 'descripcion': 'Maquillaje luminoso y ligero para un look natural'},
     {'nombre': 'e.l.f.', 'pais_origen': 'Estados Unidos', 'descripcion': 'Maquillaje vegano y cruelty-free en tendencia'},
     {'nombre': 'SHEGLAM', 'pais_origen': 'Internacional', 'descripcion': 'Maquillaje viral de alta pigmentación'},
-    {'nombre': 'MISSHA', 'pais_origen': 'Corea del Sur', 'descripcion': 'Pioneros en BB creams y maquillaje K-Beauty'},
+    {'nombre': 'MISSHA', 'pais_origen': 'Corea del Sur', 'descripcion': 'Pioneros en BB creams y maquillaje facial'},
     {'nombre': 'ETUDE', 'pais_origen': 'Corea del Sur', 'descripcion': 'Tintas y maquillaje coreano de acabado jugoso'},
     {'nombre': 'TIRTIR', 'pais_origen': 'Corea del Sur', 'descripcion': 'Bases cushion coreanas de larga duración'},
     {'nombre': 'got2b', 'pais_origen': 'Alemania', 'descripcion': 'Geles fijadores de alto desempeño para cejas y cabello'},
@@ -2025,7 +2025,7 @@ PRODUCTS_DATA = [
         'Sueros & Esencias', 'Skincare', 23, 'nov_09_mixsoon_bean_essence',
         'Esencia coreana viral 2 en 1 a base de extracto de soya fermentada que hidrata profundamente, equilibra la producción de sebo y exfolia suavemente células muertas sin irritar la piel.',
         tamano='50 ml', es_nuevo=True, es_destacado=True,
-        beneficios='Hidratación profunda + exfoliación suave · Mejora textura y poros · Fórmula vegana K-Beauty',
+        beneficios='Hidratación profunda + exfoliación suave · Mejora textura y poros · Fórmula vegana',
         ingredientes='Extracto Fermentado de Soya, Cebada, Granada y Pera'
     ),
 ]

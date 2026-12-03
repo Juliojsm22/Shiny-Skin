@@ -507,7 +507,7 @@ def download_invoice_pdf(id):
         )
 
         elements = [
-            Paragraph('SHINY SKIN — K-Beauty & Skincare', title_style),
+            Paragraph('SHINY SKIN — Skincare & Makeup', title_style),
             Paragraph('Concept Store · Camino de Oriente, Managua, Nicaragua · Tel: +505 8888-0000', sub_style),
             Spacer(1, 8),
             Paragraph(f"<b>Comprobante:</b> {inv['numero_factura']} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Estado:</b> {inv['estado'].upper()}", normal_sm),

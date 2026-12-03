@@ -1368,7 +1368,7 @@ async function openExecutiveReportModal() {
         <table style="width:100%;border-collapse:collapse;font-size:0.78rem;margin-bottom:16px;">
           <thead>
             <tr style="background:#f1f6fb;color:#1a4973;text-align:left;">
-              <th style="padding:6px 8px;">Producto K-Beauty</th>
+              <th style="padding:6px 8px;">Producto</th>
               <th style="padding:6px 8px;text-align:center;">Unidades Vendidas</th>
               <th style="padding:6px 8px;text-align:right;">Ingresos Generados (C$)</th>
             </tr>

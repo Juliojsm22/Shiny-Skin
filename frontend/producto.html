@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="img/favicon-192.png?v=1"/>
   <link rel="shortcut icon" href="favicon.ico?v=1"/>
   <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png?v=1"/>
-  <meta name="description" id="pageDesc" content="Producto K-beauty auténtico en Shiny Skin Nicaragua." />
+  <meta name="description" id="pageDesc" content="Producto de Skincare y Makeup auténtico en Shiny Skin Nicaragua." />
   <link rel="stylesheet" href="css/main.css" />
   <link rel="stylesheet" href="css/tienda.css" />
 </head>
@@ -24,7 +24,7 @@
       <img src="img/SHINY LOGO 1.jpg" alt="Shiny Skin Logo" />
       <div class="navbar-brand-text">
         <span class="navbar-brand-title">Shiny Skin</span>
-        <span class="navbar-brand-sub">K-Beauty &amp; Skincare</span>
+        <span class="navbar-brand-sub">Skincare &amp; Makeup</span>
       </div>
     </a>
     <nav class="navbar-nav">
@@ -278,7 +278,7 @@ function renderProductDetail() {
     </div>
 
     <div class="producto-info fade-in-delay-1">
-      <div class="producto-marca">${productData.marca || 'K-Beauty'} ${productData.pais_origen ? `· ${productData.pais_origen}` : ''}</div>
+      <div class="producto-marca">${productData.marca || 'Shiny Skin'} ${productData.pais_origen ? `· ${productData.pais_origen}` : ''}</div>
       <h1 class="producto-titulo">${escapeHtml(sizeVariants.length > 1 ? getVariantBaseName(productData.nombre) : productData.nombre)}</h1>
 
       <div id="productStockBadge" class="${availStock > 0 ? 'stock-badge in-stock' : 'stock-badge out-stock'}">
@@ -486,7 +486,7 @@ function loadRelated(products) {
     return `<article class="product-card fade-in">
       <a href="producto.html?id=${p.id}"><div class="product-card-img"><img src="${resolveImageUrl(p.imagen_url)}" onerror="handleImgError(this)" alt="${escapeHtml(name)}" loading="lazy"/></div></a>
       <div class="product-card-body">
-        <div class="product-brand">${escapeHtml(p.marca || 'K-Beauty')}</div>
+        <div class="product-brand">${escapeHtml(p.marca || 'Shiny Skin')}</div>
         <a href="producto.html?id=${p.id}"><div class="product-name">${escapeHtml(name)}</div></a>
         <div class="product-price"><span class="price-main">${showFrom ? `Desde ${formatCurrency(p._minPrice)}` : formatCurrency(p.precio_final)}</span></div>
       </div>

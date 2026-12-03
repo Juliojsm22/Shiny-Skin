@@ -219,7 +219,7 @@ function buildOrderWhatsAppMessage(o) {
     },
     en_camino: {
       titulo: '¡TU PEDIDO VA EN CAMINO!',
-      intro: `Hola *${nombre}*, ¡tu rutina K-Beauty ya salió hacia ti!\nTu pedido se encuentra *EN CAMINO*${o.motorizado_nombre ? ` con nuestro repartidor *${o.motorizado_nombre}*` : ''}.`
+      intro: `Hola *${nombre}*, ¡tu pedido de Shiny Skin ya salió hacia ti!\nTu pedido se encuentra *EN CAMINO*${o.motorizado_nombre ? ` con nuestro repartidor *${o.motorizado_nombre}*` : ''}.`
     },
     entregado: {
       titulo: '¡PEDIDO ENTREGADO!',
@@ -274,12 +274,12 @@ function buildOrderWhatsAppMessage(o) {
     pendiente: '_En breve te confirmaremos la salida de tu pedido. ¡Gracias por tu preferencia!_',
     confirmado: '_Te avisaremos en cuanto salga a ruta. Si necesitas ajustar algún dato, respóndenos por aquí._',
     en_camino: '_Por favor mantente pendiente de tu teléfono para recibir tu entrega sin demoras._',
-    entregado: '_¡Gracias por confiar en Shiny Skin para tu rutina K-Beauty! Vuelve pronto._',
+    entregado: '_¡Gracias por confiar en Shiny Skin para tu rutina de skincare y maquillaje! Vuelve pronto._',
     cancelado: '_Quedamos a tu orden para cualquier consulta en Shiny Skin._'
   };
 
   return [
-    '*SHINY SKIN | K-BEAUTY & SKINCARE*',
+    '*SHINY SKIN | SKINCARE & MAKEUP*',
     '================================',
     `*${h.titulo}*`,
     '',
@@ -574,7 +574,7 @@ const INITIAL_PRODUCTS = [
   {"id": 175, "nombre": "Dr. Althea 345 Relief Cream Mist", "sku": "SKN-DRA-002", "marca": "Dr. Althea", "linea": "Skincare", "categoria": "Hidratantes & Cremas", "tamano": "100 ml", "tono": "", "fecha_vencimiento": "", "precio_costo": 513.96, "porcentaje_ganancia": 79.98, "precio_venta": 925.0, "precio_final": 925.0, "descuento": 0.0, "stock": 2, "stock_fisico": 2, "stock_online": 0, "stock_minimo": 5, "es_nuevo": true, "es_destacado": false, "activo": true, "imagen_url": "/img/productos/nov_06_dr_althea_345_mist.jpg", "imagenes_tonos": {}, "stock_tonos": {}, "descripcion": "Bruma facial bifásica que combina una capa de crema nutritiva con esencia hidratante en micro-rocío para calmar rojeces, refrescar e hidratar la barrera cutánea en cualquier momento del día.", "beneficios": "Fórmula bifásica crema + esencia · Calma y fortalece la barrera · Uso antes o después del maquillaje", "ingredientes": "Centella Asiática, Pantenol, Ácido Hialurónico, Ceramidas"},
   {"id": 176, "nombre": "medicube PDRN Pink Collagen Gel Mask (Unidad)", "sku": "SKN-MDC-006", "marca": "medicube", "linea": "Skincare", "categoria": "Mascarillas & Parches", "tamano": "28 g (1 ud)", "tono": "", "fecha_vencimiento": "", "precio_costo": 155.19, "porcentaje_ganancia": 43.05, "precio_venta": 222.0, "precio_final": 222.0, "descuento": 0.0, "stock": 2, "stock_fisico": 2, "stock_online": 0, "stock_minimo": 5, "es_nuevo": true, "es_destacado": false, "activo": true, "imagen_url": "/img/productos/nov_07_medicube_pdrn_gel_mask.jpg", "imagenes_tonos": {}, "stock_tonos": {}, "descripcion": "Mascarilla facial de hidrogel que pasa de rosado a transparente al absorberse, infusionada con PDRN de salmón y colágeno de bajo peso molecular para un efecto glass skin y mayor elasticidad.", "beneficios": "Efecto glass skin inmediato · Mejora elasticidad y luminosidad · Hidrogel que cambia a transparente", "ingredientes": "Salmón PDRN, Colágeno Hidrolizado de bajo peso molecular, Niacinamida, Péptidos"},
   {"id": 177, "nombre": "Vichy Minéral 89 Hyaluronic Acid Booster", "sku": "SKN-VCH-001", "marca": "Vichy", "linea": "Skincare", "categoria": "Sueros & Esencias", "tamano": "50 ml", "tono": "", "fecha_vencimiento": "", "precio_costo": 739.63, "porcentaje_ganancia": 35.07, "precio_venta": 999.0, "precio_final": 999.0, "descuento": 0.0, "stock": 1, "stock_fisico": 1, "stock_online": 0, "stock_minimo": 5, "es_nuevo": true, "es_destacado": false, "activo": true, "imagen_url": "/img/productos/nov_08_vichy_mineral_89.jpg", "imagenes_tonos": {}, "stock_tonos": {}, "descripcion": "Concentrado fortificante e hidratante diario formulado con 89% de Agua Volcánica de Vichy y ácido hialurónico puro. Rellena, hidrata y protege la barrera cutánea frente a agresiones externas.", "beneficios": "Hidrata y rellena al instante · Fortalece la barrera cutánea · Fórmula minimalista sin fragancia", "ingredientes": "89% Agua Volcánica de Vichy (15 minerales), Ácido Hialurónico Puro"},
-  {"id": 178, "nombre": "mixsoon Bean Essence", "sku": "SKN-MXS-001", "marca": "mixsoon", "linea": "Skincare", "categoria": "Sueros & Esencias", "tamano": "50 ml", "tono": "", "fecha_vencimiento": "", "precio_costo": 513.53, "porcentaje_ganancia": 65.72, "precio_venta": 851.0, "precio_final": 851.0, "descuento": 0.0, "stock": 2, "stock_fisico": 2, "stock_online": 0, "stock_minimo": 5, "es_nuevo": true, "es_destacado": true, "activo": true, "imagen_url": "/img/productos/nov_09_mixsoon_bean_essence.jpg", "imagenes_tonos": {}, "stock_tonos": {}, "descripcion": "Esencia coreana viral 2 en 1 a base de extracto de soya fermentada que hidrata profundamente, equilibra la producción de sebo y exfolia suavemente células muertas sin irritar la piel.", "beneficios": "Hidratación profunda + exfoliación suave · Mejora textura y poros · Fórmula vegana K-Beauty", "ingredientes": "Extracto Fermentado de Soya, Cebada, Granada y Pera"},
+  {"id": 178, "nombre": "mixsoon Bean Essence", "sku": "SKN-MXS-001", "marca": "mixsoon", "linea": "Skincare", "categoria": "Sueros & Esencias", "tamano": "50 ml", "tono": "", "fecha_vencimiento": "", "precio_costo": 513.53, "porcentaje_ganancia": 65.72, "precio_venta": 851.0, "precio_final": 851.0, "descuento": 0.0, "stock": 2, "stock_fisico": 2, "stock_online": 0, "stock_minimo": 5, "es_nuevo": true, "es_destacado": true, "activo": true, "imagen_url": "/img/productos/nov_09_mixsoon_bean_essence.jpg", "imagenes_tonos": {}, "stock_tonos": {}, "descripcion": "Esencia coreana viral 2 en 1 a base de extracto de soya fermentada que hidrata profundamente, equilibra la producción de sebo y exfolia suavemente células muertas sin irritar la piel.", "beneficios": "Hidratación profunda + exfoliación suave · Mejora textura y poros · Fórmula vegana", "ingredientes": "Extracto Fermentado de Soya, Cebada, Granada y Pera"},
 ];
 
 function getLocalDateYMD(d = new Date()) {
@@ -1004,7 +1004,7 @@ async function handleLocalApi(method, path, body) {
   if (pathname === '/productos' && method === 'POST') {
     const nombre = String(data.nombre || '').trim();
     if (!nombre) throw new Error('El nombre del producto es obligatorio.');
-    const marcaNombre = String(data.marca_nombre || data.marca || 'K-Beauty').trim();
+    const marcaNombre = String(data.marca_nombre || data.marca || 'Shiny Skin').trim();
     const catNombre = String(data.categoria_nombre || data.categoria || 'Skincare').trim();
     const linea = String(data.linea || 'Skincare').trim();
 
@@ -2439,7 +2439,7 @@ function clearPromoCoupon(silent = false) {
   if (!silent) showToast('Descuento retirado', 'info');
 }
 
-// ---- Navegación pública, Rastreo Seguro y Test de Piel K-Beauty ----
+// ---- Navegación pública, Rastreo Seguro y Test de Piel Skincare ----
 function toggleMobileNav() {
   const nav = document.querySelector('.navbar-nav');
   if (nav) nav.classList.toggle('open');
@@ -2532,7 +2532,7 @@ async function submitOrderTracking(e) {
 }
 
 // =========================================================================
-// ASISTENTE INTERACTIVO "DESCUBRE TU RUTINA K-BEAUTY" (TEST DE TIPO DE PIEL)
+// ASISTENTE INTERACTIVO "DESCUBRE TU RUTINA DE SKINCARE" (TEST DE TIPO DE PIEL)
 // =========================================================================
 let lastQuizRecommendations = [];
 
@@ -2545,7 +2545,7 @@ function openSkinQuizModal() {
     modal.innerHTML = `
       <div class="modal" style="max-width:580px;max-height:90vh;overflow-y:auto;">
         <div class="modal-header">
-          <div class="modal-title">✨ Asesor K-Beauty: Descubre tu Rutina Ideal</div>
+          <div class="modal-title">✨ Asesor Skincare: Descubre tu Rutina Ideal</div>
           <button class="modal-close" onclick="document.getElementById('skinQuizModal').classList.remove('active')">✕</button>
         </div>
         <p style="font-size:0.86rem;color:var(--color-text-muted);margin-bottom:14px;">
@@ -2615,7 +2615,7 @@ async function runSkinQuiz(e) {
           <div style="display:flex;align-items:center;gap:10px;background:#fff;padding:10px;border-radius:10px;border:1px solid var(--color-surface-3);">
             <img src="${resolveImageUrl(p.imagen_url)}" onerror="handleImgError(this)" style="width:48px;height:48px;border-radius:8px;object-fit:cover;" alt="${escapeHtml(p.nombre)}" />
             <div style="flex:1;min-width:0;">
-              <div style="font-size:0.7rem;font-weight:700;color:var(--color-primary);">PASO ${idx + 1} · ${escapeHtml(p.marca || 'K-Beauty')}</div>
+              <div style="font-size:0.7rem;font-weight:700;color:var(--color-primary);">PASO ${idx + 1} · ${escapeHtml(p.marca || 'Shiny Skin')}</div>
               <div style="font-size:0.84rem;font-weight:700;color:var(--color-text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.nombre)}</div>
               <div style="font-size:0.78rem;font-weight:700;color:var(--color-primary-darker);">${formatCurrency(p.precio_final)}</div>
             </div>
@@ -2645,7 +2645,7 @@ function addQuizProdToCart(id) {
 function addAllQuizToCart() {
   lastQuizRecommendations.forEach(p => addQuizProdToCart(p.id));
   document.getElementById('skinQuizModal')?.classList.remove('active');
-  showToast('¡Rutina K-Beauty completa añadida al carrito!', 'success');
+  showToast('¡Rutina de Skincare completa añadida al carrito!', 'success');
 }
 
 // ---- Modal "⭐ Mis Puntos Club Shiny" para clientas con sesión iniciada ----

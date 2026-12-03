@@ -1,6 +1,6 @@
 /* =============================================
    SISCO – Shiny Skin | main.css
-   Sistema de diseño global K-Beauty & Skincare
+   Sistema de diseño global Skincare & Makeup
    ============================================= */
 
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
@@ -39,7 +39,7 @@
   --color-danger:         #dc2626;
   --color-info:           #2563eb;
 
-  /* Panel Administrativo (Dark Navy K-Beauty) */
+  /* Panel Administrativo (Dark Navy Shiny Skin) */
   --admin-bg:             #091420;
   --admin-sidebar:        #0d1d2e;
   --admin-card:           #12263a;

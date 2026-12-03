@@ -209,7 +209,7 @@ def send_recovery_code_email(to_email: str, nombre: str, code: str, expires_minu
       <p style="margin:0;font-size:13px;color:#64748b;">Si tú no solicitaste cambiar tu contraseña, simplemente ignora este mensaje; tu cuenta y tus puntos siguen seguros.</p>
     </div>
     <div style="background:#f8fafc;padding:14px 28px;text-align:center;font-size:12px;color:#94a3b8;border-top:1px solid #e2e8f0;">
-      Shiny Skin Nicaragua · K-Beauty &amp; Skincare · Camino de Oriente, Managua
+      Shiny Skin Nicaragua · Skincare &amp; Makeup · Camino de Oriente, Managua
     </div>
   </div>
 </body>
