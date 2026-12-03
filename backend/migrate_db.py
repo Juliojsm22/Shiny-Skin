@@ -1,3 +1,4 @@
+import json
 from sqlalchemy import inspect, text
 from werkzeug.security import generate_password_hash, check_password_hash
 from models import db, Product, Category, Motorizado, User, SystemState
@@ -17,6 +18,8 @@ def run_schema_migrations() -> bool:
         'users': [
             ('username', 'VARCHAR(50)'),
             ('ultimo_acceso', 'TIMESTAMP'),
+            ('pos_pin_hash', 'VARCHAR(255)'),
+            ('pos_pin_enabled', 'BOOLEAN DEFAULT FALSE'),
             ('puntos_saldo', 'INTEGER DEFAULT 0'),
             ('puntos_acumulados', 'INTEGER DEFAULT 0'),
         ],
@@ -201,6 +204,28 @@ def run_data_migrations():
             Motorizado(nombre='Luis Hernández', telefono='505-8745-9012', empresa='Delivery Rápido NI', activo=True),
             Motorizado(nombre='Javier Rivas', telefono='505-8633-7890', empresa='CargoTrans Departamental', activo=True),
         ])
+
+    # 6. Inicialización única de configuración y PIN inicial del POS Colectivo
+    col_cfg = db.session.get(SystemState, 'colectivo_config')
+    if not col_cfg:
+        db.session.add(SystemState(
+            key='colectivo_config',
+            value=json.dumps({
+                'activo': True,
+                'permitir_descuentos': False,
+                'max_descuento_pct': 10.0,
+                'ver_ventas_hoy': False,
+            }, ensure_ascii=False)
+        ))
+    col_seed = db.session.get(SystemState, 'colectivo_pos_seed_v1')
+    if not col_seed:
+        has_any_pin = User.query.filter(User.pos_pin_hash.isnot(None)).first()
+        if not has_any_pin:
+            default_seller = User.query.filter_by(rol='vendedor', activo=True).order_by(User.id.asc()).first()
+            if default_seller:
+                default_seller.pos_pin_hash = generate_password_hash('2026')
+                default_seller.pos_pin_enabled = True
+        db.session.add(SystemState(key='colectivo_pos_seed_v1', value='done'))
 
     db.session.commit()
 

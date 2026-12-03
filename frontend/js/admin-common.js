@@ -19,6 +19,12 @@
     return;
   }
 
+  // Aislamiento estricto: una sesión de PIN del Colectivo SOLO puede usar el POS /colectivo
+  if (user.pos_scope === 'colectivo' && user.rol !== 'admin') {
+    window.location.replace('../colectivo.html');
+    return;
+  }
+
   window.SISCO_USER = user;
   window.IS_ADMIN = user.rol === 'admin';
 
@@ -80,8 +86,9 @@ function renderAdminSidebar(activePage) {
 
   const itemsGestion = isAdmin
     ? [
-        { id: 'gastos',      href: 'gastos.html',      icon: '💸', label: 'Gastos Operativos' },
-        { id: 'usuarios',    href: 'usuarios.html',    icon: '🔐', label: 'Usuarios & Roles' },
+        { id: 'gastos',      href: 'gastos.html',            icon: '💸', label: 'Gastos Operativos' },
+        { id: 'usuarios',    href: 'usuarios.html',          icon: '🔐', label: 'Usuarios & Roles' },
+        { id: 'colectivo',   href: 'usuarios.html#colectivo', icon: '🏪', label: 'POS Colectivo (PIN)' },
       ]
     : [];
 

@@ -108,10 +108,19 @@ def get_current_user_obj():
 
 
 def get_staff_from_request_or_query():
-    """Valida JWT de personal (admin o vendedor) por header Authorization o query ?token= (para SSE/PDF)."""
-    user = get_current_user_obj()
-    if user and user.rol in ('admin', 'vendedor'):
-        return user
+    """Valida JWT de personal (admin o vendedor de panel completo) por header Authorization o query ?token=."""
+    try:
+        verify_jwt_in_request(optional=True)
+        claims = get_jwt() or {}
+        uid = _extract_uid(get_jwt_identity())
+        if uid:
+            user = db.session.get(User, uid)
+            if user and user.activo and user.rol in ('admin', 'vendedor'):
+                if claims.get('pos_scope') == 'colectivo' and user.rol != 'admin':
+                    return None
+                return user
+    except Exception:
+        pass
 
     raw_token = (request.args.get('token') or '').strip()
     if not raw_token:
@@ -123,6 +132,8 @@ def get_staff_from_request_or_query():
             return None
         user = db.session.get(User, uid)
         if user and user.activo and user.rol in ('admin', 'vendedor'):
+            if decoded.get('pos_scope') == 'colectivo' and user.rol != 'admin':
+                return None
             return user
     except Exception:
         return None
@@ -130,13 +141,12 @@ def get_staff_from_request_or_query():
 
 
 def is_staff_request() -> bool:
-    """Indica si la solicitud proviene de un usuario autenticado con rol 'admin' o 'vendedor'."""
-    user = get_current_user_obj()
-    return bool(user and user.rol in ('admin', 'vendedor'))
+    """Indica si la solicitud proviene de un usuario autenticado con rol 'admin' o 'vendedor' de panel completo."""
+    return bool(get_staff_from_request_or_query())
 
 
 def staff_required(fn):
-    """Permite acceso únicamente a usuarios autenticados con rol 'admin' o 'vendedor'."""
+    """Permite acceso únicamente a usuarios autenticados con rol 'admin' o 'vendedor' (excluye sesiones aisladas de Colectivo)."""
     @wraps(fn)
     def wrapper(*args, **kwargs):
         try:
@@ -145,7 +155,7 @@ def staff_required(fn):
             return jsonify({'error': 'Debes iniciar sesión para realizar esta operación.'}), 401
 
         identity = get_jwt_identity()
-        claims = get_jwt()
+        claims = get_jwt() or {}
         uid = _extract_uid(identity)
         rol_claim = identity.get('rol') if isinstance(identity, dict) else claims.get('rol')
 
@@ -155,7 +165,30 @@ def staff_required(fn):
         rol_real = user.rol or rol_claim
         if rol_real not in ('admin', 'vendedor'):
             return jsonify({'error': 'Acceso restringido al personal autorizado de Shiny Skin.'}), 403
+        if claims.get('pos_scope') == 'colectivo' and rol_real != 'admin':
+            return jsonify({'error': 'Tu sesión de Caja Colectivo solo tiene acceso al Punto de Venta.'}), 403
         return fn(*args, **kwargs)
+    return wrapper
+
+
+def colectivo_required(fn):
+    """Permite acceso al POS del Colectivo a vendedoras con PIN activo o a la Administradora."""
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        try:
+            verify_jwt_in_request()
+        except Exception:
+            return jsonify({'error': 'Ingresa tu PIN en la Caja del Colectivo para continuar.'}), 401
+
+        uid = _extract_uid(get_jwt_identity())
+        user = db.session.get(User, uid) if uid else None
+        if not user or not user.activo:
+            return jsonify({'error': 'Tu acceso fue pausado o desactivado por Administración.'}), 401
+        if user.rol == 'admin':
+            return fn(*args, **kwargs)
+        if user.rol == 'vendedor' and user.pos_pin_enabled and user.pos_pin_hash:
+            return fn(*args, **kwargs)
+        return jsonify({'error': 'Tu cuenta no tiene acceso habilitado al Punto de Venta del Colectivo.'}), 403
     return wrapper
 
 

@@ -2023,6 +2023,16 @@ const api = {
     clientes:     ()     => api.get('/puntos/clientes', true),
     ajustar:      (data) => api.post('/puntos/ajustar', data, true),
   },
+
+  // ---- Punto de Venta Colectivo (Control Admin + Estado) ----
+  colectivo: {
+    estado:            ()         => api.get('/colectivo/estado'),
+    adminConfig:       ()         => api.get('/colectivo/admin/config', true),
+    updateAdminConfig: (data)     => api.put('/colectivo/admin/config', data, true),
+    createVendedora:   (data)     => api.post('/colectivo/admin/vendedoras', data, true),
+    updateVendedora:   (id, data) => api.put(`/colectivo/admin/vendedoras/${id}`, data, true),
+    deleteVendedora:   (id)       => api.delete(`/colectivo/admin/vendedoras/${id}`, true),
+  },
 };
 
 async function fetchProductos(params = {}) { return await api.productos.list(params); }

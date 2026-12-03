@@ -28,6 +28,8 @@ class User(db.Model):
     telefono = db.Column(db.String(20))
     direccion = db.Column(db.Text)
     activo = db.Column(db.Boolean, default=True)
+    pos_pin_hash = db.Column(db.String(255), nullable=True)
+    pos_pin_enabled = db.Column(db.Boolean, default=False)
     puntos_saldo = db.Column(db.Integer, default=0)
     puntos_acumulados = db.Column(db.Integer, default=0)
     ultimo_acceso = db.Column(db.DateTime, nullable=True)
@@ -44,6 +46,8 @@ class User(db.Model):
             'telefono': self.telefono,
             'direccion': self.direccion,
             'activo': self.activo,
+            'pos_pin_enabled': bool(self.pos_pin_enabled),
+            'tiene_pin': bool(self.pos_pin_hash),
             'puntos_saldo': int(self.puntos_saldo or 0),
             'puntos_acumulados': int(self.puntos_acumulados or 0),
             'ultimo_acceso': self.ultimo_acceso.isoformat() if self.ultimo_acceso else None,

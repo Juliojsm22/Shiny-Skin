@@ -20,6 +20,7 @@ from routes.clients import clients_bp
 from routes.expenses import expenses_bp
 from routes.promotions import promotions_bp
 from routes.loyalty import loyalty_bp
+from routes.colectivo import colectivo_bp
 from routes.utils import now_ni
 
 
@@ -74,6 +75,7 @@ def create_app(config_name='default'):
     app.register_blueprint(expenses_bp, url_prefix='/api/gastos')
     app.register_blueprint(promotions_bp, url_prefix='/api/promocion')
     app.register_blueprint(loyalty_bp, url_prefix='/api/puntos')
+    app.register_blueprint(colectivo_bp, url_prefix='/api/colectivo')
 
     # Manejadores de errores amigables en JSON para rutas API (NFR-0010)
     @app.errorhandler(404)
@@ -119,6 +121,8 @@ def create_app(config_name='default'):
         clean_path = path.strip('/')
         if clean_path == 'admin':
             return send_from_directory(os.path.join(frontend_dir, 'admin'), 'dashboard.html')
+        if clean_path in ('colectivo', 'pos', 'caja'):
+            return send_from_directory(frontend_dir, 'colectivo.html')
         if clean_path:
             candidate = os.path.join(frontend_dir, clean_path)
             if os.path.isfile(candidate):

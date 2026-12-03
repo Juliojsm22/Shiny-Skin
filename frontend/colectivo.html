@@ -1,0 +1,1920 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>Caja Colectivo – Shiny Skin POS</title>
+  <link rel="stylesheet" href="css/main.css"/>
+  <style>
+    :root {
+      --pos-bg: #f1f5f9;
+      --pos-card: #ffffff;
+      --pos-navy: #0f2942;
+      --pos-navy-2: #163b5e;
+      --pos-accent: #256399;
+      --pos-green: #10b981;
+      --pos-green-dark: #059669;
+      --pos-border: #e2e8f0;
+      --pos-text: #0f172a;
+      --pos-muted: #64748b;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body.pos-body {
+      margin: 0;
+      background: var(--pos-bg);
+      color: var(--pos-text);
+      font-family: var(--font-body, 'Inter', system-ui, sans-serif);
+      min-height: 100vh;
+    }
+
+    /* ===== PANTALLA DE BLOQUEO CON PIN ===== */
+    .pin-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at top left, #1d4e7d 0%, #0f2942 52%, #081827 100%);
+    }
+    .pin-card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(255, 255, 255, 0.98);
+      border-radius: 26px;
+      padding: 28px 24px 24px;
+      box-shadow: 0 28px 60px rgba(0, 0, 0, 0.35);
+      text-align: center;
+    }
+    .pin-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+    .pin-brand img {
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      object-fit: cover;
+      box-shadow: 0 8px 20px rgba(15, 41, 66, 0.22);
+    }
+    .pin-brand h1 {
+      margin: 4px 0 0;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--pos-navy);
+      letter-spacing: -0.3px;
+    }
+    .pin-brand span {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--pos-accent);
+      text-transform: uppercase;
+      letter-spacing: 1.3px;
+    }
+    .seller-chips {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin: 0 0 16px;
+    }
+    .seller-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 99px;
+      border: 1.5px solid var(--pos-border);
+      background: #f8fafc;
+      color: var(--pos-navy);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .seller-chip .av {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #dbeafe;
+      color: var(--pos-navy);
+      font-size: 0.72rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .seller-chip.active {
+      border-color: var(--pos-accent);
+      background: var(--pos-navy);
+      color: #ffffff;
+    }
+    .seller-chip.active .av {
+      background: rgba(255, 255, 255, 0.2);
+      color: #ffffff;
+    }
+    .pin-dots {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin: 10px 0 8px;
+    }
+    .pin-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      transition: all 0.14s ease;
+    }
+    .pin-dot.filled {
+      background: var(--pos-navy);
+      border-color: var(--pos-navy);
+      transform: scale(1.12);
+    }
+    .pin-dot.extra {
+      display: none;
+    }
+    .pin-dot.extra.visible {
+      display: block;
+    }
+    .pin-error {
+      min-height: 20px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #dc2626;
+      margin-bottom: 10px;
+    }
+    .pin-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 0 auto 12px;
+      max-width: 290px;
+    }
+    .pin-key {
+      height: 58px;
+      border-radius: 16px;
+      border: 1.5px solid #e2e8f0;
+      background: #f8fafc;
+      color: var(--pos-navy);
+      font-size: 1.38rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+    .pin-key:hover { background: #e2e8f0; }
+    .pin-key:active { transform: scale(0.95); background: #cbd5e1; }
+    .pin-key.action {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--pos-muted);
+      background: #ffffff;
+    }
+    .pin-enter-btn {
+      width: 100%;
+      max-width: 290px;
+      padding: 13px;
+      border-radius: 14px;
+      border: none;
+      background: linear-gradient(135deg, var(--pos-navy), var(--pos-accent));
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .pin-enter-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+    .shake { animation: shake 0.32s ease; }
+
+    /* ===== WORKSPACE POS ===== */
+    .pos-workspace {
+      display: none;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    .pos-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: linear-gradient(135deg, var(--pos-navy) 0%, var(--pos-navy-2) 100%);
+      color: #ffffff;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 16px rgba(15, 41, 66, 0.22);
+    }
+    .pos-topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .pos-topbar-left img {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      object-fit: cover;
+    }
+    .pos-topbar-title {
+      font-weight: 800;
+      font-size: 1rem;
+      line-height: 1.15;
+    }
+    .pos-topbar-sub {
+      font-size: 0.72rem;
+      color: #bae6fd;
+      font-weight: 600;
+    }
+    .pos-topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pos-seller-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 6px 12px;
+      border-radius: 99px;
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+    .pos-btn-ghost {
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .pos-btn-ghost:hover { background: rgba(255, 255, 255, 0.2); }
+    .pos-btn-lock {
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      background: rgba(239, 68, 68, 0.2);
+      color: #fecaca;
+      padding: 7px 13px;
+      border-radius: 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pos-btn-lock:hover { background: rgba(239, 68, 68, 0.35); }
+
+    .pos-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 390px;
+      gap: 16px;
+      padding: 16px;
+      flex: 1;
+      align-items: start;
+    }
+
+    /* ===== CATÁLOGO VISUAL ===== */
+    .pos-catalog-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .pos-toolbar {
+      background: var(--pos-card);
+      border: 1px solid var(--pos-border);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .pos-search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .pos-search-input {
+      width: 100%;
+      padding: 12px 42px 12px 40px;
+      border-radius: 12px;
+      border: 1.5px solid #cbd5e1;
+      font-size: 0.96rem;
+      background: #f8fafc;
+      color: var(--pos-text);
+      outline: none;
+    }
+    .pos-search-input:focus {
+      border-color: var(--pos-accent);
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 153, 0.12);
+    }
+    .pos-search-ico {
+      position: absolute;
+      left: 13px;
+      font-size: 1rem;
+      pointer-events: none;
+    }
+    .pos-search-clear {
+      position: absolute;
+      right: 10px;
+      border: none;
+      background: #e2e8f0;
+      color: #475569;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: none;
+      font-weight: 700;
+    }
+    .pos-filters {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pos-cat-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .pos-pill {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: var(--pos-navy);
+      padding: 6px 13px;
+      border-radius: 99px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .pos-pill.active {
+      background: var(--pos-navy);
+      border-color: var(--pos-navy);
+      color: #ffffff;
+    }
+    .pos-stock-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--pos-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .pos-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+      gap: 12px;
+    }
+    .pos-card {
+      background: var(--pos-card);
+      border: 1.5px solid var(--pos-border);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      position: relative;
+      user-select: none;
+    }
+    .pos-card:hover {
+      border-color: var(--pos-accent);
+      box-shadow: 0 8px 20px rgba(15, 41, 66, 0.09);
+      transform: translateY(-2px);
+    }
+    .pos-card:active { transform: scale(0.98); }
+    .pos-card.out {
+      opacity: 0.56;
+      cursor: not-allowed;
+    }
+    .pos-card-img {
+      aspect-ratio: 1 / 1;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      position: relative;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .pos-card-img img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+    .pos-stock-tag {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      padding: 3px 8px;
+      border-radius: 99px;
+      font-size: 0.68rem;
+      font-weight: 800;
+    }
+    .pos-stock-tag.shap { background: #d1fae5; color: #065f46; }
+    .pos-stock-tag.casa { background: #dbeafe; color: #1e40af; }
+    .pos-stock-tag.zero { background: #fee2e2; color: #991b1b; }
+    .pos-disc-tag {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: #f43f5e;
+      color: #ffffff;
+      padding: 2px 7px;
+      border-radius: 99px;
+      font-size: 0.66rem;
+      font-weight: 800;
+    }
+    .pos-card-body {
+      padding: 10px 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1;
+    }
+    .pos-card-brand {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--pos-accent);
+    }
+    .pos-card-name {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--pos-text);
+      line-height: 1.28;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .pos-card-meta {
+      font-size: 0.7rem;
+      color: var(--pos-muted);
+      font-weight: 600;
+    }
+    .pos-card-foot {
+      margin-top: auto;
+      padding-top: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .pos-card-price {
+      font-size: 0.96rem;
+      font-weight: 800;
+      color: var(--pos-navy);
+    }
+    .pos-card-add-ico {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: var(--pos-navy);
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* ===== TICKET / COBRO PANEL ===== */
+    .pos-ticket-panel {
+      position: sticky;
+      top: 74px;
+      background: var(--pos-card);
+      border: 1px solid var(--pos-border);
+      border-radius: 18px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 90px);
+      overflow: hidden;
+    }
+    .ticket-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--pos-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+    }
+    .ticket-title {
+      font-weight: 800;
+      font-size: 0.96rem;
+      color: var(--pos-navy);
+    }
+    .ticket-clear {
+      border: none;
+      background: none;
+      color: #dc2626;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ticket-items {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 14px;
+      min-height: 150px;
+    }
+    .ticket-empty {
+      text-align: center;
+      padding: 36px 14px;
+      color: var(--pos-muted);
+      font-size: 0.85rem;
+    }
+    .ticket-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      padding: 9px 0;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+    .ticket-row:last-child { border-bottom: none; }
+    .ticket-row img {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      object-fit: contain;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      padding: 2px;
+      flex-shrink: 0;
+    }
+    .ticket-row-info { flex: 1; min-width: 0; }
+    .ticket-row-name {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--pos-text);
+      line-height: 1.22;
+    }
+    .ticket-row-sub {
+      font-size: 0.72rem;
+      color: var(--pos-muted);
+      margin-top: 2px;
+    }
+    .ticket-stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #f1f5f9;
+      border-radius: 10px;
+      padding: 3px 5px;
+    }
+    .ticket-stepper button {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      border: none;
+      background: #ffffff;
+      color: var(--pos-navy);
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+    .ticket-stepper span {
+      min-width: 18px;
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .ticket-checkout {
+      border-top: 1px solid var(--pos-border);
+      padding: 12px 15px 15px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .pos-input-sm {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      font-size: 0.84rem;
+      background: #ffffff;
+      color: var(--pos-text);
+    }
+    .pay-methods {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+    .pay-btn {
+      padding: 9px 6px;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--pos-navy);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s;
+    }
+    .pay-btn.active {
+      background: var(--pos-navy);
+      border-color: var(--pos-navy);
+      color: #ffffff;
+    }
+    .quick-bills {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .bill-btn {
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--pos-navy);
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .bill-btn:hover { background: #e2e8f0; }
+    .totals-box {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .totals-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--pos-muted);
+    }
+    .totals-row.grand {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: var(--pos-navy);
+      padding-top: 4px;
+      border-top: 1px solid #f1f5f9;
+    }
+    .vuelto-pill {
+      display: none;
+      padding: 8px 11px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 800;
+      text-align: center;
+    }
+    .vuelto-pill.ok { display: block; background: #d1fae5; color: #065f46; }
+    .vuelto-pill.warn { display: block; background: #fef3c7; color: #92400e; }
+    .btn-cobrar {
+      width: 100%;
+      padding: 14px;
+      border-radius: 13px;
+      border: none;
+      background: linear-gradient(135deg, var(--pos-green) 0%, var(--pos-green-dark) 100%);
+      color: #ffffff;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(16, 185, 129, 0.28);
+      transition: transform 0.12s, opacity 0.15s;
+    }
+    .btn-cobrar:active { transform: scale(0.98); }
+    .btn-cobrar:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+
+    /* ===== MODALES ===== */
+    .pos-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.62);
+      backdrop-filter: blur(4px);
+      z-index: 90;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .pos-modal-backdrop.open { display: flex; }
+    .pos-modal {
+      width: 100%;
+      max-width: 520px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: #ffffff;
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+    }
+    .pos-modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .pos-modal-close {
+      border: none;
+      background: #f1f5f9;
+      color: var(--pos-navy);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .variant-preview {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      padding: 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      margin-bottom: 14px;
+    }
+    .variant-preview img {
+      width: 96px;
+      height: 96px;
+      border-radius: 12px;
+      object-fit: contain;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      padding: 6px;
+      flex-shrink: 0;
+    }
+    .var-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 14px;
+    }
+    .var-pill {
+      padding: 8px 12px;
+      border-radius: 11px;
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--pos-navy);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .var-pill.active {
+      background: var(--pos-navy);
+      border-color: var(--pos-navy);
+      color: #ffffff;
+    }
+    .var-pill.out {
+      opacity: 0.48;
+    }
+    .var-pill.out .v-lbl { text-decoration: line-through; }
+
+    /* ===== RECIBO / TICKET ===== */
+    .receipt-box {
+      border: 1px dashed #cbd5e1;
+      border-radius: 14px;
+      padding: 16px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 0.84rem;
+    }
+    .receipt-head {
+      text-align: center;
+      border-bottom: 1px dashed #cbd5e1;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+    }
+    .receipt-head img {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      object-fit: cover;
+      margin-bottom: 4px;
+    }
+    .receipt-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 3px 0;
+    }
+
+    /* ===== BARRA MÓVIL FLOTANTE ===== */
+    .mobile-cart-bar {
+      display: none;
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      z-index: 50;
+      background: linear-gradient(135deg, var(--pos-navy) 0%, var(--pos-accent) 100%);
+      color: #ffffff;
+      padding: 13px 16px;
+      border-radius: 16px;
+      box-shadow: 0 12px 30px rgba(15, 41, 66, 0.35);
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    @media (max-width: 920px) {
+      .pos-layout {
+        grid-template-columns: 1fr;
+        padding: 12px 12px 84px;
+      }
+      .pos-ticket-panel {
+        display: none;
+        position: fixed;
+        inset: 0;
+        top: 0;
+        max-height: 100vh;
+        border-radius: 0;
+        z-index: 70;
+      }
+      .pos-ticket-panel.mobile-open { display: flex; }
+      .mobile-cart-bar.has-items { display: flex; }
+      .pos-grid { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px; }
+    }
+
+    @media print {
+      body * { visibility: hidden !important; }
+      #receiptPrintArea, #receiptPrintArea * { visibility: visible !important; }
+      #receiptPrintArea {
+        position: fixed !important;
+        left: 0; top: 0; width: 100%;
+        border: none !important;
+        padding: 10px !important;
+      }
+    }
+  </style>
+</head>
+<body class="pos-body">
+
+<!-- ==================== 1. PANTALLA DE BLOQUEO CON PIN ==================== -->
+<div class="pin-screen" id="pinLockScreen">
+  <div class="pin-card" id="pinCard">
+    <div class="pin-brand">
+      <img src="img/SHINY LOGO 1.jpg" alt="Shiny Skin" />
+      <h1>Caja del Colectivo</h1>
+      <span>Punto de Venta · Shiny Skin</span>
+    </div>
+
+    <div id="posClosedNotice" style="display:none;padding:16px;background:#fef3c7;border:1px solid #f59e0b;border-radius:14px;color:#92400e;font-size:0.86rem;font-weight:600;line-height:1.5;margin-bottom:14px;">
+      🔒 El Punto de Venta del Colectivo está cerrado temporalmente por Administración.
+    </div>
+
+    <div id="pinPadContainer">
+      <div id="sellerChipsWrap" style="margin-bottom:10px;">
+        <div style="font-size:0.75rem;color:var(--pos-muted);font-weight:600;margin-bottom:8px;">Toca tu nombre (opcional) e ingresa tu PIN de 4 dígitos</div>
+        <div class="seller-chips" id="sellerChips"></div>
+      </div>
+
+      <div class="pin-dots" id="pinDots">
+        <div class="pin-dot" id="dot0"></div>
+        <div class="pin-dot" id="dot1"></div>
+        <div class="pin-dot" id="dot2"></div>
+        <div class="pin-dot" id="dot3"></div>
+        <div class="pin-dot extra" id="dot4"></div>
+        <div class="pin-dot extra" id="dot5"></div>
+      </div>
+      <div class="pin-error" id="pinError"></div>
+
+      <div class="pin-pad">
+        <button type="button" class="pin-key" onclick="pressPinDigit('1')">1</button>
+        <button type="button" class="pin-key" onclick="pressPinDigit('2')">2</button>
+        <button type="button" class="pin-key" onclick="pressPinDigit('3')">3</button>
+        <button type="button" class="pin-key" onclick="pressPinDigit('4')">4</button>
+        <button type="button" class="pin-key" onclick="pressPinDigit('5')">5</button>
+        <button type="button" class="pin-key" onclick="pressPinDigit('6')">6</button>
+        <button type="button" class="pin-key" onclick="pressPinDigit('7')">7</button>
+        <button type="button" class="pin-key" onclick="pressPinDigit('8')">8</button>
+        <button type="button" class="pin-key" onclick="pressPinDigit('9')">9</button>
+        <button type="button" class="pin-key action" onclick="clearPin()">Limpiar</button>
+        <button type="button" class="pin-key" onclick="pressPinDigit('0')">0</button>
+        <button type="button" class="pin-key action" onclick="backspacePin()">⌫</button>
+      </div>
+
+      <button type="button" class="pin-enter-btn" id="pinSubmitBtn" onclick="submitPinLogin()" disabled>
+        Entrar a Caja →
+      </button>
+    </div>
+
+    <div style="margin-top:16px;padding-top:12px;border-top:1px solid #f1f5f9;font-size:0.76rem;color:var(--pos-muted);">
+      Acceso exclusivo para vendedoras del Colectivo · <a href="login.html" style="color:var(--pos-accent);font-weight:700;text-decoration:none;">Administración</a>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 2. CAJA POS VISUAL ==================== -->
+<div class="pos-workspace" id="posWorkspace">
+  <header class="pos-topbar">
+    <div class="pos-topbar-left">
+      <img src="img/SHINY LOGO 1.jpg" alt="Shiny Skin" />
+      <div>
+        <div class="pos-topbar-title">Shiny Skin · Caja Colectivo</div>
+        <div class="pos-topbar-sub" id="posStockBanner">Sincronizado con inventario SHAP</div>
+      </div>
+    </div>
+    <div class="pos-topbar-right">
+      <span class="pos-seller-pill">👩‍💼 <span id="activeSellerName">Vendedora</span></span>
+      <button type="button" class="pos-btn-ghost" id="btnMisVentasHoy" style="display:none;" onclick="openTodaySalesModal()">📋 Ventas hoy</button>
+      <button type="button" class="pos-btn-ghost" onclick="loadCatalog(true)" title="Actualizar existencias">🔄</button>
+      <button type="button" class="pos-btn-lock" onclick="lockPos()">🔒 Bloquear</button>
+    </div>
+  </header>
+
+  <main class="pos-layout">
+    <!-- Panel izquierdo: Catálogo visual -->
+    <section class="pos-catalog-panel">
+      <div class="pos-toolbar">
+        <div class="pos-search-wrap">
+          <span class="pos-search-ico">🔍</span>
+          <input type="text" class="pos-search-input" id="posSearch" placeholder="Buscar producto, marca, tono o SKU..." oninput="onSearchInput()" autocomplete="off"/>
+          <button type="button" class="pos-search-clear" id="posSearchClear" onclick="clearSearch()">✕</button>
+        </div>
+        <div class="pos-filters">
+          <div class="pos-cat-pills" id="posCatPills">
+            <button type="button" class="pos-pill active" data-cat="all" onclick="setPosCat('all')">Todo</button>
+            <button type="button" class="pos-pill" data-cat="skincare" onclick="setPosCat('skincare')">✨ Skincare</button>
+            <button type="button" class="pos-pill" data-cat="makeup" onclick="setPosCat('makeup')">💄 Makeup</button>
+            <button type="button" class="pos-pill" data-cat="selfcare" onclick="setPosCat('selfcare')">🛁 Self-Care</button>
+          </div>
+          <label class="pos-stock-toggle">
+            <input type="checkbox" id="chkOnlyInStock" checked onchange="renderCatalogGrid()"/>
+            Solo disponibles
+          </label>
+        </div>
+      </div>
+
+      <div class="pos-grid" id="posCatalogGrid">
+        <div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--pos-muted);">Cargando catálogo...</div>
+      </div>
+    </section>
+
+    <!-- Panel derecho: Ticket y cobro -->
+    <aside class="pos-ticket-panel" id="posTicketPanel">
+      <div class="ticket-header">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" class="pos-modal-close" id="btnCloseMobileTicket" style="display:none;width:30px;height:30px;" onclick="toggleMobileTicket(false)">←</button>
+          <div class="ticket-title">🛍️ Venta Actual (<span id="ticketCount">0</span>)</div>
+        </div>
+        <button type="button" class="ticket-clear" onclick="clearCart()">🗑 Limpiar</button>
+      </div>
+
+      <div class="ticket-items" id="ticketItems">
+        <div class="ticket-empty">Toca cualquier producto para agregarlo a la venta</div>
+      </div>
+
+      <div class="ticket-checkout">
+        <div>
+          <input type="text" class="pos-input-sm" id="posClienteNombre" maxlength="100" placeholder="Nombre del cliente (opcional · Consumidor Final)" oninput="sanitizeFullNameInput(this)"/>
+        </div>
+
+        <div id="posDiscountWrap" style="display:none;">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <label style="font-size:0.76rem;font-weight:700;color:var(--pos-navy);white-space:nowrap;" id="posDiscountLbl">Descuento (%):</label>
+            <input type="number" class="pos-input-sm" id="posDiscountPct" min="0" max="50" step="1" value="0" oninput="renderTicket()"/>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:0.74rem;font-weight:700;color:var(--pos-muted);margin-bottom:5px;">Método de pago</div>
+          <div class="pay-methods">
+            <button type="button" class="pay-btn active" data-pay="efectivo" onclick="setPayMethod('efectivo')">💵 Efectivo</button>
+            <button type="button" class="pay-btn" data-pay="transferencia" onclick="setPayMethod('transferencia')">🏦 Transf.</button>
+            <button type="button" class="pay-btn" data-pay="tarjeta" onclick="setPayMethod('tarjeta')">💳 Tarjeta</button>
+          </div>
+        </div>
+
+        <div id="cashPayBox">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input type="number" class="pos-input-sm" id="posCashInput" min="0" step="1" placeholder="Efectivo recibido (C$)" oninput="renderTicket()"/>
+          </div>
+          <div class="quick-bills">
+            <button type="button" class="bill-btn" onclick="setQuickBill('exact')">Exacto</button>
+            <button type="button" class="bill-btn" onclick="setQuickBill(200)">C$ 200</button>
+            <button type="button" class="bill-btn" onclick="setQuickBill(500)">C$ 500</button>
+            <button type="button" class="bill-btn" onclick="setQuickBill(1000)">C$ 1,000</button>
+            <button type="button" class="bill-btn" onclick="setQuickBill(2000)">C$ 2,000</button>
+          </div>
+        </div>
+
+        <div class="totals-box">
+          <div class="totals-row"><span>Subtotal</span><span id="totSub">C$ 0.00</span></div>
+          <div class="totals-row" id="totDescRow" style="display:none;color:#059669;font-weight:700;"><span>Descuento</span><span id="totDesc">-C$ 0.00</span></div>
+          <div class="totals-row grand"><span>TOTAL</span><span id="totGrand">C$ 0.00</span></div>
+        </div>
+
+        <div class="vuelto-pill" id="vueltoPill"></div>
+
+        <button type="button" class="btn-cobrar" id="btnCobrar" onclick="submitColectivoSale()" disabled>
+          🧾 Cobrar C$ 0.00
+        </button>
+      </div>
+    </aside>
+  </main>
+
+  <div class="mobile-cart-bar" id="mobileCartBar" onclick="toggleMobileTicket(true)">
+    <span id="mobileCartSummary">🛍️ 0 productos</span>
+    <span id="mobileCartTotal">Cobrar C$ 0.00 →</span>
+  </div>
+</div>
+
+<!-- ==================== MODAL SELECTOR DE TAMAÑO / TONO ==================== -->
+<div class="pos-modal-backdrop" id="variantModal" onclick="if(event.target===this)closeVariantModal()">
+  <div class="pos-modal">
+    <div class="pos-modal-head">
+      <div>
+        <div style="font-size:0.72rem;font-weight:800;color:var(--pos-accent);text-transform:uppercase;" id="vmBrand"></div>
+        <div style="font-size:1.05rem;font-weight:800;color:var(--pos-navy);line-height:1.25;" id="vmTitle"></div>
+      </div>
+      <button type="button" class="pos-modal-close" onclick="closeVariantModal()">✕</button>
+    </div>
+
+    <div class="variant-preview">
+      <img id="vmImg" src="" onerror="handleImgError(this)" alt=""/>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:1.25rem;font-weight:900;color:var(--pos-navy);" id="vmPrice"></div>
+        <div style="font-size:0.8rem;font-weight:700;margin-top:4px;" id="vmStockLine"></div>
+        <div style="font-size:0.74rem;color:var(--pos-muted);margin-top:2px;" id="vmSkuLine"></div>
+      </div>
+    </div>
+
+    <div id="vmSizeSection" style="display:none;">
+      <div style="font-size:0.75rem;font-weight:800;color:var(--pos-navy);text-transform:uppercase;margin-bottom:7px;">📏 Selecciona tamaño / presentación</div>
+      <div class="var-pills" id="vmSizePills"></div>
+    </div>
+
+    <div id="vmShadeSection" style="display:none;">
+      <div style="font-size:0.75rem;font-weight:800;color:var(--pos-navy);text-transform:uppercase;margin-bottom:7px;" id="vmShadeHeading">🎨 Selecciona tono / variante</div>
+      <div class="var-pills" id="vmShadePills"></div>
+    </div>
+
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px;">
+      <div class="ticket-stepper" style="padding:6px 10px;">
+        <button type="button" style="width:34px;height:34px;font-size:1.1rem;" onclick="changeVmQty(-1)">–</button>
+        <span id="vmQtyVal" style="font-size:1rem;min-width:28px;">1</span>
+        <button type="button" style="width:34px;height:34px;font-size:1.1rem;" onclick="changeVmQty(1)">+</button>
+      </div>
+      <button type="button" class="btn-cobrar" id="vmAddBtn" style="flex:1;padding:12px 14px;" onclick="confirmAddVariant()">
+        + Agregar a la venta
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL COMPROBANTE DE VENTA ==================== -->
+<div class="pos-modal-backdrop" id="receiptModal">
+  <div class="pos-modal" style="max-width:440px;">
+    <div class="pos-modal-head">
+      <div style="font-size:1.05rem;font-weight:800;color:#059669;">✅ ¡Venta registrada!</div>
+      <button type="button" class="pos-modal-close" onclick="closeReceiptAndNewSale()">✕</button>
+    </div>
+
+    <div class="receipt-box" id="receiptPrintArea"></div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;">
+      <button type="button" class="pay-btn" style="padding:11px;" onclick="window.print()">🖨️ Imprimir</button>
+      <button type="button" class="pay-btn" style="padding:11px;color:#059669;border-color:#10b981;" onclick="shareReceiptWhatsApp()">💬 WhatsApp</button>
+    </div>
+    <button type="button" class="btn-cobrar" style="margin-top:10px;background:linear-gradient(135deg,var(--pos-navy),var(--pos-accent));box-shadow:none;" onclick="closeReceiptAndNewSale()">
+      ✨ Nueva Venta
+    </button>
+  </div>
+</div>
+
+<!-- ==================== MODAL MIS VENTAS HOY (OPCIONAL SI ADMIN LO ACTIVA) ==================== -->
+<div class="pos-modal-backdrop" id="todaySalesModal" onclick="if(event.target===this)this.classList.remove('open')">
+  <div class="pos-modal" style="max-width:560px;">
+    <div class="pos-modal-head">
+      <div style="font-size:1rem;font-weight:800;color:var(--pos-navy);">📋 Mis ventas de hoy (Colectivo)</div>
+      <button type="button" class="pos-modal-close" onclick="document.getElementById('todaySalesModal').classList.remove('open')">✕</button>
+    </div>
+    <div id="todaySalesBody" style="font-size:0.84rem;">Cargando...</div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script>
+const COL_TOKEN_KEY = 'sisco_colectivo_token';
+const COL_USER_KEY  = 'sisco_colectivo_user';
+
+let estadoColectivo = { activo: true, vendedoras: [] };
+let selectedSellerId = null;
+let enteredPin = '';
+let pinSubmitting = false;
+
+let colToken = sessionStorage.getItem(COL_TOKEN_KEY) || '';
+let colSeller = (() => { try { return JSON.parse(sessionStorage.getItem(COL_USER_KEY) || 'null'); } catch { return null; } })();
+let colConfig = { activo: true, permitir_descuentos: false, max_descuento_pct: 10, ver_ventas_hoy: false };
+
+let rawProducts = [];
+let groupedProducts = [];
+let currentCat = 'all';
+let cart = [];
+let payMethod = 'efectivo';
+let lastReceipt = null;
+
+// Estado del modal de variantes
+let vmGroup = null;
+let vmActiveProd = null;
+let vmSelectedShade = '';
+let vmQty = 1;
+
+async function colFetch(path, options = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  if (colToken && !options.noAuth) {
+    headers['Authorization'] = `Bearer ${colToken}`;
+  }
+  const resp = await fetch(`${API_BASE}${path}`, { ...options, headers });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok) {
+    if (resp.status === 401 && !options.noAuth) {
+      lockPos(data.error || 'Tu sesión expiró. Ingresa tu PIN nuevamente.');
+    }
+    throw new Error(data.error || `Error ${resp.status}`);
+  }
+  return data;
+}
+
+async function initColectivoPos() {
+  try {
+    estadoColectivo = await colFetch('/colectivo/estado', { noAuth: true });
+  } catch {
+    estadoColectivo = { activo: true, vendedoras: [] };
+  }
+  renderPinLockState();
+
+  if (colToken && colSeller) {
+    try {
+      await enterWorkspace();
+    } catch {
+      lockPos();
+    }
+  }
+}
+
+function renderPinLockState() {
+  const closedBox = document.getElementById('posClosedNotice');
+  const padWrap = document.getElementById('pinPadContainer');
+  if (!estadoColectivo.activo) {
+    closedBox.style.display = 'block';
+    padWrap.style.display = 'none';
+    return;
+  }
+  closedBox.style.display = 'none';
+  padWrap.style.display = 'block';
+
+  const chips = document.getElementById('sellerChips');
+  const list = estadoColectivo.vendedoras || [];
+  if (!list.length) {
+    chips.innerHTML = '<div style="font-size:0.78rem;color:#b45309;background:#fef3c7;padding:8px 12px;border-radius:10px;">Aún no hay vendedoras con PIN activo. Configúralas en Administración → Usuarios.</div>';
+    return;
+  }
+  chips.innerHTML = list.map(v => `
+    <button type="button" class="seller-chip ${selectedSellerId === v.id ? 'active' : ''}" onclick="toggleSelectSeller(${v.id})">
+      <span class="av">${escapeHtml(v.inicial)}</span>
+      <span>${escapeHtml(v.primer_nombre || v.nombre)}</span>
+    </button>
+  `).join('');
+}
+
+function toggleSelectSeller(uid) {
+  selectedSellerId = selectedSellerId === uid ? null : uid;
+  renderPinLockState();
+}
+
+function updatePinDots() {
+  for (let i = 0; i < 6; i++) {
+    const d = document.getElementById(`dot${i}`);
+    if (!d) continue;
+    d.classList.toggle('filled', i < enteredPin.length);
+    if (i >= 4) d.classList.toggle('visible', enteredPin.length > i);
+  }
+  document.getElementById('pinSubmitBtn').disabled = enteredPin.length < 4 || pinSubmitting;
+}
+
+function pressPinDigit(digit) {
+  if (pinSubmitting || !estadoColectivo.activo || enteredPin.length >= 6) return;
+  document.getElementById('pinError').textContent = '';
+  enteredPin += String(digit);
+  updatePinDots();
+  if (enteredPin.length === 4) {
+    setTimeout(() => {
+      if (enteredPin.length === 4 && !pinSubmitting) submitPinLogin(true);
+    }, 110);
+  }
+}
+
+function backspacePin() {
+  if (pinSubmitting || !enteredPin.length) return;
+  enteredPin = enteredPin.slice(0, -1);
+  document.getElementById('pinError').textContent = '';
+  updatePinDots();
+}
+
+function clearPin() {
+  if (pinSubmitting) return;
+  enteredPin = '';
+  document.getElementById('pinError').textContent = '';
+  updatePinDots();
+}
+
+async function submitPinLogin(isAutoFour = false) {
+  if (enteredPin.length < 4 || pinSubmitting) return;
+  pinSubmitting = true;
+  const btn = document.getElementById('pinSubmitBtn');
+  btn.disabled = true;
+  btn.textContent = 'Verificando...';
+
+  try {
+    const res = await colFetch('/colectivo/login-pin', {
+      method: 'POST',
+      noAuth: true,
+      body: JSON.stringify({
+        pin: enteredPin,
+        ...(selectedSellerId ? { user_id: selectedSellerId } : {})
+      })
+    });
+    colToken = res.token;
+    colSeller = res.vendedora;
+    colConfig = res.config || colConfig;
+    sessionStorage.setItem(COL_TOKEN_KEY, colToken);
+    sessionStorage.setItem(COL_USER_KEY, JSON.stringify(colSeller));
+    enteredPin = '';
+    updatePinDots();
+    await enterWorkspace();
+  } catch (err) {
+    // Si falló el auto-envío en 4 dígitos, podría ser un PIN de 5 o 6 dígitos o incorrecto:
+    document.getElementById('pinError').textContent = err.message || 'PIN incorrecto';
+    const card = document.getElementById('pinCard');
+    card.classList.remove('shake');
+    void card.offsetWidth;
+    card.classList.add('shake');
+    if (isAutoFour) {
+      // Limpiar rápido para reintentar sin fricción
+      enteredPin = '';
+      updatePinDots();
+    }
+  } finally {
+    pinSubmitting = false;
+    btn.textContent = 'Entrar a Caja →';
+    updatePinDots();
+  }
+}
+
+document.addEventListener('keydown', (ev) => {
+  const lockVisible = document.getElementById('pinLockScreen').style.display !== 'none';
+  if (!lockVisible) return;
+  if (/^\d$/.test(ev.key)) { ev.preventDefault(); pressPinDigit(ev.key); }
+  else if (ev.key === 'Backspace') { ev.preventDefault(); backspacePin(); }
+  else if (ev.key === 'Escape') { ev.preventDefault(); clearPin(); }
+  else if (ev.key === 'Enter' && enteredPin.length >= 4) { ev.preventDefault(); submitPinLogin(false); }
+});
+
+async function enterWorkspace() {
+  document.getElementById('pinLockScreen').style.display = 'none';
+  document.getElementById('posWorkspace').style.display = 'flex';
+  document.getElementById('activeSellerName').textContent = colSeller ? colSeller.nombre : 'Vendedora';
+  await loadCatalog(false);
+  applyPosConfig();
+  renderTicket();
+  setTimeout(() => document.getElementById('posSearch')?.focus(), 100);
+}
+
+function applyPosConfig() {
+  const discWrap = document.getElementById('posDiscountWrap');
+  const discLbl = document.getElementById('posDiscountLbl');
+  const discInput = document.getElementById('posDiscountPct');
+  if (colConfig && colConfig.permitir_descuentos) {
+    discWrap.style.display = 'block';
+    const maxP = Number(colConfig.max_descuento_pct || 10);
+    discLbl.textContent = `Descuento (máx. ${maxP}%):`;
+    discInput.max = maxP;
+  } else {
+    discWrap.style.display = 'none';
+    discInput.value = '0';
+  }
+  const btnHoy = document.getElementById('btnMisVentasHoy');
+  if (btnHoy) btnHoy.style.display = (colConfig && colConfig.ver_ventas_hoy) ? 'inline-flex' : 'none';
+}
+
+function lockPos(noticeMsg = '') {
+  colToken = '';
+  colSeller = null;
+  cart = [];
+  enteredPin = '';
+  sessionStorage.removeItem(COL_TOKEN_KEY);
+  sessionStorage.removeItem(COL_USER_KEY);
+  document.getElementById('posWorkspace').style.display = 'none';
+  document.getElementById('pinLockScreen').style.display = 'flex';
+  document.getElementById('pinError').textContent = noticeMsg || '';
+  updatePinDots();
+  colFetch('/colectivo/estado', { noAuth: true }).then(st => {
+    estadoColectivo = st;
+    renderPinLockState();
+  }).catch(() => {});
+}
+
+async function loadCatalog(showNotice = false) {
+  const res = await colFetch('/colectivo/catalogo');
+  rawProducts = res.productos || [];
+  if (res.config) {
+    colConfig = res.config;
+    applyPosConfig();
+  }
+  groupedProducts = groupProductsForStorefront(rawProducts);
+  const totShap = rawProducts.reduce((s, p) => s + Number(p.stock_fisico || 0), 0);
+  const totDisp = rawProducts.filter(p => Number(p.stock || 0) > 0).length;
+  document.getElementById('posStockBanner').textContent = `🏬 ${totShap} uds en SHAP · ${totDisp} referencias disponibles`;
+  renderCatalogGrid();
+  if (showNotice) showToast('Inventario actualizado', 'info');
+}
+
+function onSearchInput() {
+  const val = document.getElementById('posSearch').value;
+  document.getElementById('posSearchClear').style.display = val ? 'inline-block' : 'none';
+  renderCatalogGrid();
+}
+
+function clearSearch() {
+  document.getElementById('posSearch').value = '';
+  document.getElementById('posSearchClear').style.display = 'none';
+  renderCatalogGrid();
+  document.getElementById('posSearch').focus();
+}
+
+function setPosCat(cat) {
+  currentCat = cat;
+  document.querySelectorAll('#posCatPills .pos-pill').forEach(b => {
+    b.classList.toggle('active', b.dataset.cat === cat);
+  });
+  renderCatalogGrid();
+}
+
+function renderCatalogGrid() {
+  const q = normalizeText(document.getElementById('posSearch').value);
+  const onlyInStock = document.getElementById('chkOnlyInStock').checked;
+
+  const list = groupedProducts.filter(g => {
+    if (onlyInStock && Number(g._totalStock || 0) <= 0) return false;
+    if (currentCat !== 'all' && !matchesCategoryFilter(g, currentCat)) return false;
+    if (q) {
+      const hay = normalizeText([
+        g._displayName, g.nombre, g.marca, g.categoria, g.sku,
+        ...g._sizeVariants.map(v => `${v.sku || ''} ${v.tamano || ''} ${v.tono || ''}`)
+      ].join(' '));
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => {
+    const aShap = a._sizeVariants.reduce((s, v) => s + Number(v.stock_fisico || 0), 0);
+    const bShap = b._sizeVariants.reduce((s, v) => s + Number(v.stock_fisico || 0), 0);
+    return (bShap > 0 ? 1 : 0) - (aShap > 0 ? 1 : 0)
+      || (Number(b._totalStock || 0) > 0 ? 1 : 0) - (Number(a._totalStock || 0) > 0 ? 1 : 0)
+      || a._displayName.localeCompare(b._displayName);
+  });
+
+  const grid = document.getElementById('posCatalogGrid');
+  if (!list.length) {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:44px 16px;color:var(--pos-muted);">
+      <div style="font-size:2rem;margin-bottom:6px;">🔍</div>
+      <div style="font-weight:700;color:var(--pos-navy);">No se encontraron productos</div>
+      <div style="font-size:0.82rem;margin-top:4px;">Prueba otro nombre, marca o desmarca "Solo disponibles".</div>
+    </div>`;
+    return;
+  }
+
+  grid.innerHTML = list.map(g => {
+    const sv = g._sizeVariants || [g];
+    const multiSize = sv.length > 1;
+    const totalShap = sv.reduce((s, v) => s + Number(v.stock_fisico || 0), 0);
+    const totalCasa = sv.reduce((s, v) => s + Number(v.stock_online || 0), 0);
+    const totalAll = Number(g._totalStock || 0);
+    const isOut = totalAll <= 0;
+
+    let stockBadge = `<span class="pos-stock-tag zero">Agotado</span>`;
+    if (totalShap > 0) stockBadge = `<span class="pos-stock-tag shap">🏬 ${totalShap}${totalCasa > 0 ? ` · 🌐 ${totalCasa}` : ''}</span>`;
+    else if (totalCasa > 0) stockBadge = `<span class="pos-stock-tag casa">🌐 Casa: ${totalCasa}</span>`;
+
+    const shadeSum = getAvailableShadesSummary(g);
+    const multiShade = shadeSum.total > 1;
+    const isAroma = normalizeText(g.linea) === 'selfcare';
+    let metaParts = [];
+    if (multiSize) metaParts.push(`📏 ${sv.length} tamaños`);
+    else if (g.tamano) metaParts.push(g.tamano);
+    if (multiShade) metaParts.push(`${isAroma ? '🌸' : '🎨'} ${shadeSum.tracked ? `${shadeSum.available}/${shadeSum.total}` : shadeSum.total} ${isAroma ? 'aromas' : 'tonos'}`);
+
+    const priceTxt = (multiSize && g._minPrice < g._maxPrice)
+      ? `Desde ${formatCurrency(g._minPrice)}`
+      : formatCurrency(g.precio_final);
+
+    return `
+      <div class="pos-card ${isOut ? 'out' : ''}" onclick="onProductCardTap(${g.id})">
+        <div class="pos-card-img">
+          <img src="${resolveImageUrl(g.imagen_url)}" onerror="handleImgError(this)" alt="${escapeHtml(g._displayName)}" loading="lazy"/>
+          ${Number(g._maxDiscount || 0) > 0 ? `<span class="pos-disc-tag">-${g._maxDiscount}%</span>` : ''}
+          ${stockBadge}
+        </div>
+        <div class="pos-card-body">
+          <div class="pos-card-brand">${escapeHtml(g.marca || 'Shiny Skin')}</div>
+          <div class="pos-card-name">${escapeHtml(g._displayName)}</div>
+          ${metaParts.length ? `<div class="pos-card-meta">${escapeHtml(metaParts.join(' · '))}</div>` : ''}
+          <div class="pos-card-foot">
+            <div class="pos-card-price">${priceTxt}</div>
+            ${!isOut ? `<span class="pos-card-add-ico">${(multiSize || multiShade) ? '🎨' : '+'}</span>` : ''}
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function onProductCardTap(repId) {
+  const g = groupedProducts.find(x => x.id === repId);
+  if (!g || Number(g._totalStock || 0) <= 0) return;
+
+  const sv = g._sizeVariants || [g];
+  const shades = g.tono ? String(g.tono).split(',').map(s => s.trim()).filter(Boolean) : [];
+  if (sv.length === 1 && shades.length <= 1) {
+    // Producto simple: agregar en 1 toque
+    addLineToCart(g, '', 1);
+    return;
+  }
+  openVariantModal(g);
+}
+
+function openVariantModal(g) {
+  vmGroup = g;
+  const sv = g._sizeVariants || [g];
+  vmActiveProd = sv.find(v => Number(v.stock_fisico || 0) > 0) || sv.find(v => Number(v.stock || 0) > 0) || sv[0];
+  pickDefaultVmShade();
+  vmQty = 1;
+  renderVariantModal();
+  document.getElementById('variantModal').classList.add('open');
+}
+
+function pickDefaultVmShade() {
+  const shades = vmActiveProd && vmActiveProd.tono
+    ? String(vmActiveProd.tono).split(',').map(s => s.trim()).filter(Boolean)
+    : [];
+  if (shades.length > 1) {
+    const firstShap = shades.find(sh => getProductShadeStockInfo(vmActiveProd, sh).fisico > 0);
+    const firstAny = shades.find(sh => getProductShadeStockInfo(vmActiveProd, sh).stock > 0);
+    vmSelectedShade = firstShap || firstAny || shades[0];
+  } else {
+    vmSelectedShade = '';
+  }
+}
+
+function selectVmSize(prodId) {
+  const sv = vmGroup._sizeVariants || [vmGroup];
+  const next = sv.find(v => v.id === prodId);
+  if (!next) return;
+  vmActiveProd = next;
+  pickDefaultVmShade();
+  vmQty = 1;
+  renderVariantModal();
+}
+
+function selectVmShade(shade) {
+  vmSelectedShade = shade;
+  vmQty = 1;
+  renderVariantModal();
+}
+
+function getVmAvailableForAdd() {
+  if (!vmActiveProd) return 0;
+  const shades = vmActiveProd.tono ? String(vmActiveProd.tono).split(',').map(s => s.trim()).filter(Boolean) : [];
+  const chosenTono = shades.length > 1 ? vmSelectedShade : '';
+  const st = getProductShadeStockInfo(vmActiveProd, chosenTono);
+  const alreadyInCart = cart
+    .filter(c => c.product_id === vmActiveProd.id && (c.tono || '') === chosenTono)
+    .reduce((s, c) => s + Number(c.cantidad || 0), 0);
+  return Math.max(0, st.stock - alreadyInCart);
+}
+
+function renderVariantModal() {
+  if (!vmGroup || !vmActiveProd) return;
+  const sv = vmGroup._sizeVariants || [vmGroup];
+  const shades = vmActiveProd.tono ? String(vmActiveProd.tono).split(',').map(s => s.trim()).filter(Boolean) : [];
+  const chosenTono = shades.length > 1 ? vmSelectedShade : '';
+  const stInfo = getProductShadeStockInfo(vmActiveProd, chosenTono);
+  const availAdd = getVmAvailableForAdd();
+  if (availAdd > 0) vmQty = Math.max(1, Math.min(vmQty, availAdd));
+  else vmQty = 1;
+
+  const shImgs = vmActiveProd.imagenes_tonos || {};
+  const previewUrl = (chosenTono && shImgs[chosenTono]) ? shImgs[chosenTono] : vmActiveProd.imagen_url;
+
+  document.getElementById('vmBrand').textContent = vmActiveProd.marca || 'Shiny Skin';
+  document.getElementById('vmTitle').textContent = sv.length > 1 ? vmGroup._displayName : vmActiveProd.nombre;
+  document.getElementById('vmImg').src = resolveImageUrl(previewUrl);
+  document.getElementById('vmPrice').textContent = formatCurrency(vmActiveProd.precio_final);
+  document.getElementById('vmSkuLine').textContent = `SKU: ${vmActiveProd.sku || '—'}${vmActiveProd.tamano ? ` · ${vmActiveProd.tamano}` : ''}`;
+
+  const stEl = document.getElementById('vmStockLine');
+  if (stInfo.stock > 0) {
+    stEl.style.color = '#059669';
+    stEl.textContent = `✅ Disponible: ${stInfo.stock} uds (🏬 SHAP: ${stInfo.fisico} · 🌐 Casa: ${stInfo.online})`;
+  } else {
+    stEl.style.color = '#dc2626';
+    stEl.textContent = `❌ Agotado${chosenTono ? ` en "${chosenTono}"` : ''}`;
+  }
+
+  // Tamaños
+  const szSec = document.getElementById('vmSizeSection');
+  if (sv.length > 1) {
+    szSec.style.display = 'block';
+    document.getElementById('vmSizePills').innerHTML = sv.map(v => {
+      const lbl = getSizeVariantLabel(v) || v.nombre;
+      const out = Number(v.stock || 0) <= 0;
+      return `<button type="button" class="var-pill ${v.id === vmActiveProd.id ? 'active' : ''} ${out ? 'out' : ''}" onclick="selectVmSize(${v.id})">
+        <span class="v-lbl">${escapeHtml(lbl)}</span>
+        <span style="opacity:0.85;">· ${formatCurrency(v.precio_final)}</span>
+        ${out ? '<span style="font-size:0.68rem;">(Agotado)</span>' : ''}
+      </button>`;
+    }).join('');
+  } else {
+    szSec.style.display = 'none';
+  }
+
+  // Tonos / Aromas
+  const shSec = document.getElementById('vmShadeSection');
+  if (shades.length > 1) {
+    const isAroma = normalizeText(vmActiveProd.linea) === 'selfcare';
+    shSec.style.display = 'block';
+    document.getElementById('vmShadeHeading').textContent = isAroma ? '🌸 Selecciona aroma' : '🎨 Selecciona tono / variante';
+    document.getElementById('vmShadePills').innerHTML = shades.map(sh => {
+      const si = getProductShadeStockInfo(vmActiveProd, sh);
+      const out = si.stock <= 0;
+      return `<button type="button" class="var-pill ${sh === vmSelectedShade ? 'active' : ''} ${out ? 'out' : ''}" onclick="selectVmShade('${escapeHtml(sh).replace(/'/g, "\\'")}')">
+        <span class="v-lbl">${escapeHtml(sh)}</span>
+        <span style="font-size:0.7rem;opacity:0.85;">${out ? '(Agotado)' : `· ${si.stock}`}</span>
+      </button>`;
+    }).join('');
+  } else {
+    shSec.style.display = 'none';
+  }
+
+  document.getElementById('vmQtyVal').textContent = vmQty;
+  const addBtn = document.getElementById('vmAddBtn');
+  addBtn.disabled = availAdd <= 0;
+  addBtn.textContent = availAdd <= 0
+    ? (stInfo.stock <= 0 ? 'Agotado en esta variante' : 'Ya está todo en la venta')
+    : `+ Agregar (${formatCurrency(vmActiveProd.precio_final * vmQty)})`;
+}
+
+function changeVmQty(delta) {
+  const maxAdd = getVmAvailableForAdd();
+  if (maxAdd <= 0) return;
+  vmQty = Math.max(1, Math.min(maxAdd, vmQty + delta));
+  renderVariantModal();
+}
+
+function confirmAddVariant() {
+  if (!vmActiveProd) return;
+  const shades = vmActiveProd.tono ? String(vmActiveProd.tono).split(',').map(s => s.trim()).filter(Boolean) : [];
+  const chosenTono = shades.length > 1 ? vmSelectedShade : '';
+  addLineToCart(vmActiveProd, chosenTono, vmQty);
+  closeVariantModal();
+}
+
+function closeVariantModal() {
+  document.getElementById('variantModal').classList.remove('open');
+}
+
+function addLineToCart(prod, tono, qty) {
+  const stInfo = getProductShadeStockInfo(prod, tono);
+  const existing = cart.find(c => c.product_id === prod.id && (c.tono || '') === (tono || ''));
+  const curQty = existing ? existing.cantidad : 0;
+  if (curQty + qty > stInfo.stock) {
+    showToast(`Solo hay ${stInfo.stock} uds disponibles${tono ? ` de "${tono}"` : ''}.`, 'error');
+    return;
+  }
+  const shImgs = prod.imagenes_tonos || {};
+  const imgUrl = (tono && shImgs[tono]) ? shImgs[tono] : prod.imagen_url;
+  if (existing) {
+    existing.cantidad += qty;
+    existing.stock_max = stInfo.stock;
+  } else {
+    cart.push({
+      product_id: prod.id,
+      nombre: prod.nombre,
+      tono: tono || '',
+      tamano: prod.tamano || '',
+      precio: Number(prod.precio_final || 0),
+      imagen: imgUrl,
+      stock_max: stInfo.stock,
+      cantidad: qty,
+    });
+  }
+  renderTicket();
+  showToast(`+ ${prod.nombre.split(' ').slice(0, 3).join(' ')}${tono ? ` (${tono})` : ''}`, 'success');
+}
+
+function changeCartQty(idx, delta) {
+  const it = cart[idx];
+  if (!it) return;
+  const next = it.cantidad + delta;
+  if (next <= 0) {
+    cart.splice(idx, 1);
+  } else if (next > it.stock_max) {
+    showToast(`Máximo disponible: ${it.stock_max} uds.`, 'error');
+    return;
+  } else {
+    it.cantidad = next;
+  }
+  renderTicket();
+}
+
+function removeCartLine(idx) {
+  cart.splice(idx, 1);
+  renderTicket();
+}
+
+function clearCart() {
+  cart = [];
+  document.getElementById('posClienteNombre').value = '';
+  document.getElementById('posCashInput').value = '';
+  document.getElementById('posDiscountPct').value = '0';
+  renderTicket();
+}
+
+function setPayMethod(m) {
+  payMethod = m;
+  document.querySelectorAll('.pay-btn[data-pay]').forEach(b => b.classList.toggle('active', b.dataset.pay === m));
+  document.getElementById('cashPayBox').style.display = m === 'efectivo' ? 'block' : 'none';
+  renderTicket();
+}
+
+function getTotals() {
+  const subtotal = Math.round(cart.reduce((s, i) => s + i.precio * i.cantidad, 0) * 100) / 100;
+  let descPct = 0;
+  if (colConfig && colConfig.permitir_descuentos) {
+    const rawPct = parseFloat(document.getElementById('posDiscountPct').value) || 0;
+    descPct = Math.max(0, Math.min(Number(colConfig.max_descuento_pct || 10), rawPct));
+  }
+  const descuento = Math.round(subtotal * (descPct / 100) * 100) / 100;
+  const total = Math.max(0, Math.round((subtotal - descuento) * 100) / 100);
+  return { subtotal, descPct, descuento, total };
+}
+
+function setQuickBill(val) {
+  const { total } = getTotals();
+  document.getElementById('posCashInput').value = val === 'exact' ? total.toFixed(2) : String(val);
+  renderTicket();
+}
+
+function renderTicket() {
+  const totalUds = cart.reduce((s, i) => s + i.cantidad, 0);
+  document.getElementById('ticketCount').textContent = totalUds;
+
+  const box = document.getElementById('ticketItems');
+  if (!cart.length) {
+    box.innerHTML = '<div class="ticket-empty">🛍️ Toca cualquier producto del catálogo para agregarlo a esta venta</div>';
+  } else {
+    box.innerHTML = cart.map((it, idx) => `
+      <div class="ticket-row">
+        <img src="${resolveImageUrl(it.imagen)}" onerror="handleImgError(this)" alt=""/>
+        <div class="ticket-row-info">
+          <div class="ticket-row-name">${escapeHtml(it.nombre)}</div>
+          <div class="ticket-row-sub">
+            ${it.tono ? `<strong style="color:var(--pos-accent);">${escapeHtml(it.tono)}</strong> · ` : ''}
+            ${formatCurrency(it.precio)} c/u
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+          <div class="ticket-stepper">
+            <button type="button" onclick="changeCartQty(${idx}, -1)">–</button>
+            <span>${it.cantidad}</span>
+            <button type="button" onclick="changeCartQty(${idx}, 1)">+</button>
+          </div>
+          <div style="font-size:0.8rem;font-weight:800;color:var(--pos-navy);">${formatCurrency(it.precio * it.cantidad)}</div>
+        </div>
+      </div>`).join('');
+  }
+
+  const { subtotal, descuento, total } = getTotals();
+  document.getElementById('totSub').textContent = formatCurrency(subtotal);
+  document.getElementById('totDescRow').style.display = descuento > 0 ? 'flex' : 'none';
+  document.getElementById('totDesc').textContent = `-${formatCurrency(descuento)}`;
+  document.getElementById('totGrand').textContent = formatCurrency(total);
+
+  const vueltoEl = document.getElementById('vueltoPill');
+  const rawCash = document.getElementById('posCashInput').value.trim();
+  let cashInsufficient = false;
+  if (payMethod === 'efectivo' && rawCash !== '' && total > 0) {
+    const recibido = parseFloat(rawCash) || 0;
+    if (recibido >= total) {
+      vueltoEl.className = 'vuelto-pill ok';
+      vueltoEl.textContent = `💵 Vuelto a entregar: ${formatCurrency(recibido - total)}`;
+    } else {
+      cashInsufficient = true;
+      vueltoEl.className = 'vuelto-pill warn';
+      vueltoEl.textContent = `⚠️ Faltan ${formatCurrency(total - recibido)} para completar el pago`;
+    }
+  } else {
+    vueltoEl.className = 'vuelto-pill';
+    vueltoEl.textContent = '';
+  }
+
+  const btn = document.getElementById('btnCobrar');
+  btn.disabled = !cart.length || cashInsufficient;
+  btn.textContent = `🧾 Cobrar ${formatCurrency(total)}`;
+
+  // Barra móvil
+  const mBar = document.getElementById('mobileCartBar');
+  mBar.classList.toggle('has-items', cart.length > 0);
+  document.getElementById('mobileCartSummary').textContent = `🛍️ ${totalUds} ud${totalUds !== 1 ? 's' : ''}`;
+  document.getElementById('mobileCartTotal').textContent = `Cobrar ${formatCurrency(total)} →`;
+}
+
+function toggleMobileTicket(open) {
+  const panel = document.getElementById('posTicketPanel');
+  const closeBtn = document.getElementById('btnCloseMobileTicket');
+  panel.classList.toggle('mobile-open', !!open);
+  if (closeBtn) closeBtn.style.display = open ? 'inline-block' : 'none';
+}
+
+async function submitColectivoSale() {
+  if (!cart.length) return;
+  const btn = document.getElementById('btnCobrar');
+  const { descPct, total } = getTotals();
+  const cliente = document.getElementById('posClienteNombre').value.trim() || 'Consumidor Final';
+  const rawCash = document.getElementById('posCashInput').value.trim();
+  const montoRecibido = (payMethod === 'efectivo' && rawCash !== '') ? parseFloat(rawCash) : null;
+
+  if (payMethod === 'efectivo' && montoRecibido !== null && montoRecibido < total) {
+    showToast('El efectivo recibido es menor al total a cobrar.', 'error');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = 'Procesando venta...';
+
+  try {
+    const res = await colFetch('/colectivo/venta', {
+      method: 'POST',
+      body: JSON.stringify({
+        nombre_cliente: cliente,
+        metodo_pago: payMethod,
+        monto_recibido: montoRecibido,
+        ...(descPct > 0 ? { descuento_pct: descPct } : {}),
+        items: cart.map(it => ({
+          product_id: it.product_id,
+          cantidad: it.cantidad,
+          ...(it.tono ? { tono: it.tono } : {}),
+        })),
+      })
+    });
+    lastReceipt = res.factura;
+    // Refrescar existencias actualizadas en memoria al instante
+    if (Array.isArray(res.productos_actualizados)) {
+      res.productos_actualizados.forEach(upd => {
+        const idx = rawProducts.findIndex(p => p.id === upd.id);
+        if (idx >= 0) rawProducts[idx] = upd;
+      });
+      groupedProducts = groupProductsForStorefront(rawProducts);
+      const totShap = rawProducts.reduce((s, p) => s + Number(p.stock_fisico || 0), 0);
+      const totDisp = rawProducts.filter(p => Number(p.stock || 0) > 0).length;
+      document.getElementById('posStockBanner').textContent = `🏬 ${totShap} uds en SHAP · ${totDisp} referencias disponibles`;
+      renderCatalogGrid();
+    }
+    toggleMobileTicket(false);
+    showReceiptModal(lastReceipt);
+  } catch (err) {
+    showToast(err.message || 'No se pudo completar la venta', 'error');
+    renderTicket();
+  }
+}
+
+function showReceiptModal(fac) {
+  const itemsHtml = (fac.items || []).map(it => `
+    <div class="receipt-line">
+      <span>${it.cantidad}× ${escapeHtml(it.nombre_producto)}</span>
+      <strong>${formatCurrency(it.subtotal)}</strong>
+    </div>`).join('');
+
+  document.getElementById('receiptPrintArea').innerHTML = `
+    <div class="receipt-head">
+      <img src="img/SHINY LOGO 1.jpg" alt="Shiny Skin"/>
+      <div style="font-weight:900;font-size:1rem;color:#0f2942;">SHINY SKIN NICARAGUA</div>
+      <div style="font-size:0.74rem;color:#64748b;">Concept Store · Camino de Oriente</div>
+      <div style="font-size:0.8rem;font-weight:800;margin-top:4px;">${escapeHtml(fac.numero_factura)}</div>
+    </div>
+    <div style="font-size:0.78rem;color:#475569;margin-bottom:8px;">
+      <div><strong>Fecha:</strong> ${formatDateTime(fac.fecha)}</div>
+      <div><strong>Atendido por:</strong> ${escapeHtml(fac.emisor || colSeller?.nombre || 'Colectivo')}</div>
+      <div><strong>Cliente:</strong> ${escapeHtml(fac.nombre_cliente || 'Consumidor Final')}</div>
+      <div><strong>Pago:</strong> ${escapeHtml(formatPaymentMethodLabel(fac.metodo_pago))}</div>
+    </div>
+    <div style="border-top:1px dashed #cbd5e1;border-bottom:1px dashed #cbd5e1;padding:8px 0;margin:8px 0;">
+      ${itemsHtml}
+    </div>
+    <div class="receipt-line"><span>Subtotal</span><span>${formatCurrency(fac.subtotal)}</span></div>
+    ${Number(fac.descuento || 0) > 0 ? `<div class="receipt-line" style="color:#059669;"><span>Descuento</span><span>-${formatCurrency(fac.descuento)}</span></div>` : ''}
+    <div class="receipt-line" style="font-size:1.05rem;font-weight:900;color:#0f2942;margin-top:4px;">
+      <span>TOTAL PAGADO</span><span>${formatCurrency(fac.total)}</span>
+    </div>
+    ${fac.metodo_pago === 'efectivo' && fac.monto_recibido ? `
+      <div class="receipt-line" style="font-size:0.78rem;color:#475569;"><span>Recibido</span><span>${formatCurrency(fac.monto_recibido)}</span></div>
+      <div class="receipt-line" style="font-size:0.82rem;font-weight:800;color:#059669;"><span>Vuelto</span><span>${formatCurrency(fac.cambio || 0)}</span></div>
+    ` : ''}
+    <div style="text-align:center;font-size:0.74rem;color:#64748b;margin-top:12px;">✨ ¡Gracias por tu compra en Shiny Skin! ✨</div>
+  `;
+  document.getElementById('receiptModal').classList.add('open');
+}
+
+function shareReceiptWhatsApp() {
+  if (!lastReceipt) return;
+  const f = lastReceipt;
+  const lines = [
+    `*SHINY SKIN NICARAGUA* ✨`,
+    `Comprobante: *${f.numero_factura}*`,
+    `Cliente: ${f.nombre_cliente || 'Consumidor Final'}`,
+    `Atendido por: ${f.emisor || colSeller?.nombre || 'Colectivo'}`,
+    ``,
+    ...(f.items || []).map(it => `• ${it.cantidad}x ${it.nombre_producto} — ${formatCurrency(it.subtotal)}`),
+    ``,
+    `*TOTAL: ${formatCurrency(f.total)}* (${formatPaymentMethodLabel(f.metodo_pago)})`,
+    `¡Gracias por preferir Shiny Skin!`
+  ];
+  window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(lines.join('\n'))}`, '_blank');
+}
+
+function closeReceiptAndNewSale() {
+  document.getElementById('receiptModal').classList.remove('open');
+  clearCart();
+  document.getElementById('posSearch')?.focus();
+}
+
+async function openTodaySalesModal() {
+  document.getElementById('todaySalesModal').classList.add('open');
+  const body = document.getElementById('todaySalesBody');
+  body.innerHTML = 'Cargando...';
+  try {
+    const res = await colFetch('/colectivo/mis-ventas-hoy');
+    const ventas = res.ventas || [];
+    if (!ventas.length) {
+      body.innerHTML = '<div style="text-align:center;padding:28px;color:var(--pos-muted);">Aún no registras ventas hoy.</div>';
+      return;
+    }
+    body.innerHTML = `
+      <div style="padding:10px 12px;background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;margin-bottom:12px;display:flex;justify-content:space-between;font-weight:800;color:#065f46;">
+        <span>${ventas.length} venta${ventas.length !== 1 ? 's' : ''} hoy</span>
+        <span>${formatCurrency(res.total_hoy || 0)}</span>
+      </div>
+      ${ventas.map(v => `
+        <div style="padding:10px 0;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <div style="font-weight:800;color:var(--pos-navy);">${escapeHtml(v.numero_factura)} · ${escapeHtml(v.nombre_cliente)}</div>
+            <div style="font-size:0.75rem;color:var(--pos-muted);">${formatDateTime(v.fecha)} · ${escapeHtml(formatPaymentMethodLabel(v.metodo_pago))}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-weight:800;color:#059669;">${formatCurrency(v.total)}</div>
+            <button type="button" class="bill-btn" style="margin-top:4px;" onclick='showReceiptModal(${JSON.stringify(v).replace(/'/g, "&#39;")})'>🧾 Recibo</button>
+          </div>
+        </div>`).join('')}
+    `;
+  } catch (err) {
+    body.innerHTML = `<div style="color:#dc2626;padding:16px;">${escapeHtml(err.message)}</div>`;
+  }
+}
+
+initColectivoPos();
+</script>
+</body>
+</html>

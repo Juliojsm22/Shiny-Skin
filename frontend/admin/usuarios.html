@@ -19,6 +19,82 @@
 
   <div class="admin-content">
 
+    <!-- ===== CONTROL DEL PUNTO DE VENTA COLECTIVO (/colectivo) ===== -->
+    <div class="admin-card" id="colectivo" style="margin-bottom:22px;border:1px solid rgba(56,189,248,0.28);">
+      <div class="admin-card-header" style="flex-wrap:wrap;gap:12px;">
+        <div>
+          <div class="admin-card-title" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            🏪 Punto de Venta del Colectivo (Acceso por PIN)
+            <span id="colStatusBadge" class="status-badge status-entregado">Abierto</span>
+          </div>
+          <div style="font-size:0.78rem;color:rgba(188,210,233,0.72);margin-top:3px;">
+            Las chicas entran con su <strong>PIN de 4 dígitos</strong> sin correo ni contraseña y solo pueden registrar ventas (sin ver costos, márgenes ni anular).
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-admin-secondary" onclick="copyColectivoUrl()">📋 Copiar Enlace</button>
+          <a href="../colectivo.html" target="_blank" class="btn-admin-secondary" style="text-decoration:none;display:inline-flex;align-items:center;gap:5px;">🚀 Abrir Caja</a>
+          <button type="button" class="btn-admin-secondary" id="btnToggleColPos" onclick="toggleColectivoActivo()">🔒 Bloquear Caja</button>
+          <button type="button" class="btn-admin-primary" onclick="openColectivoSellerModal()">➕ Nueva Vendedora (PIN)</button>
+        </div>
+      </div>
+
+      <div class="admin-card-body" style="padding:16px 20px;">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px;">
+          <div style="padding:12px 14px;border-radius:12px;background:rgba(16,185,129,0.1);border:1px solid rgba(52,211,153,0.25);">
+            <div style="font-size:0.72rem;color:rgba(255,255,255,0.65);text-transform:uppercase;font-weight:700;">Vendido Hoy Colectivo</div>
+            <div style="font-size:1.3rem;font-weight:800;color:#34d399;" id="colHoyTotal">C$ 0.00</div>
+            <div style="font-size:0.74rem;color:rgba(188,210,233,0.7);" id="colHoyCount">0 ventas hoy</div>
+          </div>
+          <div style="padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);">
+            <div style="font-size:0.72rem;color:rgba(255,255,255,0.65);text-transform:uppercase;font-weight:700;">💵 Efectivo Hoy</div>
+            <div style="font-size:1.15rem;font-weight:800;color:#ffffff;" id="colHoyEfectivo">C$ 0.00</div>
+          </div>
+          <div style="padding:12px 14px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);">
+            <div style="font-size:0.72rem;color:rgba(255,255,255,0.65);text-transform:uppercase;font-weight:700;">🏦 Transf. / 💳 Tarjeta</div>
+            <div style="font-size:1.15rem;font-weight:800;color:#ffffff;" id="colHoyDigital">C$ 0.00</div>
+          </div>
+          <div style="padding:12px 14px;border-radius:12px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.25);">
+            <div style="font-size:0.72rem;color:rgba(255,255,255,0.65);text-transform:uppercase;font-weight:700;">Enlace Directo Tablet/PC</div>
+            <div style="font-size:0.84rem;font-weight:700;color:#7dd3fc;word-break:break-all;margin-top:4px;" id="colDirectUrlLabel">/colectivo</div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid var(--admin-border);margin-bottom:16px;font-size:0.82rem;">
+          <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;">
+            <input type="checkbox" id="chkColDesc" onchange="saveColectivoPerms()"/>
+            Permitir descuentos en caja
+          </label>
+          <label id="colMaxDescWrap" style="display:none;align-items:center;gap:6px;">
+            <span>Máx. %:</span>
+            <input type="number" id="inpColMaxDesc" min="1" max="50" value="10" style="width:62px;padding:4px 8px;" class="admin-form-control" onchange="saveColectivoPerms()"/>
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;">
+            <input type="checkbox" id="chkColVerHoy" onchange="saveColectivoPerms()"/>
+            Permitir ver sus ventas de hoy en el POS
+          </label>
+        </div>
+
+        <div class="admin-table-wrapper">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Vendedora Colectivo</th>
+                <th>Acceso PIN</th>
+                <th>Ventas Hoy</th>
+                <th>Último Ingreso</th>
+                <th>Estado</th>
+                <th>Control Admin</th>
+              </tr>
+            </thead>
+            <tbody id="colectivoSellersBody">
+              <tr><td colspan="6" style="text-align:center;padding:24px;">Cargando vendedoras...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
     <div class="admin-card">
       <div class="admin-card-header">
         <div class="admin-card-title">Cuentas registradas en SISCO</div>
@@ -45,6 +121,38 @@
       </div>
     </div>
 
+  </div>
+</div>
+
+<!-- Modal Rápido: Nueva / Editar Vendedora Colectivo (Solo Nombre + PIN) -->
+<div class="modal-overlay" id="colSellerModal" onclick="if(event.target===this)this.classList.remove('active')">
+  <div class="admin-modal" style="max-width:440px;">
+    <div class="modal-header">
+      <div class="modal-title" id="colModalTitle">🏪 Nueva Vendedora del Colectivo</div>
+      <button class="modal-close" onclick="document.getElementById('colSellerModal').classList.remove('active')">✕</button>
+    </div>
+    <form onsubmit="saveColectivoSeller(event)">
+      <input type="hidden" id="colSellerId" />
+      <div class="admin-form-grid">
+        <div class="admin-form-group admin-form-full">
+          <label class="admin-form-label">Nombre de la chica *</label>
+          <input class="admin-form-control" id="colNombre" required maxlength="100" placeholder="Ej. Sofía López" oninput="sanitizeFullNameInput(this)" />
+        </div>
+        <div class="admin-form-group admin-form-full">
+          <label class="admin-form-label" id="colPinLbl">PIN personal de acceso (4 dígitos) *</label>
+          <input class="admin-form-control" id="colPin" type="password" inputmode="numeric" pattern="\d{4,6}" minlength="4" maxlength="6" placeholder="Ej. 4829" oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)" />
+          <div style="font-size:0.74rem;color:rgba(188,210,233,0.68);margin-top:4px;">Solo necesitará marcar estos 4 números en <code>/colectivo</code> para abrir la caja.</div>
+        </div>
+        <div class="admin-form-group admin-form-full">
+          <label class="admin-form-label">Teléfono / WhatsApp (opcional)</label>
+          <input class="admin-form-control" id="colTel" type="tel" inputmode="tel" maxlength="16" placeholder="Ej. 8888-0000" oninput="sanitizeNiPhoneInput(this)" />
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
+        <button type="button" class="btn-admin-secondary" onclick="document.getElementById('colSellerModal').classList.remove('active')">Cancelar</button>
+        <button type="submit" class="btn-admin-primary">💾 Guardar Acceso PIN</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -105,6 +213,164 @@ if (!window.IS_ADMIN) {
 renderAdminSidebar('usuarios');
 
 let allUsers = [];
+let colectivoData = null;
+
+function getColectivoDirectUrl() {
+  const origin = window.location.origin && window.location.origin !== 'null' ? window.location.origin : '';
+  return origin ? `${origin}/colectivo` : '../colectivo.html';
+}
+
+async function loadColectivoAdmin() {
+  const urlLbl = document.getElementById('colDirectUrlLabel');
+  if (urlLbl) urlLbl.textContent = getColectivoDirectUrl();
+  try {
+    colectivoData = await api.colectivo.adminConfig();
+  } catch (err) {
+    document.getElementById('colectivoSellersBody').innerHTML = `<tr><td colspan="6" style="text-align:center;padding:20px;color:#f87171;">${escapeHtml(err.message || 'No se pudo cargar el módulo Colectivo')}</td></tr>`;
+    return;
+  }
+  const cfg = colectivoData.config || { activo: true, permitir_descuentos: false, max_descuento_pct: 10, ver_ventas_hoy: false };
+  const res = colectivoData.resumen_hoy || {};
+  const badge = document.getElementById('colStatusBadge');
+  const toggleBtn = document.getElementById('btnToggleColPos');
+  badge.textContent = cfg.activo ? '🟢 Caja Abierta' : '🔒 Bloqueada';
+  badge.className = `status-badge ${cfg.activo ? 'status-entregado' : 'status-cancelado'}`;
+  toggleBtn.textContent = cfg.activo ? '🔒 Bloquear Caja' : '🔓 Abrir Caja';
+
+  document.getElementById('colHoyTotal').textContent = formatCurrency(res.ingresos_hoy || 0);
+  document.getElementById('colHoyCount').textContent = `${res.total_ventas || 0} venta${res.total_ventas !== 1 ? 's' : ''} hoy`;
+  document.getElementById('colHoyEfectivo').textContent = formatCurrency(res.efectivo_hoy || 0);
+  document.getElementById('colHoyDigital').textContent = formatCurrency((res.transferencia_hoy || 0) + (res.tarjeta_hoy || 0));
+
+  document.getElementById('chkColDesc').checked = !!cfg.permitir_descuentos;
+  document.getElementById('inpColMaxDesc').value = cfg.max_descuento_pct ?? 10;
+  document.getElementById('colMaxDescWrap').style.display = cfg.permitir_descuentos ? 'inline-flex' : 'none';
+  document.getElementById('chkColVerHoy').checked = !!cfg.ver_ventas_hoy;
+
+  const sellers = colectivoData.vendedoras || [];
+  const tbody = document.getElementById('colectivoSellersBody');
+  if (!sellers.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:24px;color:rgba(255,255,255,0.5);">Aún no hay chicas registradas. Haz clic en "➕ Nueva Vendedora (PIN)".</td></tr>';
+    return;
+  }
+  tbody.innerHTML = sellers.map(v => {
+    const enabled = v.activo && v.pos_pin_enabled && v.tiene_pin;
+    return `
+      <tr style="${!enabled ? 'opacity:0.6;' : ''}">
+        <td>
+          <div class="table-product-name">${escapeHtml(v.nombre)}</div>
+          ${v.telefono ? `<div class="table-product-sku">${escapeHtml(v.telefono)}</div>` : ''}
+        </td>
+        <td>${v.tiene_pin ? '<span class="badge badge-info">🔑 PIN •••• activo</span>' : '<span class="badge badge-muted">Sin PIN</span>'}</td>
+        <td>
+          <div style="font-weight:700;color:#34d399;">${formatCurrency(v.monto_hoy || 0)}</div>
+          <div class="table-product-sku">${v.ventas_hoy || 0} venta${v.ventas_hoy !== 1 ? 's' : ''}</div>
+        </td>
+        <td style="font-size:0.78rem;">${v.ultimo_acceso ? formatDateTime(v.ultimo_acceso) : 'Sin ingresos aún'}</td>
+        <td><span class="status-badge ${enabled ? 'status-entregado' : 'status-cancelado'}">${enabled ? 'Habilitada' : 'Pausada'}</span></td>
+        <td>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn-table btn-table-edit" onclick="editColectivoSeller(${v.id})">🔑 PIN / Editar</button>
+            <button type="button" class="btn-table ${enabled ? 'btn-table-delete' : 'btn-table-view'}" onclick="toggleColectivoSeller(${v.id}, ${!enabled})">${enabled ? '🔒 Pausar' : '🔓 Habilitar'}</button>
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+function copyColectivoUrl() {
+  const url = getColectivoDirectUrl();
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => showToast(`Enlace copiado: ${url}`, 'success')).catch(() => prompt('Copia este enlace para el Colectivo:', url));
+  } else {
+    prompt('Copia este enlace para el Colectivo:', url);
+  }
+}
+
+async function toggleColectivoActivo() {
+  if (!colectivoData) return;
+  const next = !colectivoData.config.activo;
+  try {
+    await api.colectivo.updateAdminConfig({ activo: next });
+    showToast(next ? 'Caja del Colectivo abierta' : 'Caja del Colectivo bloqueada por Administración', next ? 'success' : 'info');
+    await loadColectivoAdmin();
+  } catch (err) {
+    showToast(err.message || 'Error al cambiar estado de la caja', 'error');
+  }
+}
+
+async function saveColectivoPerms() {
+  const permitir_descuentos = document.getElementById('chkColDesc').checked;
+  document.getElementById('colMaxDescWrap').style.display = permitir_descuentos ? 'inline-flex' : 'none';
+  const max_descuento_pct = parseFloat(document.getElementById('inpColMaxDesc').value) || 10;
+  const ver_ventas_hoy = document.getElementById('chkColVerHoy').checked;
+  try {
+    await api.colectivo.updateAdminConfig({ permitir_descuentos, max_descuento_pct, ver_ventas_hoy });
+    showToast('Permisos del POS Colectivo actualizados', 'success');
+    await loadColectivoAdmin();
+  } catch (err) {
+    showToast(err.message || 'No se pudieron guardar los permisos', 'error');
+  }
+}
+
+function openColectivoSellerModal(v = null) {
+  document.getElementById('colSellerId').value = v ? v.id : '';
+  document.getElementById('colModalTitle').textContent = v ? `🔑 Editar Acceso: ${v.nombre}` : '🏪 Nueva Vendedora del Colectivo';
+  document.getElementById('colNombre').value = v ? v.nombre : '';
+  document.getElementById('colTel').value = v ? (v.telefono || '') : '';
+  document.getElementById('colPin').value = '';
+  document.getElementById('colPin').required = !v || !v.tiene_pin;
+  document.getElementById('colPinLbl').textContent = (v && v.tiene_pin)
+    ? 'Nuevo PIN de 4 dígitos (dejar vacío para mantener el actual)'
+    : 'PIN personal de acceso (4 dígitos) *';
+  document.getElementById('colSellerModal').classList.add('active');
+}
+
+function editColectivoSeller(id) {
+  const v = (colectivoData?.vendedoras || []).find(x => x.id === id);
+  if (v) openColectivoSellerModal(v);
+}
+
+async function saveColectivoSeller(e) {
+  e.preventDefault();
+  const id = document.getElementById('colSellerId').value;
+  const nameCheck = validateFullName(document.getElementById('colNombre').value, true, 'El nombre de la vendedora');
+  if (!nameCheck.valid) { showToast(nameCheck.error, 'error'); return; }
+  const phoneCheck = validateNicaraguaPhone(document.getElementById('colTel').value, false, 'El teléfono');
+  if (!phoneCheck.valid) { showToast(phoneCheck.error, 'error'); return; }
+  const pin = document.getElementById('colPin').value.trim();
+  if ((!id || pin) && !/^\d{4,6}$/.test(pin)) {
+    showToast('Ingresa un PIN numérico de 4 a 6 dígitos (recomendado: 4 dígitos).', 'error');
+    return;
+  }
+
+  const payload = { nombre: nameCheck.value, telefono: phoneCheck.value };
+  if (pin) payload.pin = pin;
+
+  try {
+    if (id) await api.colectivo.updateVendedora(id, payload);
+    else await api.colectivo.createVendedora(payload);
+    showToast(id ? 'Acceso PIN actualizado' : `¡${nameCheck.value} ya puede entrar con su PIN en /colectivo!`, 'success');
+    document.getElementById('colSellerModal').classList.remove('active');
+    await Promise.all([loadColectivoAdmin(), loadUsers()]);
+  } catch (err) {
+    showToast(err.message || 'No se pudo guardar la vendedora', 'error');
+  }
+}
+
+async function toggleColectivoSeller(id, enable) {
+  try {
+    if (enable) {
+      await api.colectivo.updateVendedora(id, { pos_pin_enabled: true, activo: true });
+    } else {
+      await api.colectivo.updateVendedora(id, { pos_pin_enabled: false });
+    }
+    showToast(enable ? 'Acceso al Colectivo habilitado' : 'Acceso al Colectivo pausado', 'info');
+    await Promise.all([loadColectivoAdmin(), loadUsers()]);
+  } catch (err) {
+    showToast(err.message || 'No se pudo actualizar el estado (asegúrate de asignar un PIN primero)', 'error');
+  }
+}
 
 async function loadUsers() {
   try {
@@ -179,7 +445,7 @@ async function saveUser(e) {
     else await api.auth.createUsuario(payload);
     showToast('Cuenta guardada exitosamente', 'success');
     document.getElementById('userModal').classList.remove('active');
-    await loadUsers();
+    await Promise.all([loadColectivoAdmin(), loadUsers()]);
   } catch (err) {
     showToast(err.message || 'Error al guardar usuario', 'error');
   }
@@ -189,12 +455,13 @@ async function toggleUserActive(id) {
   try {
     const res = await api.auth.deleteUsuario(id);
     showToast(res.message || 'Estado actualizado', 'info');
-    await loadUsers();
+    await Promise.all([loadColectivoAdmin(), loadUsers()]);
   } catch (err) {
     showToast(err.message || 'No se pudo cambiar el estado', 'error');
   }
 }
 
+loadColectivoAdmin();
 loadUsers();
 </script>
 </body>

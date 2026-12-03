@@ -268,8 +268,9 @@ function renderFacturas() {
         ${f.telefono_cliente ? `<div class="table-product-sku">${f.telefono_cliente}</div>` : ''}
       </td>
       <td style="font-size:0.8rem;">
-        <div>${f.canal === 'online' ? '🌐 Online' : '🏬 Concept Store'}</div>
-        <div style="color:rgba(188,210,233,0.6);">${f.metodo_pago || 'efectivo'}</div>
+        <div>${f.canal === 'online' ? '🌐 Online' : '🏬 Colectivo'}</div>
+        <div style="color:rgba(188,210,233,0.75);font-weight:600;">👩‍💼 ${escapeHtml(f.emisor || 'Caja Shiny Skin')}</div>
+        <div style="color:rgba(188,210,233,0.55);">${f.metodo_pago || 'efectivo'}</div>
       </td>
       <td>${formatCurrency(f.subtotal)}</td>
       <td>${f.descuento > 0 ? `<span style="color:#fbbf24;">-${formatCurrency(f.descuento)}</span>` : '—'}</td>
