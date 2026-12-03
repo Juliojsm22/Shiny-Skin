@@ -13,6 +13,7 @@
   <header class="admin-topbar">
     <div class="topbar-title">🔐 Administración de Usuarios y Permisos (HU-14)</div>
     <div class="topbar-actions">
+      <button type="button" class="btn-admin-secondary" onclick="copyStaffUrl()" title="Copiar enlace privado para ingresar como Administración (no visible para clientes)">🔐 Copiar Enlace Admin</button>
       <button class="btn-admin-primary" onclick="openUserModal()">➕ Crear Usuario</button>
     </div>
   </header>
@@ -281,9 +282,19 @@ async function loadColectivoAdmin() {
 function copyColectivoUrl() {
   const url = getColectivoDirectUrl();
   if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).then(() => showToast(`Enlace copiado: ${url}`, 'success')).catch(() => prompt('Copia este enlace para el Colectivo:', url));
+    navigator.clipboard.writeText(url).then(() => showToast(`Enlace privado Colectivo copiado: ${url}`, 'success')).catch(() => prompt('Copia este enlace privado para el Colectivo:', url));
   } else {
-    prompt('Copia este enlace para el Colectivo:', url);
+    prompt('Copia este enlace privado para el Colectivo:', url);
+  }
+}
+
+function copyStaffUrl() {
+  const origin = window.location.origin && window.location.origin !== 'null' ? window.location.origin : '';
+  const url = origin ? `${origin}/staff` : 'staff.html';
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(() => showToast(`Enlace privado Admin copiado: ${url}`, 'success')).catch(() => prompt('Guarda este enlace privado de Administración:', url));
+  } else {
+    prompt('Guarda este enlace privado de Administración:', url);
   }
 }
 

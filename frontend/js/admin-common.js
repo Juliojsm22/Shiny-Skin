@@ -15,7 +15,7 @@
 
   // Redirección obligatoria si no es personal autorizado (admin o vendedor)
   if (!token || !user || !['admin', 'vendedor'].includes(user.rol)) {
-    window.location.replace('../login.html?next=' + encodeURIComponent(window.location.pathname));
+    window.location.replace('../staff.html?next=' + encodeURIComponent(window.location.pathname));
     return;
   }
 
@@ -45,7 +45,7 @@ function logout() {
     localStorage.removeItem('sisco_token');
     localStorage.removeItem('sisco_user');
   }
-  window.location.href = '../login.html';
+  window.location.href = '../staff.html';
 }
 
 function toggleAdminSidebar() {

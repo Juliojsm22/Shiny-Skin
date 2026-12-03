@@ -1924,7 +1924,7 @@ async function request(method, path, body = null, auth = false) {
       if (isAdminPage && !window._SISCO_REDIRECTING_AUTH) {
         window._SISCO_REDIRECTING_AUTH = true;
         clearActiveSession();
-        window.location.replace('../login.html?reason=expired&next=' + encodeURIComponent(window.location.pathname));
+        window.location.replace('../staff.html?reason=expired&next=' + encodeURIComponent(window.location.pathname));
       }
     }
 

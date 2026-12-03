@@ -114,6 +114,24 @@ def create_app(config_name='default'):
             'modulos': ['auth', 'productos', 'inventario', 'pedidos', 'facturas', 'clientes', 'gastos', 'cierre', 'dashboard', 'promocion', 'puntos']
         })
 
+    # Evitar que buscadores (Google/Bing) indexen accesos internos de Administración y Caja Colectivo
+    @app.route('/robots.txt')
+    def robots_txt():
+        body = (
+            "User-agent: *\n"
+            "Disallow: /admin\n"
+            "Disallow: /admin/\n"
+            "Disallow: /staff\n"
+            "Disallow: /staff.html\n"
+            "Disallow: /equipo\n"
+            "Disallow: /colectivo\n"
+            "Disallow: /colectivo.html\n"
+            "Disallow: /pos\n"
+            "Disallow: /caja\n"
+            "Disallow: /api/\n"
+        )
+        return body, 200, {'Content-Type': 'text/plain; charset=utf-8'}
+
     # Servir archivos del frontend (tienda pública + panel admin)
     @app.route('/', defaults={'path': ''})
     @app.route('/<path:path>')
@@ -123,6 +141,8 @@ def create_app(config_name='default'):
         clean_path = path.strip('/')
         if clean_path == 'admin':
             return send_from_directory(os.path.join(frontend_dir, 'admin'), 'dashboard.html')
+        if clean_path in ('staff', 'equipo'):
+            return send_from_directory(frontend_dir, 'staff.html')
         if clean_path in ('colectivo', 'pos', 'caja'):
             return send_from_directory(frontend_dir, 'colectivo.html')
         if clean_path:

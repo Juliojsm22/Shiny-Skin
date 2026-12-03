@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="robots" content="noindex, nofollow"/>
+  <title>Acceso Interno – Shiny Skin SISCO</title>
+  <link rel="stylesheet" href="css/main.css"/>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at top left, #1c446c 0%, #0d1f33 55%, #07121e 100%);
+      font-family: var(--font-body, 'Inter', system-ui, sans-serif);
+      color: #f8fafc;
+    }
+    .staff-card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(15, 31, 51, 0.94);
+      border: 1px solid rgba(148, 197, 255, 0.22);
+      border-radius: 24px;
+      padding: 34px 30px 28px;
+      box-shadow: 0 28px 60px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(16px);
+    }
+    .staff-brand {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .staff-brand img {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      object-fit: cover;
+      border: 2px solid rgba(148, 197, 255, 0.4);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35);
+      margin-bottom: 10px;
+    }
+    .staff-brand h1 {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .staff-brand p {
+      margin: 4px 0 0;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #7dd3fc;
+      font-weight: 700;
+    }
+    .staff-field {
+      margin-bottom: 15px;
+    }
+    .staff-field label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #93c5fd;
+      margin-bottom: 6px;
+    }
+    .staff-input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 197, 255, 0.26);
+      background: #091523;
+      color: #ffffff;
+      font-size: 0.92rem;
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .staff-input:focus {
+      border-color: #60a5fa;
+      box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.18);
+    }
+    .staff-input::placeholder { color: rgba(148, 163, 184, 0.45); }
+    .staff-btn {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 12px;
+      border: none;
+      background: linear-gradient(135deg, #256399, #3b82b6);
+      color: #ffffff;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 6px;
+      box-shadow: 0 10px 24px rgba(37, 99, 153, 0.35);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .staff-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .staff-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+    .staff-err {
+      display: none;
+      margin-bottom: 14px;
+      padding: 10px 13px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(248, 113, 113, 0.42);
+      color: #fecaca;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .staff-foot {
+      text-align: center;
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(148, 197, 255, 0.14);
+      font-size: 0.78rem;
+      color: #94a3b8;
+    }
+    .staff-foot a {
+      color: #7dd3fc;
+      text-decoration: none;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="staff-card">
+    <div class="staff-brand">
+      <img src="img/SHINY LOGO 1.jpg" alt="Shiny Skin"/>
+      <h1>Shiny Skin · SISCO</h1>
+      <p>🔒 Acceso Privado de Administración</p>
+    </div>
+
+    <div class="staff-err" id="staffErr"></div>
+
+    <form id="staffLoginForm" onsubmit="doStaffLogin(event)" autocomplete="on">
+      <div class="staff-field">
+        <label for="staffEmail">Correo o Usuario</label>
+        <input class="staff-input" id="staffEmail" name="username" type="text" placeholder="Ingresa tu usuario o correo" autocomplete="username" required/>
+      </div>
+      <div class="staff-field">
+        <label for="staffPass">Contraseña</label>
+        <input class="staff-input" id="staffPass" name="password" type="password" placeholder="••••••••" autocomplete="current-password" required/>
+      </div>
+      <button type="submit" class="staff-btn" id="staffLoginBtn">Ingresar al Panel</button>
+    </form>
+
+    <div class="staff-foot">
+      Uso exclusivo del equipo interno · <a href="index.html">Ir a tienda</a>
+    </div>
+  </div>
+
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script>
+(function checkExistingStaffSession() {
+  const reason = new URLSearchParams(window.location.search).get('reason');
+  if (reason === 'expired') {
+    const errEl = document.getElementById('staffErr');
+    errEl.textContent = 'Tu sesión expiró. Inicia sesión nuevamente.';
+    errEl.style.display = 'block';
+    return;
+  }
+  const sess = typeof getActiveSession === 'function' ? getActiveSession() : { token: null, user: null };
+  if (sess.token && sess.user && ['admin', 'vendedor'].includes(sess.user.rol) && sess.user.pos_scope !== 'colectivo') {
+    window.location.replace(sess.user.rol === 'admin' ? 'admin/dashboard.html' : 'admin/pedidos.html');
+  }
+})();
+
+async function doStaffLogin(e) {
+  e.preventDefault();
+  const btn = document.getElementById('staffLoginBtn');
+  const errEl = document.getElementById('staffErr');
+  errEl.style.display = 'none';
+  btn.disabled = true;
+  btn.textContent = 'Verificando...';
+
+  const identifier = document.getElementById('staffEmail').value.trim();
+  const password = document.getElementById('staffPass').value;
+
+  try {
+    const result = await api.auth.login({ email: identifier, username: identifier, password });
+    const userObj = result.user || result.usuario;
+    if (!userObj || !['admin', 'vendedor'].includes(userObj.rol)) {
+      if (typeof clearActiveSession === 'function') clearActiveSession();
+      throw new Error('Esta cuenta no tiene permisos de personal interno. Ingresa desde la tienda pública.');
+    }
+
+    if (typeof setActiveSession === 'function') {
+      setActiveSession(result.token, userObj);
+    } else {
+      localStorage.setItem('sisco_token', result.token);
+      localStorage.setItem('sisco_user', JSON.stringify(userObj));
+    }
+
+    const nextUrl = new URLSearchParams(window.location.search).get('next') || '';
+    if (userObj.rol === 'admin') {
+      const targetAdminPage = nextUrl.includes('/admin/') ? ('admin/' + nextUrl.split('/admin/').pop()) : 'admin/dashboard.html';
+      window.location.href = targetAdminPage;
+    } else {
+      const nextLeaf = nextUrl.includes('/admin/') ? nextUrl.split('/admin/').pop() : '';
+      const allowedSalesPages = ['pedidos.html', 'facturacion.html', 'clientes.html'];
+      window.location.href = allowedSalesPages.includes(nextLeaf) ? ('admin/' + nextLeaf) : 'admin/pedidos.html';
+    }
+  } catch (err) {
+    errEl.textContent = err.message || 'Credenciales incorrectas.';
+    errEl.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = 'Ingresar al Panel';
+  }
+}
+</script>
+</body>
+</html>

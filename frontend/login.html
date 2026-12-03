@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Acceso – SISCO Shiny Skin</title>
+  <title>Mi Cuenta – Shiny Skin</title>
   <link rel="stylesheet" href="css/main.css"/>
   <link rel="stylesheet" href="css/tienda.css"/>
 </head>
@@ -13,36 +13,28 @@
     <div class="login-logo">
       <img src="img/SHINY LOGO 1.jpg" alt="Shiny Skin Logo" />
       <div class="login-logo-text">Shiny Skin</div>
-      <div style="font-size:0.74rem;color:var(--color-primary);margin-top:2px;font-weight:700;text-transform:uppercase;letter-spacing:1.4px;">Sistema Omnicanal SISCO</div>
+      <div style="font-size:0.74rem;color:var(--color-primary);margin-top:2px;font-weight:700;text-transform:uppercase;letter-spacing:1.4px;">Mi Cuenta · Club Shiny Points ⭐</div>
     </div>
 
     <div class="login-tabs" id="authTabs">
       <div class="login-tab active" id="tabLogin" onclick="switchTab('login')">Iniciar sesión</div>
       <div class="login-tab" id="tabRegister" onclick="switchTab('register')">Crear cuenta</div>
-      <div class="login-tab" id="tabRecover" onclick="switchTab('recover')">Recuperar</div>
+      <div class="login-tab" id="tabRecover" onclick="switchTab('recover')">Ayuda</div>
     </div>
 
-    <!-- Login Form -->
-    <form id="loginForm" onsubmit="doLogin(event)">
-      <p class="login-subtitle">Ingresa con tu correo electrónico o nombre de usuario</p>
+    <!-- Login Form (100% Clientes) -->
+    <form id="loginForm" onsubmit="doLogin(event)" autocomplete="on">
+      <p class="login-subtitle">Ingresa con tu correo electrónico para ver tus puntos y pedidos</p>
       <div class="form-group" style="margin-bottom:14px;">
-        <label class="form-label" for="loginEmail">Correo o Usuario</label>
-        <input class="form-control" id="loginEmail" type="text" placeholder="admin@shinyskin.ni o admin" required value="admin@shinyskin.ni"/>
+        <label class="form-label" for="loginEmail">Correo electrónico</label>
+        <input class="form-control" id="loginEmail" name="email" type="email" placeholder="tucorreo@ejemplo.com" autocomplete="email" required/>
       </div>
       <div class="form-group" style="margin-bottom:18px;">
         <label class="form-label" for="loginPass">Contraseña</label>
-        <input class="form-control" id="loginPass" type="password" placeholder="••••••••" required value="admin123"/>
+        <input class="form-control" id="loginPass" name="password" type="password" placeholder="Tu contraseña" autocomplete="current-password" required/>
       </div>
 
-      <div style="background:var(--color-surface-2);border:1px solid var(--color-surface-3);border-radius:var(--radius-md);padding:12px;margin-bottom:18px;font-size:0.78rem;color:var(--color-text-muted);line-height:1.6;">
-        <div style="font-weight:700;color:var(--color-primary-darker);margin-bottom:3px;">🔑 Accesos rápidos de demostración:</div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
-          <button type="button" class="badge badge-primary" style="cursor:pointer;border:none;" onclick="fillDemo('admin@shinyskin.ni','admin123')">👩‍💼 Admin (admin123)</button>
-          <button type="button" class="badge badge-info" style="cursor:pointer;border:none;" onclick="fillDemo('ventas@shinyskin.ni','ventas123')">🛍️ Vendedora (ventas123)</button>
-        </div>
-      </div>
-
-      <button type="submit" class="btn btn-primary btn-lg" style="width:100%;" id="loginBtn">Ingresar al sistema</button>
+      <button type="submit" class="btn btn-primary btn-lg" style="width:100%;" id="loginBtn">Iniciar sesión</button>
       <div style="text-align:center;margin-top:14px;font-size:0.82rem;color:var(--color-text-muted);">
         <a onclick="switchTab('recover')" style="color:var(--color-primary-dark);cursor:pointer;font-weight:600;">¿Olvidaste tu contraseña?</a>
       </div>
@@ -75,38 +67,21 @@
       <button type="submit" class="btn btn-primary btn-lg" style="width:100%;" id="regBtn">Crear mi cuenta</button>
     </form>
 
-    <!-- Password Recovery Form (FRQ-0004) -->
-    <form id="recoverForm" style="display:none;" onsubmit="doRecover(event)">
-      <p class="login-subtitle">Recupera el acceso a tu cuenta SISCO 🔐</p>
-      <div id="recoverStep1">
-        <div class="form-group" style="margin-bottom:16px;">
-          <label class="form-label" for="recEmail">Correo electrónico registrado *</label>
-          <input class="form-control" id="recEmail" type="email" placeholder="admin@shinyskin.ni" />
-        </div>
-        <button type="button" class="btn btn-primary" style="width:100%;" onclick="requestResetCode()" id="btnReqCode">Generar código de recuperación</button>
+    <!-- Password Help Form -->
+    <div id="recoverForm" style="display:none;">
+      <p class="login-subtitle">¿Olvidaste tu contraseña de Club Shiny? 💬</p>
+      <div style="background:var(--color-surface-2);border:1px solid var(--color-surface-3);border-radius:14px;padding:14px;font-size:0.83rem;color:var(--color-text-muted);line-height:1.6;margin-bottom:16px;">
+        Por tu seguridad y para proteger tus <strong>Puntos Club Shiny</strong>, escríbenos a nuestro WhatsApp oficial indicando tu nombre y correo registrado para restablecer tu acceso en minutos.
       </div>
-
-      <div id="recoverStep2" style="display:none;margin-top:14px;">
-        <div class="alert alert-info" style="margin-bottom:14px;font-size:0.8rem;" id="resetTokenHint"></div>
-        <div class="form-group" style="margin-bottom:12px;">
-          <label class="form-label" for="recToken">Código de verificación *</label>
-          <input class="form-control" id="recToken" type="text" placeholder="Código de 6 dígitos" />
-        </div>
-        <div class="form-group" style="margin-bottom:18px;">
-          <label class="form-label" for="recNewPass">Nueva contraseña *</label>
-          <input class="form-control" id="recNewPass" type="password" placeholder="Mínimo 6 caracteres" minlength="6" />
-        </div>
-        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;" id="btnResetPass">Actualizar contraseña</button>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label class="form-label" for="recEmail">Tu correo registrado</label>
+        <input class="form-control" id="recEmail" type="email" placeholder="tucorreo@ejemplo.com" />
       </div>
-    </form>
-
-    <div style="margin-top:18px;padding:12px 14px;background:linear-gradient(135deg,rgba(15,41,66,0.06),rgba(37,99,153,0.1));border:1px solid rgba(37,99,153,0.22);border-radius:14px;text-align:center;">
-      <div style="font-size:0.78rem;color:var(--color-text-muted);margin-bottom:6px;font-weight:600;">¿Eres vendedora del Colectivo?</div>
-      <a href="colectivo.html" class="btn btn-outline btn-sm" style="width:100%;justify-content:center;font-weight:700;">🏪 Entrar a Caja Colectivo con PIN →</a>
+      <button type="button" class="btn btn-primary btn-lg" style="width:100%;" onclick="openWhatsAppRecovery()">💬 Solicitar ayuda por WhatsApp</button>
     </div>
 
-    <div style="text-align:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--color-surface-3);">
-      <a href="index.html" style="font-size:0.83rem;color:var(--color-primary-dark);font-weight:600;">← Volver a la tienda pública (sin iniciar sesión)</a>
+    <div style="text-align:center;margin-top:18px;padding-top:14px;border-top:1px solid var(--color-surface-3);">
+      <a href="index.html" style="font-size:0.83rem;color:var(--color-primary-dark);font-weight:600;">← Volver a la tienda Shiny Skin</a>
     </div>
   </div>
 </div>
@@ -118,14 +93,9 @@ if (window.location.hash === '#register') setTimeout(() => switchTab('register')
 (function checkSessionNotice() {
   const reason = new URLSearchParams(window.location.search).get('reason');
   if (reason === 'expired') {
-    setTimeout(() => showToast('Tu sesión expiró o cambió el servidor. Inicia sesión nuevamente.', 'info'), 150);
+    setTimeout(() => showToast('Tu sesión expiró. Inicia sesión nuevamente.', 'info'), 150);
   }
 })();
-
-function fillDemo(user, pass) {
-  document.getElementById('loginEmail').value = user;
-  document.getElementById('loginPass').value = pass;
-}
 
 function switchTab(tab) {
   document.getElementById('tabLogin').classList.toggle('active', tab === 'login');
@@ -148,6 +118,13 @@ async function doLogin(e) {
   try {
     const result = await api.auth.login({ email: identifier, username: identifier, password });
     const userObj = result.user || result.usuario;
+
+    // La puerta pública de clientes nunca expone accesos internos de personal
+    if (userObj && userObj.rol !== 'cliente') {
+      if (typeof clearActiveSession === 'function') clearActiveSession();
+      throw new Error('Credenciales no válidas para cuenta de cliente.');
+    }
+
     if (typeof setActiveSession === 'function') {
       setActiveSession(result.token, userObj);
     } else {
@@ -155,22 +132,13 @@ async function doLogin(e) {
       localStorage.setItem('sisco_user', JSON.stringify(userObj));
     }
     const nextUrl = new URLSearchParams(window.location.search).get('next') || '';
-    if (userObj && userObj.rol === 'admin') {
-      const targetAdminPage = nextUrl.includes('/admin/') ? ('admin/' + nextUrl.split('/admin/').pop()) : 'admin/dashboard.html';
-      window.location.href = targetAdminPage;
-    } else if (userObj && userObj.rol === 'vendedor') {
-      const nextLeaf = nextUrl.includes('/admin/') ? nextUrl.split('/admin/').pop() : '';
-      const allowedSalesPages = ['pedidos.html', 'facturacion.html', 'clientes.html'];
-      window.location.href = allowedSalesPages.includes(nextLeaf) ? ('admin/' + nextLeaf) : 'admin/pedidos.html';
-    } else {
-      const allowedPublicNext = ['index.html', 'tienda.html', 'carrito.html', 'checkout.html'];
-      const leaf = (nextUrl.split('/').pop() || '').split('?')[0];
-      window.location.href = allowedPublicNext.includes(leaf) ? leaf : 'index.html';
-    }
+    const allowedPublicNext = ['index.html', 'tienda.html', 'carrito.html', 'checkout.html'];
+    const leaf = (nextUrl.split('/').pop() || '').split('?')[0];
+    window.location.href = allowedPublicNext.includes(leaf) ? leaf : 'index.html';
   } catch (err) {
     showToast(err.message || 'Credenciales incorrectas.', 'error');
     btn.disabled = false;
-    btn.textContent = 'Ingresar al sistema';
+    btn.textContent = 'Iniciar sesión';
   }
 }
 
@@ -216,42 +184,15 @@ async function doRegister(e) {
   }
 }
 
-async function requestResetCode() {
-  const email = document.getElementById('recEmail').value.trim();
-  if (!email) { showToast('Ingresa tu correo electrónico registrado.', 'error'); return; }
-  const btn = document.getElementById('btnReqCode');
-  btn.disabled = true;
-  try {
-    const res = await api.auth.forgotPassword({ email });
-    const code = res.codigo_demo || res.reset_token;
-    document.getElementById('recoverStep2').style.display = 'block';
-    document.getElementById('resetTokenHint').innerHTML = code
-      ? `Código generado para entorno académico: <strong>${code}</strong> (válido por 30 min).`
-      : (res.message || 'Revisa tu correo e ingresa el código de verificación.');
-    if (code) document.getElementById('recToken').value = code;
-  } catch (err) {
-    showToast(err.message || 'Error al solicitar código.', 'error');
-  } finally {
-    btn.disabled = false;
-  }
-}
-
-async function doRecover(e) {
-  e.preventDefault();
-  const email = document.getElementById('recEmail').value.trim();
-  const token = document.getElementById('recToken').value.trim();
-  const new_password = document.getElementById('recNewPass').value;
-  if (!email || !token || new_password.length < 6) {
-    showToast('Ingresa tu correo, el código de 6 dígitos y una contraseña de al menos 6 caracteres.', 'error');
-    return;
-  }
-  try {
-    await api.auth.resetPassword({ email, token, new_password });
-    showToast('Contraseña actualizada con éxito. Ahora puedes iniciar sesión.', 'success');
-    switchTab('login');
-  } catch (err) {
-    showToast(err.message || 'Código inválido o expirado.', 'error');
-  }
+function openWhatsAppRecovery() {
+  const email = (document.getElementById('recEmail')?.value || '').trim();
+  const msg = email
+    ? `Hola Shiny Skin, necesito ayuda para recuperar el acceso a mi cuenta de Club Shiny registrada con el correo: ${email}`
+    : 'Hola Shiny Skin, necesito ayuda para recuperar el acceso a mi cuenta de Club Shiny.';
+  const url = typeof buildWhatsAppUrl === 'function'
+    ? buildWhatsAppUrl(getStoreWhatsApp(), msg)
+    : `https://api.whatsapp.com/send?phone=50581679324&text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank', 'noopener');
 }
 </script>
 </body>

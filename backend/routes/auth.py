@@ -114,35 +114,21 @@ def me():
 
 @auth_bp.route('/forgot-password', methods=['POST'])
 def forgot_password():
-    """FRQ-0004 / UC3: Solicitud de recuperación de contraseña."""
+    """Solicitud segura de recuperación de contraseña (sin exponer códigos ni cuentas de personal)."""
     data = request.get_json(silent=True) or {}
     email = (data.get('email') or '').strip().lower()
     if not email:
         return jsonify({'error': 'Ingresa tu correo electrónico registrado.'}), 400
 
-    user = User.query.filter(db.func.lower(User.email) == email).first()
-    if not user:
-        return jsonify({'error': 'No se encontró ninguna cuenta asociada a ese correo.'}), 404
-
-    code = ''.join(secrets.choice('0123456789') for _ in range(6))
-    reset = PasswordResetToken(
-        user_id=user.id,
-        token=code,
-        expires_at=now_ni_naive() + timedelta(minutes=30),
-        used=False
-    )
-    db.session.add(reset)
-    db.session.commit()
-
+    # Nunca exponer ni emitir códigos de recuperación públicos para cuentas de personal ni en HTTP
     return jsonify({
-        'message': 'Se ha generado tu código temporal de recuperación (válido por 30 minutos).',
-        'codigo_demo': code
-    })
+        'message': 'Por seguridad, para restablecer tu contraseña contáctanos por el WhatsApp oficial de Shiny Skin con tu correo registrado.'
+    }), 200
 
 
 @auth_bp.route('/reset-password', methods=['POST'])
 def reset_password():
-    """FRQ-0004 / UC3: Restablecimiento de contraseña mediante código temporal."""
+    """Restablecimiento de contraseña mediante código temporal (bloqueado para cuentas de personal)."""
     data = request.get_json(silent=True) or {}
     email = (data.get('email') or '').strip().lower()
     token = (data.get('token') or '').strip()
@@ -152,8 +138,8 @@ def reset_password():
         return jsonify({'error': 'Verifica el correo, el código de 6 dígitos y una nueva contraseña (mín. 6 caracteres).'}), 400
 
     user = User.query.filter(db.func.lower(User.email) == email).first()
-    if not user:
-        return jsonify({'error': 'Cuenta no encontrada.'}), 404
+    if not user or user.rol in ('admin', 'vendedor'):
+        return jsonify({'error': 'El código de recuperación es inválido o ha expirado.'}), 400
 
     reset = PasswordResetToken.query.filter_by(user_id=user.id, token=token, used=False).first()
     if not reset or reset.expires_at < now_ni_naive():
