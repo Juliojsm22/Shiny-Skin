@@ -1,7 +1,10 @@
 import secrets
 from datetime import timedelta
 from flask import Blueprint, jsonify, request
-from models import db, User, PasswordResetToken
+from models import (
+    db, User, PasswordResetToken, InventoryMovement,
+    Order, OrderStatusHistory, Invoice, Expense, LoyaltyTransaction
+)
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
 from routes.utils import admin_required, now_ni_naive, _extract_uid, validate_full_name, validate_ni_phone
@@ -248,11 +251,41 @@ def update_user_admin(user_id):
 @admin_required
 def deactivate_user_admin(user_id):
     current_id = _extract_uid(get_jwt_identity())
+    permanent = str(request.args.get('permanent') or '').strip().lower() in ('1', 'true', 'yes')
+
     if current_id == user_id:
-        return jsonify({'error': 'No puedes desactivar tu propia cuenta activa.'}), 400
+        msg = 'No puedes eliminar tu propia cuenta activa.' if permanent else 'No puedes desactivar tu propia cuenta activa.'
+        return jsonify({'error': msg}), 400
+
     user = db.session.get(User, user_id)
     if not user:
         return jsonify({'error': 'Usuario no encontrado.'}), 404
+
+    if permanent:
+        if user.rol == 'admin' and user.activo:
+            other_admins = User.query.filter(
+                User.rol == 'admin',
+                User.activo.is_(True),
+                User.id != user.id
+            ).count()
+            if other_admins == 0:
+                return jsonify({'error': 'No puedes eliminar el último administrador activo del sistema.'}), 400
+
+        nombre_borrado = user.nombre
+        # Limpiar referencias FK sin perder historial comercial (pedidos, facturas, gastos, kardex)
+        PasswordResetToken.query.filter_by(user_id=user.id).delete(synchronize_session=False)
+        LoyaltyTransaction.query.filter_by(user_id=user.id).delete(synchronize_session=False)
+        InventoryMovement.query.filter_by(user_id=user.id).update({'user_id': None}, synchronize_session=False)
+        Order.query.filter_by(user_id=user.id).update({'user_id': None}, synchronize_session=False)
+        OrderStatusHistory.query.filter_by(user_id=user.id).update({'user_id': None}, synchronize_session=False)
+        Invoice.query.filter_by(user_id=user.id).update({'user_id': None}, synchronize_session=False)
+        Invoice.query.filter_by(cliente_user_id=user.id).update({'cliente_user_id': None}, synchronize_session=False)
+        Expense.query.filter_by(user_id=user.id).update({'user_id': None}, synchronize_session=False)
+
+        db.session.delete(user)
+        db.session.commit()
+        return jsonify({'message': f'Usuario "{nombre_borrado}" eliminado permanentemente.', 'deleted_id': user_id})
+
     user.activo = not user.activo
     db.session.commit()
     estado_txt = 'activado' if user.activo else 'desactivado'

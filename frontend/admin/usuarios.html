@@ -272,7 +272,8 @@ async function loadColectivoAdmin() {
         <td>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" class="btn-table btn-table-edit" onclick="editColectivoSeller(${v.id})">🔑 PIN / Editar</button>
-            <button type="button" class="btn-table ${enabled ? 'btn-table-delete' : 'btn-table-view'}" onclick="toggleColectivoSeller(${v.id}, ${!enabled})">${enabled ? '🔒 Pausar' : '🔓 Habilitar'}</button>
+            <button type="button" class="btn-table ${enabled ? 'btn-table-view' : 'btn-table-edit'}" onclick="toggleColectivoSeller(${v.id}, ${!enabled})">${enabled ? '🔒 Pausar' : '🔓 Habilitar'}</button>
+            <button type="button" class="btn-table btn-table-delete" onclick="deleteUserPermanent(${v.id})" title="Eliminar vendedora permanentemente">🗑 Eliminar</button>
           </div>
         </td>
       </tr>`;
@@ -406,9 +407,10 @@ async function loadUsers() {
       <td style="font-size:0.78rem;">${u.ultimo_acceso ? formatDateTime(u.ultimo_acceso) : 'Nunca'}</td>
       <td><span class="status-badge ${u.activo ? 'status-entregado' : 'status-cancelado'}">${u.activo ? 'Activo' : 'Inactivo'}</span></td>
       <td>
-        <div style="display:flex;gap:6px;">
-          <button class="btn-table btn-table-edit" onclick="editUser(${u.id})">✏️ Editar</button>
-          ${u.id !== window.SISCO_USER?.id ? `<button class="btn-table btn-table-delete" onclick="toggleUserActive(${u.id})">${u.activo ? '🔒 Desactivar' : '🔓 Activar'}</button>` : ''}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn-table btn-table-edit" onclick="editUser(${u.id})">✏️ Editar</button>
+          ${u.id !== window.SISCO_USER?.id ? `<button type="button" class="btn-table btn-table-view" onclick="toggleUserActive(${u.id})">${u.activo ? '🔒 Desactivar' : '🔓 Activar'}</button>` : ''}
+          ${u.id !== window.SISCO_USER?.id ? `<button type="button" class="btn-table btn-table-delete" onclick="deleteUserPermanent(${u.id})" title="Eliminar usuario permanentemente">🗑 Eliminar</button>` : ''}
         </div>
       </td>
     </tr>`).join('');
@@ -464,11 +466,28 @@ async function saveUser(e) {
 
 async function toggleUserActive(id) {
   try {
-    const res = await api.auth.deleteUsuario(id);
+    const res = await api.auth.deleteUsuario(id, false);
     showToast(res.message || 'Estado actualizado', 'info');
     await Promise.all([loadColectivoAdmin(), loadUsers()]);
   } catch (err) {
     showToast(err.message || 'No se pudo cambiar el estado', 'error');
+  }
+}
+
+async function deleteUserPermanent(id) {
+  const u = allUsers.find(x => Number(x.id) === Number(id))
+    || (colectivoData?.vendedoras || []).find(x => Number(x.id) === Number(id));
+  const nombre = u ? u.nombre : `Usuario #${id}`;
+  const extra = u && u.email ? ` (${u.email})` : '';
+  if (!confirm(`¿Eliminar permanentemente la cuenta de "${nombre}"${extra}?\n\nEsta acción borrará el usuario y su acceso, pero conservará intacto el historial de ventas, facturas y gastos.`)) {
+    return;
+  }
+  try {
+    const res = await api.auth.deleteUsuario(id, true);
+    showToast(res.message || 'Usuario eliminado permanentemente', 'success');
+    await Promise.all([loadColectivoAdmin(), loadUsers()]);
+  } catch (err) {
+    showToast(err.message || 'No se pudo eliminar el usuario', 'error');
   }
 }
 

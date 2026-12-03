@@ -964,6 +964,12 @@ async function handleLocalApi(method, path, body) {
       return { message: 'Usuario actualizado', usuario: u };
     }
     if (method === 'DELETE') {
+      const permanent = params.permanent === '1' || params.permanent === 'true';
+      if (permanent) {
+        db.usuarios = db.usuarios.filter(x => Number(x.id) !== uid);
+        saveLocalDB(db);
+        return { message: `Usuario "${u.nombre}" eliminado permanentemente.`, deleted_id: uid };
+      }
       u.activo = !u.activo;
       saveLocalDB(db);
       return { message: `Usuario ${u.activo ? 'activado' : 'desactivado'} correctamente.`, user: u, usuario: u };
@@ -1982,7 +1988,7 @@ const api = {
     usuarios:       ()         => api.get('/auth/usuarios', true),
     createUsuario:  (data)     => api.post('/auth/usuarios', data, true),
     updateUsuario:  (id, data) => api.put(`/auth/usuarios/${id}`, data, true),
-    deleteUsuario:  (id)       => api.delete(`/auth/usuarios/${id}`, true),
+    deleteUsuario:  (id, permanent = false) => api.delete(`/auth/usuarios/${id}${permanent ? '?permanent=1' : ''}`, true),
   },
 
   // ---- Productos ----
