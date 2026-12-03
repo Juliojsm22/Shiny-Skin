@@ -125,7 +125,7 @@
         <div class="admin-card-body" style="padding:0;">
           <div class="admin-table-wrapper">
             <table class="admin-table">
-              <thead><tr><th>Producto</th><th>Físico / Online</th><th>Total</th><th>Mín.</th></tr></thead>
+              <thead><tr><th>Producto</th><th>Tienda / Casa</th><th>Total</th><th>Mín.</th></tr></thead>
               <tbody id="stockCriticoBody"><tr><td colspan="4" style="text-align:center;padding:24px;">Cargando...</td></tr></tbody>
             </table>
           </div>
@@ -228,7 +228,7 @@ async function loadCriticalStock() {
   tbody.innerHTML = prods.map(p => `
     <tr>
       <td><div class="table-product-name">${p.nombre}</div><div class="table-product-sku">${p.sku || ''}</div></td>
-      <td style="font-size:0.8rem;">🏬 ${p.stock_fisico ?? p.stock} · 🌐 ${p.stock_online ?? 0}</td>
+      <td style="font-size:0.8rem;" title="Tienda: ${p.stock_fisico ?? p.stock} · Casa: ${p.stock_online ?? 0}">🏬 ${p.stock_fisico ?? p.stock} · 🏠 ${p.stock_online ?? 0}</td>
       <td><span style="color:#f87171;font-weight:700;">${p.stock}</span></td>
       <td>${p.stock_minimo ?? 5}</td>
     </tr>`).join('');

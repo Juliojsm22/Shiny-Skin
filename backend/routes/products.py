@@ -328,11 +328,11 @@ def create_product():
         db.session.add(InventoryMovement(
             product_id=product.id,
             tipo='entrada',
-            ubicacion='general',
+            ubicacion='ambos' if (stock_fisico > 0 and stock_online > 0) else ('fisico' if stock_fisico > 0 else 'online'),
             cantidad=product.stock,
             stock_anterior=0,
             stock_nuevo=product.stock,
-            motivo=f'Inventario inicial al registrar producto ({product.stock} uds.)',
+            motivo=f'Inventario inicial al registrar producto (Tienda: {stock_fisico}, Casa: {stock_online})',
             user_id=user.id if user else None
         ))
 

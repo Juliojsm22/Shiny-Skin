@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Inventario Dual – SISCO Shiny Skin</title>
+  <title>Inventario (Tienda y Casa) – SISCO Shiny Skin</title>
   <link rel="stylesheet" href="../css/main.css"/><link rel="stylesheet" href="../css/admin.css"/>
 </head>
 <body class="admin-body">
@@ -11,7 +11,7 @@
 
 <div class="admin-main">
   <header class="admin-topbar">
-    <div class="topbar-title">📦 Control de Inventario Dual (Concept Store + Online)</div>
+    <div class="topbar-title">📦 Control de Inventario (Tienda + Casa)</div>
     <div class="topbar-actions" style="display:flex;gap:8px;flex-wrap:wrap;">
       <button type="button" class="btn-admin-secondary" onclick="exportInventoryCSV()">📊 Exportar Excel</button>
       <button class="btn-admin-secondary" onclick="openMovModal('traslado')">🔄 Trasladar Stock</button>
@@ -33,14 +33,14 @@
       <div class="kpi-card pink">
         <div class="kpi-icon">🏬</div>
         <div class="kpi-value" id="invStockFisico">0</div>
-        <div class="kpi-label">Stock Tienda Física</div>
-        <div class="kpi-change" style="color:var(--color-brand-pastel);">Concept Store · Camino de Oriente</div>
+        <div class="kpi-label">Stock en Tienda</div>
+        <div class="kpi-change" style="color:var(--color-brand-pastel);">Colectivo · Camino de Oriente</div>
       </div>
       <div class="kpi-card green">
-        <div class="kpi-icon">🌐</div>
+        <div class="kpi-icon">🏠</div>
         <div class="kpi-value" id="invStockOnline">0</div>
-        <div class="kpi-label">Stock Canal Online</div>
-        <div class="kpi-change up">Web, WhatsApp e Instagram</div>
+        <div class="kpi-label">Stock en Casa</div>
+        <div class="kpi-change up">Inventario en Casa / Bodega</div>
       </div>
       <div class="kpi-card gold">
         <div class="kpi-icon">⚠️</div>
@@ -80,9 +80,9 @@
             <thead>
               <tr>
                 <th>Producto / SKU</th>
-                <th>🏬 Tienda Física</th>
-                <th>🌐 Online</th>
-                <th>Total Sincronizado</th>
+                <th>🏬 Tienda</th>
+                <th>🏠 Casa</th>
+                <th>Total Disponible</th>
                 <th>Mínimo</th>
                 <th>Vencimiento</th>
                 <th>Acciones Rápidas</th>
@@ -103,7 +103,7 @@
             <option value="entrada">📥 Entradas de lote</option>
             <option value="venta">🛒 Ventas (Web / POS)</option>
             <option value="salida">⚠️ Salidas / Mermas</option>
-            <option value="traslado">🔄 Traslados Físico ↔ Online</option>
+            <option value="traslado">🔄 Traslados Tienda ↔ Casa</option>
             <option value="anulacion">↩️ Devoluciones por anulación</option>
             <option value="ajuste">⚖️ Ajustes de auditoría</option>
           </select>
@@ -175,16 +175,16 @@
         <div class="admin-form-group" id="ubicacionGroup">
           <label class="admin-form-label" id="ubicacionLabel">Ubicación destino *</label>
           <select class="admin-form-control" id="movUbicacion" onchange="updateMovProdInfo()">
-            <option value="fisico">🏬 Tienda Física (Concept Store)</option>
-            <option value="online">🌐 Canal Online</option>
+            <option value="fisico">🏬 Tienda (Colectivo)</option>
+            <option value="online">🏠 Casa</option>
           </select>
         </div>
 
         <div class="admin-form-group" id="origenGroup" style="display:none;">
           <label class="admin-form-label">Trasladar desde *</label>
           <select class="admin-form-control" id="movOrigen">
-            <option value="fisico_a_online">🏬 Física → 🌐 Online</option>
-            <option value="online_a_fisico">🌐 Online → 🏬 Física</option>
+            <option value="fisico_a_online">🏬 Tienda → 🏠 Casa</option>
+            <option value="online_a_fisico">🏠 Casa → 🏬 Tienda</option>
           </select>
         </div>
 
@@ -266,7 +266,7 @@ function updateMovProdInfo() {
       tonoGrp.style.display = 'block';
       tonoSel.innerHTML = stKeys.map(k => {
         const info = stMap[k] || {};
-        return `<option value="${escapeHtml(k)}">${escapeHtml(k)} — 🏬 ${info.fisico ?? 0} · 🌐 ${info.online ?? 0} (Total: ${info.stock ?? 0})</option>`;
+        return `<option value="${escapeHtml(k)}">${escapeHtml(k)} — 🏬 ${info.fisico ?? 0} · 🏠 ${info.online ?? 0} (Total: ${info.stock ?? 0})</option>`;
       }).join('');
     } else {
       tonoGrp.style.display = 'none';
@@ -275,7 +275,7 @@ function updateMovProdInfo() {
   }
 
   if (p && hint) {
-    hint.textContent = `Actual -> 🏬 Tienda Física: ${p.stock_fisico ?? p.stock} uds. | 🌐 Online: ${p.stock_online ?? 0} uds. | Total: ${p.stock} uds.`;
+    hint.textContent = `Actual → 🏬 Tienda: ${p.stock_fisico ?? p.stock} uds. | 🏠 Casa: ${p.stock_online ?? 0} uds. | Total: ${p.stock} uds.`;
   }
   updateMovTonoInfo();
 }
@@ -367,12 +367,16 @@ async function loadMovimientos() {
       } else if (m.tipo === 'salida' || m.tipo === 'venta' || (m.tipo === 'ajuste' && delta < 0)) {
         signHtml = `<span style="color:#f87171;font-weight:700;">-${Math.abs(delta || m.cantidad)}</span>`;
       }
+      const ubiRaw = String(m.ubicacion || 'general').toLowerCase();
+      const ubiLabel = ubiRaw === 'fisico' ? '🏬 Tienda'
+        : (ubiRaw === 'online' ? '🏠 Casa'
+        : (ubiRaw.includes('->') ? ubiRaw.replace('fisico', 'Tienda').replace('online', 'Casa') : '📦 General'));
       return `
         <tr>
           <td style="font-size:0.78rem;white-space:nowrap;">${formatDateTime(m.fecha)}</td>
           <td><div class="table-product-name">${m.producto || '—'}</div><div class="table-product-sku">${m.sku || ''}</div></td>
           <td><span class="badge badge-primary">${m.tipo}</span></td>
-          <td>${m.ubicacion || 'general'}</td>
+          <td>${ubiLabel}</td>
           <td>${signHtml}</td>
           <td style="font-size:0.82rem;">${m.stock_anterior ?? '—'} → <strong>${m.stock_nuevo ?? '—'}</strong></td>
           <td style="font-size:0.82rem;">${m.motivo || '—'}</td>
@@ -425,7 +429,7 @@ function openMovModal(mode, prodId = null) {
   const titles = {
     entrada: '📥 Registrar Entrada de Mercadería',
     salida: '⚠️ Registrar Salida por Merma o Daño',
-    traslado: '🔄 Trasladar Stock entre Tienda Física y Online',
+    traslado: '🔄 Trasladar Stock entre Tienda y Casa',
     ajuste: '⚖️ Ajuste Auditado de Existencias'
   };
   document.getElementById('movModalTitle').textContent = titles[mode] || 'Operación';
@@ -484,13 +488,13 @@ async function submitMovimiento(e) {
 }
 
 function exportInventoryCSV() {
-  const headers = ['SKU', 'Producto', 'Marca', 'Stock Tienda Física', 'Stock Online', 'Stock Total', 'Stock Mínimo', 'Costo Unitario (C$)', 'Precio Final (C$)', 'Valor en Stock (C$)', 'Vencimiento'];
+  const headers = ['SKU', 'Producto', 'Marca', 'Stock Tienda', 'Stock Casa', 'Stock Total', 'Stock Mínimo', 'Costo Unitario (C$)', 'Precio Final (C$)', 'Valor en Stock (C$)', 'Vencimiento'];
   const rows = allProducts.map(p => [
     p.sku || '', p.nombre, p.marca || '', p.stock_fisico ?? p.stock, p.stock_online ?? 0,
     p.stock, p.stock_minimo ?? 5, p.precio_costo, p.precio_final,
     ((p.stock || 0) * (p.precio_final || 0)).toFixed(2), p.fecha_vencimiento || ''
   ]);
-  downloadCSVFile(`SISCO_Inventario_Dual_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+  downloadCSVFile(`SISCO_Inventario_Tienda_Casa_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
 }
 
 init();

@@ -47,7 +47,7 @@
               <th>Categoría / Marca</th>
               <th>Costo</th>
               <th>Precio Final</th>
-              <th>Stock (Físico / Online)</th>
+              <th>Stock (Tienda / Casa)</th>
               <th>Vencimiento</th>
               <th>Estado</th>
               <th>Acciones</th>
@@ -137,13 +137,13 @@
           <div style="font-size:0.78rem;color:#34d399;margin-top:8px;" id="pricePreviewHint">Precio final al público: C$ 0.00</div>
         </div>
 
-        <!-- Stock Dual Tienda Física + Online (FRQ-0009) -->
+        <!-- Stock Dual Tienda + Casa (FRQ-0009) -->
         <div class="admin-form-group">
-          <label class="admin-form-label">🏬 Stock Tienda Física</label>
+          <label class="admin-form-label">🏬 Stock en Tienda</label>
           <input class="admin-form-control" type="number" min="0" id="fStockFisico" value="5" oninput="updateTotalStockHint()" />
         </div>
         <div class="admin-form-group">
-          <label class="admin-form-label">🌐 Stock Online</label>
+          <label class="admin-form-label">🏠 Stock en Casa</label>
           <input class="admin-form-control" type="number" min="0" id="fStockOnline" value="5" oninput="updateTotalStockHint()" />
         </div>
 
@@ -283,7 +283,7 @@ function renderTable() {
         </td>
         <td>
           <div style="font-weight:700;color:${crit ? '#f87171' : '#ffffff'};">${p.stock} uds. ${crit ? '⚠️' : ''}</div>
-          <div style="font-size:0.74rem;color:rgba(188,210,233,0.65);">🏬 ${p.stock_fisico ?? p.stock} · 🌐 ${p.stock_online ?? 0}</div>
+          <div style="font-size:0.74rem;color:rgba(188,210,233,0.65);" title="Tienda: ${p.stock_fisico ?? p.stock} · Casa: ${p.stock_online ?? 0}">🏬 ${p.stock_fisico ?? p.stock} · 🏠 ${p.stock_online ?? 0}</div>
         </td>
         <td style="font-size:0.8rem;">${venc}</td>
         <td>
@@ -376,13 +376,13 @@ function renderStockTonosEditor(stockTonosMap) {
   grid.innerHTML = entries.map(([shade, v], idx) => `
     <div style="display:grid;grid-template-columns:1fr 82px 82px 58px;gap:8px;align-items:center;font-size:0.8rem;">
       <span style="font-weight:600;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(shade)}">${escapeHtml(shade)}</span>
-      <input type="number" min="0" class="admin-form-control" style="padding:5px 8px;font-size:0.8rem;" data-st-idx="${idx}" data-st-field="fisico" value="${v.fisico || 0}" title="Tienda Física" oninput="onShadeStockInput(this)" />
-      <input type="number" min="0" class="admin-form-control" style="padding:5px 8px;font-size:0.8rem;" data-st-idx="${idx}" data-st-field="online" value="${v.online || 0}" title="Online / Casa" oninput="onShadeStockInput(this)" />
+      <input type="number" min="0" class="admin-form-control" style="padding:5px 8px;font-size:0.8rem;" data-st-idx="${idx}" data-st-field="fisico" value="${v.fisico || 0}" title="Tienda" oninput="onShadeStockInput(this)" />
+      <input type="number" min="0" class="admin-form-control" style="padding:5px 8px;font-size:0.8rem;" data-st-idx="${idx}" data-st-field="online" value="${v.online || 0}" title="Casa" oninput="onShadeStockInput(this)" />
       <span id="stRowTot_${idx}" style="font-weight:700;text-align:right;color:${(v.stock || 0) > 0 ? '#34d399' : '#f87171'};">${(v.fisico || 0) + (v.online || 0)} u</span>
     </div>`).join('');
   grid.insertAdjacentHTML('afterbegin', `
     <div style="display:grid;grid-template-columns:1fr 82px 82px 58px;gap:8px;font-size:0.7rem;color:rgba(188,210,233,0.7);font-weight:700;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.08);">
-      <span>Variante</span><span>🏬 Física</span><span>🌐 Online</span><span style="text-align:right;">Total</span>
+      <span>Variante</span><span>🏬 Tienda</span><span>🏠 Casa</span><span style="text-align:right;">Total</span>
     </div>`);
   recalcTotalsFromShadeStock();
 }
@@ -554,7 +554,7 @@ async function deactivateProduct(id) {
 }
 
 function exportProductsCSV() {
-  const headers = ['SKU', 'Nombre Producto', 'Marca', 'Línea', 'Categoría', 'Tamaño', 'Tono', 'Costo (C$)', 'Precio Venta (C$)', 'Descuento (%)', 'Precio Final (C$)', 'Stock Físico', 'Stock Online', 'Stock Total', 'Vencimiento', 'Estado'];
+  const headers = ['SKU', 'Nombre Producto', 'Marca', 'Línea', 'Categoría', 'Tamaño', 'Tono', 'Costo (C$)', 'Precio Venta (C$)', 'Descuento (%)', 'Precio Final (C$)', 'Stock Tienda', 'Stock Casa', 'Stock Total', 'Vencimiento', 'Estado'];
   const rows = allProducts.map(p => [
     p.sku || '', p.nombre, p.marca || '', p.linea || 'Skincare', p.categoria || '',
     p.tamano || '', p.tono || '', p.precio_costo, p.precio_venta, p.descuento || 0,

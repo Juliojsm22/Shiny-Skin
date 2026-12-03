@@ -79,7 +79,7 @@ function renderAdminSidebar(activePage) {
   const itemsCatalogo = isAdmin
     ? [
         { id: 'productos',   href: 'productos.html',   icon: '🧴', label: 'Productos' },
-        { id: 'inventario',  href: 'inventario.html',  icon: '📦', label: 'Inventario Dual' },
+        { id: 'inventario',  href: 'inventario.html',  icon: '📦', label: 'Inventario (Tienda/Casa)' },
         { id: 'clientes',    href: 'clientes.html',    icon: '👥', label: 'Cartera Clientes' },
       ]
     : [];
@@ -1023,7 +1023,7 @@ async function openNotificationsModal() {
       <div class="flex-between" style="padding:10px 12px;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.22);border-radius:10px;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
         <div>
           <div style="font-weight:700;font-size:0.84rem;color:#fca5a5;">⚠️ ${escapeHtml(p.nombre)}</div>
-          <div style="font-size:0.75rem;color:rgba(188,210,233,0.7);">Stock disponible: <strong>${p.stock ?? 0} uds.</strong> (Físico: ${p.stock_fisico ?? p.stock} / Online: ${p.stock_online ?? 0})</div>
+          <div style="font-size:0.75rem;color:rgba(188,210,233,0.7);">Stock disponible: <strong>${p.stock ?? 0} uds.</strong> (🏬 Tienda: ${p.stock_fisico ?? p.stock} / 🏠 Casa: ${p.stock_online ?? 0})</div>
         </div>
         ${window.IS_ADMIN ? `<a href="inventario.html" class="btn-table btn-table-edit" style="text-decoration:none;">Reabastecer</a>` : `<span class="badge badge-danger">Avisar a Admin</span>`}
       </div>`).join('')
@@ -1354,9 +1354,9 @@ async function openExecutiveReportModal() {
           </div>
 
           <div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
-            <div style="font-weight:700;color:#1a4973;margin-bottom:8px;font-size:0.8rem;">3. Valorización de Inventario Dual (${(prods || []).length} SKUs)</div>
+            <div style="font-weight:700;color:#1a4973;margin-bottom:8px;font-size:0.8rem;">3. Valorización de Inventario (${(prods || []).length} SKUs)</div>
             <table style="width:100%;border-collapse:collapse;font-size:0.8rem;">
-              <tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:4px 0;">Existencias Físico / Online</td><td style="text-align:right;font-weight:700;">${totalFisico} fís. + ${totalOnline} onl. (${totalUnidades} uds.)</td></tr>
+              <tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:4px 0;">Existencias Tienda / Casa</td><td style="text-align:right;font-weight:700;">${totalFisico} tienda + ${totalOnline} casa (${totalUnidades} uds.)</td></tr>
               <tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:4px 0;">Costo Total en Bodega</td><td style="text-align:right;font-weight:700;">${formatCurrency(costoInv)}</td></tr>
               <tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:4px 0;">Valor Comercial de Venta</td><td style="text-align:right;font-weight:700;">${formatCurrency(ventaInv)}</td></tr>
               <tr><td style="padding:4px 0;color:#059669;">Ganancia Bruta Proyectada</td><td style="text-align:right;font-weight:800;color:#059669;">+${formatCurrency(ventaInv - costoInv)}</td></tr>

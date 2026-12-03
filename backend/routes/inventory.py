@@ -120,7 +120,7 @@ def salida_stock():
         if ubicacion == 'fisico':
             disponible = st_map[tkey]['fisico']
             if cantidad > disponible:
-                return jsonify({'error': f'Stock insuficiente para "{tkey}" (disponible: {disponible} uds).'}), 400
+                return jsonify({'error': f'Stock en Tienda insuficiente para "{tkey}" (disponible: {disponible} uds).'}), 400
             st_map[tkey]['fisico'] = disponible - cantidad
             st_map[tkey]['stock'] = st_map[tkey]['fisico'] + st_map[tkey]['online']
             product.set_stock_tonos(st_map, resync_totals=True)
@@ -128,7 +128,7 @@ def salida_stock():
         elif ubicacion == 'online':
             disponible = st_map[tkey]['online']
             if cantidad > disponible:
-                return jsonify({'error': f'Stock insuficiente para "{tkey}" (disponible: {disponible} uds).'}), 400
+                return jsonify({'error': f'Stock en Casa insuficiente para "{tkey}" (disponible: {disponible} uds).'}), 400
             st_map[tkey]['online'] = disponible - cantidad
             st_map[tkey]['stock'] = st_map[tkey]['fisico'] + st_map[tkey]['online']
             product.set_stock_tonos(st_map, resync_totals=True)
@@ -144,14 +144,14 @@ def salida_stock():
         if ubicacion == 'fisico':
             disponible = product.stock_fisico or 0
             if cantidad > disponible:
-                return jsonify({'error': f'Stock insuficiente (disponible: {disponible} uds).'}), 400
+                return jsonify({'error': f'Stock en Tienda insuficiente (disponible: {disponible} uds).'}), 400
             product.stock_fisico = disponible - cantidad
             product.sync_stock()
             ubicacion_log = 'fisico'
         elif ubicacion == 'online':
             disponible = product.stock_online or 0
             if cantidad > disponible:
-                return jsonify({'error': f'Stock insuficiente (disponible: {disponible} uds).'}), 400
+                return jsonify({'error': f'Stock en Casa insuficiente (disponible: {disponible} uds).'}), 400
             product.stock_online = disponible - cantidad
             product.sync_stock()
             ubicacion_log = 'online'
@@ -208,34 +208,34 @@ def traslado_stock():
     if tkey is not None:
         if origen == 'online':
             if st_map[tkey]['online'] < cantidad:
-                return jsonify({'error': f'Stock Online insuficiente para "{tkey}" (disponible: {st_map[tkey]["online"]} uds).'}), 400
+                return jsonify({'error': f'Stock en Casa insuficiente para "{tkey}" (disponible: {st_map[tkey]["online"]} uds).'}), 400
             st_map[tkey]['online'] -= cantidad
             st_map[tkey]['fisico'] += cantidad
-            detalle = f'Traslado [{tkey}]: Online → Tienda Física (Colectivo)'
+            detalle = f'Traslado [{tkey}]: Casa → Tienda'
             destino = 'fisico'
         else:
             if st_map[tkey]['fisico'] < cantidad:
-                return jsonify({'error': f'Stock en Tienda Física insuficiente para "{tkey}" (disponible: {st_map[tkey]["fisico"]} uds).'}), 400
+                return jsonify({'error': f'Stock en Tienda insuficiente para "{tkey}" (disponible: {st_map[tkey]["fisico"]} uds).'}), 400
             st_map[tkey]['fisico'] -= cantidad
             st_map[tkey]['online'] += cantidad
-            detalle = f'Traslado [{tkey}]: Tienda Física (Colectivo) → Online'
+            detalle = f'Traslado [{tkey}]: Tienda → Casa'
             destino = 'online'
         st_map[tkey]['stock'] = st_map[tkey]['fisico'] + st_map[tkey]['online']
         product.set_stock_tonos(st_map, resync_totals=True)
     else:
         if origen == 'online':
             if (product.stock_online or 0) < cantidad:
-                return jsonify({'error': f'Stock Online insuficiente (disponible: {product.stock_online or 0} uds).'}), 400
+                return jsonify({'error': f'Stock en Casa insuficiente (disponible: {product.stock_online or 0} uds).'}), 400
             product.stock_online -= cantidad
             product.stock_fisico = (product.stock_fisico or 0) + cantidad
-            detalle = 'Traslado: Online → Tienda Física (Colectivo)'
+            detalle = 'Traslado: Casa → Tienda'
             destino = 'fisico'
         else:
             if (product.stock_fisico or 0) < cantidad:
-                return jsonify({'error': f'Stock en Tienda Física insuficiente (disponible: {product.stock_fisico or 0} uds).'}), 400
+                return jsonify({'error': f'Stock en Tienda insuficiente (disponible: {product.stock_fisico or 0} uds).'}), 400
             product.stock_fisico -= cantidad
             product.stock_online = (product.stock_online or 0) + cantidad
-            detalle = 'Traslado: Tienda Física (Colectivo) → Online'
+            detalle = 'Traslado: Tienda → Casa'
             destino = 'online'
         product.sync_stock()
 
