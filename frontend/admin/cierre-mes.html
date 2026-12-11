@@ -635,11 +635,12 @@
       </div>
     </div>
 
-    <!-- Pestañas (Espejo de las 5 hojas del Excel SHINY_SKIN_2026) -->
+    <!-- Pestañas (Espejo de las 6 hojas del Excel SHINY_SKIN_2026) -->
     <div class="cierre-tabs">
       <button type="button" class="cierre-tab-btn active" data-tab="reportes" onclick="switchTab('reportes')">📊 Reportes &amp; Capital</button>
       <button type="button" class="cierre-tab-btn" data-tab="salidas" onclick="switchTab('salidas')">🧾 Ventas / Salidas <span class="tab-pill-cnt" id="tabCntVentas">0</span></button>
       <button type="button" class="cierre-tab-btn" data-tab="gastos" onclick="switchTab('gastos')">💸 Gastos <span class="tab-pill-cnt" id="tabCntGastos">0</span></button>
+      <button type="button" class="cierre-tab-btn" data-tab="compras" onclick="switchTab('compras')">🛍️ Compras &amp; CxP <span class="tab-pill-cnt" id="tabCntCompras">0</span></button>
       <button type="button" class="cierre-tab-btn" data-tab="entradas" onclick="switchTab('entradas')">📥 Entradas &amp; Mermas <span class="tab-pill-cnt" id="tabCntEntradas">0</span></button>
       <button type="button" class="cierre-tab-btn" data-tab="inventario" onclick="switchTab('inventario')">📦 Inventario Tienda/Casa <span class="tab-pill-cnt" id="tabCntInv">0</span></button>
     </div>
@@ -763,8 +764,29 @@
                 <div style="font-family:'Poppins',sans-serif;font-size:1.5rem;font-weight:800;line-height:1.15;margin-top:2px;" id="repUtilNetaUsd">$0.00</div>
               </div>
               <div style="text-align:right;">
-                <div style="font-size:0.72rem;opacity:0.85;font-weight:600;">En Córdobas</div>
+                <div style="font-size:0.72rem;opacity:0.85;font-weight:600;">En Córdobas (Devengo)</div>
                 <div style="font-size:1.1rem;font-weight:800;" id="repUtilNetaNio">C$ 0.00</div>
+              </div>
+            </div>
+
+            <!-- Flujo de Caja Real del Mes (Efectivo cobrado vs desembolsado) -->
+            <div class="pnl-summary" style="margin-top:14px;border-color:rgba(56,189,248,0.28);">
+              <div style="font-size:0.72rem;font-weight:800;text-transform:uppercase;letter-spacing:0.8px;color:#7dd3fc;margin-bottom:6px;">💵 Flujo de Caja Real del Mes (Efectivo)</div>
+              <div class="pnl-line">
+                <span>(+) Ingresos Cobrados (Ventas + Envíos)</span>
+                <strong id="repFcIngresos" style="color:#6ee7b7;">$0.00</strong>
+              </div>
+              <div class="pnl-line expense">
+                <span>(−) Gastos Operativos Pagados en el Mes</span>
+                <strong id="repFcGastosPag">-$0.00</strong>
+              </div>
+              <div class="pnl-line expense">
+                <span>(−) Pagos de Compras / Proveedores</span>
+                <strong id="repFcPagosCmp">-$0.00</strong>
+              </div>
+              <div class="pnl-line sub">
+                <span style="font-weight:800;color:#ffffff;">(=) Flujo Neto de Caja Real</span>
+                <strong id="repFcNeto" style="color:#38bdf8;">$0.00</strong>
               </div>
             </div>
           </div>
@@ -775,14 +797,14 @@
           <div class="cierre-card-head">
             <div>
               <h3 class="cierre-card-title" id="lblCapitalCard">🏦 Capital del Mes</h3>
-              <div class="cierre-card-sub">Inventario automático · Completa tus saldos de bancos y caja</div>
+              <div class="cierre-card-sub">Inventario, Tránsito y CxP automáticos · Completa tus saldos de bancos y caja</div>
             </div>
             <span class="sheet-hint">Balance Excel</span>
           </div>
           <div class="cierre-card-body">
 
             <div class="cap-section-lbl">
-              <span>📦 Inventario Valorizado (Automático)</span>
+              <span>📦 Inventario &amp; Tránsito (Automático)</span>
               <span>Equiv. USD</span>
             </div>
 
@@ -795,6 +817,11 @@
               <div><strong>🏬 Inventario Tienda (SHAP)</strong> <span id="capTiendaUds" style="font-size:0.74rem;color:#94a3b8;">(0 uds)</span></div>
               <div style="text-align:right;"><span class="cap-auto-pill">Automático</span></div>
               <div class="cap-usd-val" id="capTiendaUsd">$0.00</div>
+            </div>
+            <div class="cap-row cap-auto-row">
+              <div><strong>✈️ Mercadería en Tránsito</strong> <span id="capTransitoCnt" style="font-size:0.74rem;color:#94a3b8;">(0 pedidos)</span></div>
+              <div style="text-align:right;"><span class="cap-auto-pill">Auto (Compras)</span></div>
+              <div class="cap-usd-val" id="capTransitoUsd">$0.00</div>
             </div>
 
             <div class="cap-section-lbl">
@@ -859,7 +886,7 @@
               <div class="cap-usd-val" id="usd_cxc_motorizado_usd">$0.00</div>
             </div>
             <div class="cap-row">
-              <label for="cap_paquetes_faltantes_usd">📦 Paquetes faltantes / tránsito</label>
+              <label for="cap_paquetes_faltantes_usd">📦 Paquetes faltantes / reclamos (Manual)</label>
               <div class="cap-input-wrap"><span class="cap-curr">$</span><input type="number" step="0.01" placeholder="0.00" class="cap-input" id="cap_paquetes_faltantes_usd" oninput="recalcCapitalLive(true)" /></div>
               <div class="cap-usd-val" id="usd_paquetes_faltantes_usd">$0.00</div>
             </div>
@@ -870,12 +897,22 @@
             </div>
 
             <div class="cap-section-lbl danger">
-              <span>🔻 Pasivos / Por Pagar (Se resta)</span>
+              <span>🔻 Pasivos / Cuentas por Pagar (Se resta)</span>
               <span>Descuento USD</span>
             </div>
 
+            <div class="cap-row cap-auto-row" style="background:rgba(244,63,94,0.08);">
+              <div style="color:#fda4af;"><strong>🛍️ (−) CxP Compras Proveedores</strong> <span id="capCxpComprasCnt" style="font-size:0.73rem;color:#fecdd3;">(0)</span></div>
+              <div style="text-align:right;"><span class="cap-auto-pill" style="background:rgba(244,63,94,0.18);color:#fecdd3;">Automático</span></div>
+              <div class="cap-usd-val" id="usd_cxp_compras" style="color:#fda4af;">-$0.00</div>
+            </div>
+            <div class="cap-row cap-auto-row" style="background:rgba(244,63,94,0.08);">
+              <div style="color:#fda4af;"><strong>💸 (−) CxP Gastos Pendientes</strong> <span id="capCxpGastosCnt" style="font-size:0.73rem;color:#fecdd3;">(0)</span></div>
+              <div style="text-align:right;"><span class="cap-auto-pill" style="background:rgba(244,63,94,0.18);color:#fecdd3;">Automático</span></div>
+              <div class="cap-usd-val" id="usd_cxp_gastos" style="color:#fda4af;">-$0.00</div>
+            </div>
             <div class="cap-row" style="color:#fda4af;">
-              <label for="cap_prestamos_usd" style="color:#fda4af;font-weight:700;">(−) Préstamos / Por pagar</label>
+              <label for="cap_prestamos_usd" style="color:#fda4af;font-weight:700;">(−) Préstamos / Otros (Manual)</label>
               <div class="cap-input-wrap danger"><span class="cap-curr">$</span><input type="number" step="0.01" min="0" placeholder="0.00" class="cap-input" id="cap_prestamos_usd" oninput="recalcCapitalLive(true)" /></div>
               <div class="cap-usd-val" id="usd_prestamos_usd" style="color:#fda4af;">-$0.00</div>
             </div>
@@ -1001,11 +1038,11 @@
             <table class="admin-table cierre-table">
               <thead>
                 <tr>
-                  <th>Fecha</th>
+                  <th>Fecha Gasto / Pago</th>
                   <th>Categoría</th>
-                  <th>Concepto</th>
-                  <th>Notas</th>
-                  <th>Responsable</th>
+                  <th>Concepto / Proveedor</th>
+                  <th>Moneda Orig.</th>
+                  <th>Estado</th>
                   <th class="num">Monto (C$)</th>
                   <th class="num">Monto ($)</th>
                   <th>Acciones</th>
@@ -1015,6 +1052,126 @@
                 <tr><td colspan="8" style="text-align:center;padding:28px;color:#94a3b8;">Cargando...</td></tr>
               </tbody>
             </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         TAB 3B: COMPRAS, PAGOS Y CUENTAS POR PAGAR (Hoja 4 del Excel)
+         ========================================================= -->
+    <div class="cierre-tab-pane" id="tab-compras">
+      <div class="cierre-kpis" style="margin-bottom:18px;">
+        <div class="cierre-kpi k-blue">
+          <div class="cierre-kpi-top"><span class="cierre-kpi-ico">🛍️</span><span class="cierre-kpi-tag">Compras Mes</span></div>
+          <div class="cierre-kpi-val" id="cCmpMesVal">$0.00</div>
+          <div class="cierre-kpi-lbl">Comprado en el Mes</div>
+          <div class="cierre-kpi-sub" id="cCmpMesSub">C$ 0.00 · 0 compras</div>
+        </div>
+        <div class="cierre-kpi k-green">
+          <div class="cierre-kpi-top"><span class="cierre-kpi-ico">💳</span><span class="cierre-kpi-tag">Flujo de Caja</span></div>
+          <div class="cierre-kpi-val" id="cPagosMesVal">$0.00</div>
+          <div class="cierre-kpi-lbl">Pagado a Proveedores</div>
+          <div class="cierre-kpi-sub" id="cPagosMesSub">C$ 0.00 · 0 pagos en el mes</div>
+        </div>
+        <div class="cierre-kpi k-rose">
+          <div class="cierre-kpi-top"><span class="cierre-kpi-ico">⏳</span><span class="cierre-kpi-tag">Pasivo al Corte</span></div>
+          <div class="cierre-kpi-val" id="cCxpCorteVal">$0.00</div>
+          <div class="cierre-kpi-lbl">Cuentas por Pagar al Cierre</div>
+          <div class="cierre-kpi-sub" id="cCxpCorteSub">Compras + Gastos pendientes</div>
+        </div>
+        <div class="cierre-kpi k-gold">
+          <div class="cierre-kpi-top"><span class="cierre-kpi-ico">✈️</span><span class="cierre-kpi-tag">Activo al Corte</span></div>
+          <div class="cierre-kpi-val" id="cTransitoVal">$0.00</div>
+          <div class="cierre-kpi-lbl">Mercadería en Tránsito</div>
+          <div class="cierre-kpi-sub" id="cTransitoSub">0 paquetes por recibir</div>
+        </div>
+      </div>
+
+      <div class="cierre-card" style="margin-bottom:18px;">
+        <div class="cierre-card-head">
+          <div>
+            <h3 class="cierre-card-title">🛍️ Compras Realizadas en el Mes (por Fecha de Compra)</h3>
+            <div class="cierre-card-sub">Detalle contable de adquisiciones y su estado de pago al cierre del mes</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <span class="sheet-hint">Hoja: Compras y Pagos</span>
+            <a href="compras.html" class="btn-admin-primary" style="text-decoration:none;font-size:0.78rem;padding:7px 12px;">Gestionar Compras →</a>
+          </div>
+        </div>
+        <div class="cierre-card-body" style="padding:0;">
+          <div class="admin-table-wrapper">
+            <table class="admin-table cierre-table">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Fecha Compra</th>
+                  <th>Tipo</th>
+                  <th>Proveedor / Concepto</th>
+                  <th class="num">Total ($)</th>
+                  <th class="num">Pagado al Corte</th>
+                  <th class="num">Saldo Pend.</th>
+                  <th>Estado / Pago</th>
+                </tr>
+              </thead>
+              <tbody id="tblCierreComprasBody">
+                <tr><td colspan="8" style="text-align:center;padding:26px;color:#94a3b8;">Cargando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="cierre-split-grid">
+        <div class="cierre-card">
+          <div class="cierre-card-head">
+            <div>
+              <h3 class="cierre-card-title">💳 Pagos a Proveedores en el Mes</h3>
+              <div class="cierre-card-sub">Salidas reales de caja en este periodo (incluye abonos de meses previos)</div>
+            </div>
+          </div>
+          <div class="cierre-card-body" style="padding:0;">
+            <div class="admin-table-wrapper">
+              <table class="admin-table cierre-table">
+                <thead>
+                  <tr>
+                    <th>Fecha Pago</th>
+                    <th>Compra / Proveedor</th>
+                    <th>Cuenta</th>
+                    <th class="num">Pagado ($)</th>
+                  </tr>
+                </thead>
+                <tbody id="tblCierrePagosBody">
+                  <tr><td colspan="4" style="text-align:center;padding:24px;color:#94a3b8;">Cargando...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="cierre-card">
+          <div class="cierre-card-head">
+            <div>
+              <h3 class="cierre-card-title">⏳ Cuentas por Pagar al Cierre del Mes</h3>
+              <div class="cierre-card-sub">Saldos pendientes de Compras y Gastos que restan del Capital</div>
+            </div>
+          </div>
+          <div class="cierre-card-body" style="padding:0;">
+            <div class="admin-table-wrapper">
+              <table class="admin-table cierre-table">
+                <thead>
+                  <tr>
+                    <th>Origen / Fecha</th>
+                    <th>Proveedor / Concepto</th>
+                    <th class="num">Saldo ($)</th>
+                    <th class="num">Saldo (C$)</th>
+                  </tr>
+                </thead>
+                <tbody id="tblCierreCxpBody">
+                  <tr><td colspan="4" style="text-align:center;padding:24px;color:#94a3b8;">Cargando...</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -1156,9 +1313,9 @@
 
 <!-- Modal Rápido: Registrar Gasto en el Mes del Cierre -->
 <div class="modal-overlay" id="quickExpenseModal" onclick="if(event.target===this)this.classList.remove('active')">
-  <div class="admin-modal" style="max-width:490px;">
+  <div class="admin-modal" style="max-width:520px;">
     <div class="modal-header">
-      <div class="modal-title">💸 Registrar Gasto Operativo</div>
+      <div class="modal-title">💸 Registrar Gasto Operativo (C$ / $ USD)</div>
       <button class="modal-close" onclick="document.getElementById('quickExpenseModal').classList.remove('active')">✕</button>
     </div>
     <form onsubmit="saveQuickExpense(event)">
@@ -1168,33 +1325,45 @@
           <select class="admin-form-control cierre-ctrl" id="qeCategoria" required>
             <option value="ALQUILER">ALQUILER (Tienda / SHAP)</option>
             <option value="ENVIO">ENVIO (Logística / Courier)</option>
-            <option value="IMPORTACION">IMPORTACION</option>
+            <option value="IMPORTACION">IMPORTACION (Flete / Aduana)</option>
             <option value="EMPAQUE">EMPAQUE (Bolsas / Material)</option>
             <option value="PUBLICIDAD">PUBLICIDAD</option>
-            <option value="OTRO">OTRO (RUC, DGI, POS, Recargas)</option>
+            <option value="SERVICIOS">SERVICIOS (DGI / Internet / POS)</option>
+            <option value="OTRO">OTRO</option>
           </select>
         </div>
         <div class="admin-form-group">
-          <label class="admin-form-label" for="qeFecha">Fecha *</label>
-          <input class="admin-form-control cierre-ctrl" type="date" id="qeFecha" required />
+          <label class="admin-form-label" for="qeFecha">Fecha Gasto (Devengo) *</label>
+          <input class="admin-form-control cierre-ctrl" type="date" id="qeFecha" required onchange="if(document.getElementById('qeEstadoPago').value==='pagado')document.getElementById('qeFechaPago').value=this.value;" />
         </div>
         <div class="admin-form-group admin-form-full">
           <label class="admin-form-label" for="qeConcepto">Concepto *</label>
           <input class="admin-form-control cierre-ctrl" id="qeConcepto" required placeholder="Ej. Alquiler SHAP, Envíos, Publicidad, DGI, Bolsas..." />
         </div>
         <div class="admin-form-group">
-          <label class="admin-form-label" for="qeMoneda">Moneda del monto</label>
+          <label class="admin-form-label" for="qeMoneda">Moneda del monto *</label>
           <select class="admin-form-control cierre-ctrl" id="qeMoneda">
-            <option value="NIO">Córdobas (C$)</option>
             <option value="USD">Dólares ($ USD)</option>
+            <option value="NIO">Córdobas (C$)</option>
           </select>
         </div>
         <div class="admin-form-group">
           <label class="admin-form-label" for="qeMonto">Monto *</label>
           <input class="admin-form-control cierre-ctrl" type="number" step="0.01" min="0.01" id="qeMonto" required placeholder="Ej. 260.00" />
         </div>
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="qeEstadoPago">Estado de Pago</label>
+          <select class="admin-form-control cierre-ctrl" id="qeEstadoPago" onchange="const fp=document.getElementById('qeFechaPago');fp.disabled=this.value!=='pagado';if(this.value!=='pagado')fp.value='';else fp.value=document.getElementById('qeFecha').value;">
+            <option value="pagado">✅ Pagado</option>
+            <option value="pendiente">⏳ Pendiente (CxP)</option>
+          </select>
+        </div>
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="qeFechaPago">Fecha de Pago (Caja)</label>
+          <input class="admin-form-control cierre-ctrl" type="date" id="qeFechaPago" />
+        </div>
         <div class="admin-form-group admin-form-full">
-          <label class="admin-form-label" for="qeNotas">Notas (opcional)</label>
+          <label class="admin-form-label" for="qeNotas">Notas / Proveedor (opcional)</label>
           <input class="admin-form-control cierre-ctrl" id="qeNotas" placeholder="Recibo, proveedor o detalle" />
         </div>
       </div>
@@ -1334,13 +1503,22 @@ function recalcCapitalLive(markDirty = false) {
   const cap = collectCapitalInputs();
   const invCasaUsd = Number(currentData.inventario?.valor_casa_usd || 0);
   const invTiendaUsd = Number(currentData.inventario?.valor_tienda_usd || 0);
+  const transitoUsd = Number(currentData.capital?.mercaderia_transito_usd ?? currentData.resumen?.mercaderia_transito_usd ?? 0);
+  const cxpComprasUsd = Number(currentData.capital?.cxp_compras_usd ?? currentData.resumen?.cxp_compras_usd ?? 0);
+  const cxpGastosUsd = Number(currentData.capital?.cxp_gastos_usd ?? currentData.resumen?.cxp_gastos_usd ?? 0);
 
   document.getElementById('capCasaUds').textContent = `(${currentData.inventario?.unidades_casa || 0} uds)`;
   document.getElementById('capTiendaUds').textContent = `(${currentData.inventario?.unidades_tienda || 0} uds)`;
   document.getElementById('capCasaUsd').textContent = fmtUsd(invCasaUsd);
   document.getElementById('capTiendaUsd').textContent = fmtUsd(invTiendaUsd);
 
-  let activosUsd = invCasaUsd + invTiendaUsd;
+  const trCnt = (currentData.mercaderia_transito || []).length;
+  const trCntEl = document.getElementById('capTransitoCnt');
+  if (trCntEl) trCntEl.textContent = `(${trCnt} pedidos)`;
+  const trValEl = document.getElementById('capTransitoUsd');
+  if (trValEl) trValEl.textContent = fmtUsd(transitoUsd);
+
+  let activosUsd = invCasaUsd + invTiendaUsd + transitoUsd;
   CAP_NUM_FIELDS.forEach(k => {
     if (k === 'prestamos_usd') return;
     const raw = Number(cap[k] || 0);
@@ -1350,10 +1528,22 @@ function recalcCapitalLive(markDirty = false) {
     if (el) el.textContent = fmtUsd(usd);
   });
 
-  const pasivosUsd = Math.max(0, Number(cap.prestamos_usd || 0));
-  const pasEl = document.getElementById('usd_prestamos_usd');
-  if (pasEl) pasEl.textContent = `-${fmtUsd(pasivosUsd)}`;
+  const cxpCmpCnt = (currentData.cxp_compras || []).length;
+  const cxpGasCnt = (currentData.cxp_gastos || []).length;
+  const cxpCmpEl = document.getElementById('usd_cxp_compras');
+  if (cxpCmpEl) cxpCmpEl.textContent = `-${fmtUsd(cxpComprasUsd)}`;
+  const cxpCmpCntEl = document.getElementById('capCxpComprasCnt');
+  if (cxpCmpCntEl) cxpCmpCntEl.textContent = `(${cxpCmpCnt})`;
+  const cxpGasEl = document.getElementById('usd_cxp_gastos');
+  if (cxpGasEl) cxpGasEl.textContent = `-${fmtUsd(cxpGastosUsd)}`;
+  const cxpGasCntEl = document.getElementById('capCxpGastosCnt');
+  if (cxpGasCntEl) cxpGasCntEl.textContent = `(${cxpGasCnt})`;
 
+  const prestamosManUsd = Math.max(0, Number(cap.prestamos_usd || 0));
+  const pasEl = document.getElementById('usd_prestamos_usd');
+  if (pasEl) pasEl.textContent = `-${fmtUsd(prestamosManUsd)}`;
+
+  const pasivosUsd = cxpComprasUsd + cxpGastosUsd + prestamosManUsd;
   const totalCapUsd = activosUsd - pasivosUsd;
   const totalCapNio = totalCapUsd * tc;
   document.getElementById('capTotalUsd').textContent = fmtUsd(totalCapUsd);
@@ -1410,12 +1600,15 @@ function renderAllTabs() {
 
   document.getElementById('tabCntVentas').textContent = currentData.ventas.length;
   document.getElementById('tabCntGastos').textContent = currentData.gastos.length;
+  const cmpCntEl = document.getElementById('tabCntCompras');
+  if (cmpCntEl) cmpCntEl.textContent = (currentData.compras_mes || []).length + (currentData.pagos_compras_mes || []).length;
   document.getElementById('tabCntEntradas').textContent = currentData.entradas.length + currentData.mermas.length;
   document.getElementById('tabCntInv').textContent = currentData.inventario.unidades_total;
 
   renderReportesTab();
   renderVentasTab();
   renderGastosTab();
+  renderComprasTab();
   renderEntradasTab();
   renderInvTab();
   recalcCapitalLive(false);
@@ -1503,6 +1696,13 @@ function renderReportesTab() {
   document.getElementById('repUtilNetaLabel').textContent = `UTILIDAD NETA ${currentData.periodo_label}`;
   document.getElementById('repUtilNetaUsd').textContent = fmtUsd(r.utilidad_neta_usd);
   document.getElementById('repUtilNetaNio').textContent = fmtNio(r.utilidad_neta_c);
+
+  document.getElementById('repFcIngresos').textContent = `${fmtUsd(r.ingresos_totales_usd)} (${fmtNio(r.ingresos_totales_c)})`;
+  document.getElementById('repFcGastosPag').textContent = `-${fmtUsd(r.gastos_pagados_mes_usd || 0)} (-${fmtNio(r.gastos_pagados_mes_c || 0)})`;
+  document.getElementById('repFcPagosCmp').textContent = `-${fmtUsd(r.pagos_compras_mes_usd || 0)} (-${fmtNio(r.pagos_compras_mes_c || 0)})`;
+  const fcNetEl = document.getElementById('repFcNeto');
+  fcNetEl.textContent = `${fmtUsd(r.flujo_neto_caja_usd || 0)} (${fmtNio(r.flujo_neto_caja_c || 0)})`;
+  fcNetEl.style.color = (r.flujo_neto_caja_usd || 0) >= 0 ? '#6ee7b7' : '#fda4af';
 }
 
 function renderVentasTab() {
@@ -1550,17 +1750,109 @@ function renderGastosTab() {
     tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:34px;color:#94a3b8;">No hay gastos operativos registrados en este mes</td></tr>';
     return;
   }
-  tbody.innerHTML = currentData.gastos.map(g => `
-    <tr>
-      <td style="white-space:nowrap;">${escapeHtml(g.fecha)}</td>
-      <td><span class="badge badge-info">${escapeHtml(g.categoria_gasto)}</span></td>
-      <td><strong style="color:#ffffff;">${escapeHtml(g.concepto)}</strong></td>
-      <td style="font-size:0.8rem;">${escapeHtml(g.notas || '—')}</td>
-      <td style="font-size:0.8rem;">${escapeHtml(g.usuario || 'Admin')}</td>
-      <td class="num" style="color:#fda4af;font-weight:700;">${fmtNio(g.monto_c)}</td>
-      <td class="num" style="color:#fda4af;font-weight:700;">${fmtUsd(g.monto_usd)}</td>
-      <td><button type="button" class="btn-table btn-table-delete" onclick="deleteExpenseFromClosing(${g.id})" title="Eliminar gasto">🗑</button></td>
-    </tr>`).join('');
+  tbody.innerHTML = currentData.gastos.map(g => {
+    const mon = (g.moneda || 'NIO').toUpperCase();
+    const isUsd = mon === 'USD';
+    const isPaid = (g.estado_pago || 'pagado') === 'pagado';
+    const isCmpOp = g.origen === 'compra_operativa';
+    const origTxt = isUsd ? fmtUsd(g.monto_original ?? g.monto_usd) : fmtNio(g.monto_original ?? g.monto_c);
+    return `
+      <tr>
+        <td style="white-space:nowrap;">
+          <strong style="color:#ffffff;">${escapeHtml(g.fecha)}</strong>
+          <span class="dual-sub">${isPaid ? `Pago: ${escapeHtml(g.fecha_pago || g.fecha)}` : '⏳ Pendiente'}</span>
+        </td>
+        <td><span class="badge badge-info">${escapeHtml(g.categoria_gasto)}</span></td>
+        <td>
+          <strong style="color:#ffffff;">${escapeHtml(g.concepto)}</strong>
+          <span class="dual-sub">${g.proveedor ? escapeHtml(g.proveedor) + (g.notas ? ' · ' : '') : ''}${escapeHtml(g.notas || '')}</span>
+        </td>
+        <td style="white-space:nowrap;"><span class="badge ${isUsd ? 'badge-success' : 'badge-primary'}" style="font-size:0.7rem;">${mon} · ${origTxt}</span></td>
+        <td><span class="badge ${isPaid ? 'badge-success' : 'badge-warning'}" style="font-size:0.7rem;">${isPaid ? 'Pagado' : 'Pendiente'}</span></td>
+        <td class="num" style="color:#fda4af;font-weight:700;">${fmtNio(g.monto_c)}</td>
+        <td class="num" style="color:#fda4af;font-weight:700;">${fmtUsd(g.monto_usd)}</td>
+        <td>
+          ${isCmpOp
+            ? `<a href="compras.html" class="btn-table btn-table-view" style="text-decoration:none;" title="Gestionar en Compras">🛍️</a>`
+            : `<button type="button" class="btn-table btn-table-delete" onclick="deleteExpenseFromClosing(${g.id})" title="Eliminar gasto">🗑</button>`}
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+function renderComprasTab() {
+  if (!currentData) return;
+  const r = currentData.resumen || {};
+  const cmps = currentData.compras_mes || [];
+  const pays = currentData.pagos_compras_mes || [];
+  const cxpCmp = currentData.cxp_compras || [];
+  const cxpGas = currentData.cxp_gastos || [];
+  const tran = currentData.mercaderia_transito || [];
+
+  document.getElementById('cCmpMesVal').textContent = fmtUsd(r.compras_mes_usd || 0);
+  document.getElementById('cCmpMesSub').textContent = `${fmtNio(r.compras_mes_c || 0)} · ${cmps.length} compra(s)`;
+  document.getElementById('cPagosMesVal').textContent = fmtUsd(r.pagos_compras_mes_usd || 0);
+  document.getElementById('cPagosMesSub').textContent = `${fmtNio(r.pagos_compras_mes_c || 0)} · ${pays.length} pago(s)`;
+  document.getElementById('cCxpCorteVal').textContent = fmtUsd(r.cxp_total_usd || 0);
+  document.getElementById('cCxpCorteSub').textContent = `Compras: ${fmtUsd(r.cxp_compras_usd || 0)} · Gastos: ${fmtUsd(r.cxp_gastos_usd || 0)}`;
+  document.getElementById('cTransitoVal').textContent = fmtUsd(r.mercaderia_transito_usd || 0);
+  document.getElementById('cTransitoSub').textContent = `${fmtNio(r.mercaderia_transito_c || 0)} · ${tran.length} paquete(s)`;
+
+  const tbC = document.getElementById('tblCierreComprasBody');
+  if (!cmps.length) {
+    tbC.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:28px;color:#94a3b8;">No se registraron compras en este mes</td></tr>';
+  } else {
+    tbC.innerHTML = cmps.map(c => `
+      <tr>
+        <td><strong style="color:#ffffff;">${escapeHtml(c.codigo)}</strong></td>
+        <td style="white-space:nowrap;">${escapeHtml(c.fecha_compra)}</td>
+        <td><span class="badge badge-info" style="font-size:0.7rem;">${escapeHtml(c.tipo_compra)}</span></td>
+        <td><strong style="color:#ffffff;">${escapeHtml(c.proveedor)}</strong><span class="dual-sub">${escapeHtml(c.concepto)}</span></td>
+        <td class="num">${fmtDual(c.monto_usd, c.monto_c)}</td>
+        <td class="num" style="color:#6ee7b7;font-weight:700;">${fmtUsd(c.pagado_usd)}</td>
+        <td class="num" style="color:${c.saldo_usd > 0 ? '#fda4af' : '#6ee7b7'};font-weight:700;">${fmtUsd(c.saldo_usd)}</td>
+        <td><span class="badge ${c.estado_pago === 'pagado' ? 'badge-success' : 'badge-warning'}" style="font-size:0.7rem;">${escapeHtml(c.estado_pago.toUpperCase())}</span><span class="dual-sub">${c.fecha_pago ? 'Pago: ' + escapeHtml(c.fecha_pago) : 'Pendiente'}</span></td>
+      </tr>`).join('');
+  }
+
+  const tbP = document.getElementById('tblCierrePagosBody');
+  if (!pays.length) {
+    tbP.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:24px;color:#94a3b8;">Sin pagos de compras desembolsados en este mes</td></tr>';
+  } else {
+    tbP.innerHTML = pays.map(p => `
+      <tr>
+        <td style="white-space:nowrap;color:#6ee7b7;font-weight:700;">${escapeHtml(p.fecha_pago)}</td>
+        <td><strong style="color:#ffffff;">${escapeHtml(p.compra_codigo || '')} · ${escapeHtml(p.compra_proveedor || '')}</strong><span class="dual-sub">Compra: ${escapeHtml(p.compra_fecha || '')}</span></td>
+        <td style="font-size:0.78rem;">${escapeHtml(p.cuenta_origen || p.metodo_pago || 'Transferencia')}</td>
+        <td class="num" style="font-weight:700;color:#6ee7b7;">${fmtDual(p.monto_usd, p.monto_c)}</td>
+      </tr>`).join('') + `
+      <tr class="row-total">
+        <td colspan="3">Total Pagos en Caja (${pays.length})</td>
+        <td class="num">${fmtDual(r.pagos_compras_mes_usd, r.pagos_compras_mes_c)}</td>
+      </tr>`;
+  }
+
+  const tbX = document.getElementById('tblCierreCxpBody');
+  const cxpAll = [
+    ...cxpCmp.map(c => ({ tipo: '🛍️ COMPRA', fecha: c.fecha_compra, titulo: `${c.codigo} · ${c.proveedor}`, sub: c.concepto, usd: c.saldo_usd, nio: c.saldo_c })),
+    ...cxpGas.map(g => ({ tipo: '💸 GASTO', fecha: g.fecha, titulo: g.proveedor || g.categoria_gasto, sub: g.concepto, usd: g.monto_usd, nio: g.monto_c }))
+  ];
+  if (!cxpAll.length) {
+    tbX.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:24px;color:#6ee7b7;">✅ Sin cuentas por pagar pendientes al cierre del mes</td></tr>';
+  } else {
+    tbX.innerHTML = cxpAll.map(x => `
+      <tr>
+        <td style="white-space:nowrap;"><span class="badge badge-warning" style="font-size:0.68rem;">${x.tipo}</span><span class="dual-sub">${escapeHtml(x.fecha)}</span></td>
+        <td><strong style="color:#ffffff;">${escapeHtml(x.titulo)}</strong><span class="dual-sub">${escapeHtml(x.sub)}</span></td>
+        <td class="num" style="color:#fda4af;font-weight:700;">${fmtUsd(x.usd)}</td>
+        <td class="num">${fmtNio(x.nio)}</td>
+      </tr>`).join('') + `
+      <tr class="row-total-danger">
+        <td colspan="2">Total Pasivo CxP al Corte (${cxpAll.length})</td>
+        <td class="num">${fmtUsd(r.cxp_total_usd)}</td>
+        <td class="num">${fmtNio(r.cxp_total_c)}</td>
+      </tr>`;
+  }
 }
 
 function renderEntradasTab() {
@@ -1752,7 +2044,11 @@ async function exportClosingExcel(overrideMes = null) {
 function openQuickExpenseModal() {
   const mes = document.getElementById('cierreMes').value || (typeof getLocalMonthYM === 'function' ? getLocalMonthYM() : new Date().toISOString().slice(0, 7));
   const today = typeof getLocalDateYMD === 'function' ? getLocalDateYMD() : new Date().toISOString().slice(0, 10);
-  document.getElementById('qeFecha').value = today.startsWith(mes) ? today : `${mes}-01`;
+  const fDef = today.startsWith(mes) ? today : `${mes}-01`;
+  document.getElementById('qeFecha').value = fDef;
+  document.getElementById('qeEstadoPago').value = 'pagado';
+  document.getElementById('qeFechaPago').disabled = false;
+  document.getElementById('qeFechaPago').value = fDef;
   document.getElementById('qeConcepto').value = '';
   document.getElementById('qeMonto').value = '';
   document.getElementById('qeNotas').value = '';
@@ -1763,16 +2059,19 @@ async function saveQuickExpense(e) {
   e.preventDefault();
   const moneda = document.getElementById('qeMoneda').value;
   const rawMonto = parseFloat(document.getElementById('qeMonto').value) || 0;
-  const montoNio = moneda === 'USD' ? Math.round(rawMonto * getTC() * 100) / 100 : rawMonto;
-  const notasRaw = document.getElementById('qeNotas').value.trim();
-  const notas = moneda === 'USD' ? `${notasRaw ? notasRaw + ' · ' : ''}Ingresado en USD ($${rawMonto.toFixed(2)} @ C$${getTC().toFixed(2)})` : notasRaw;
+  const estado_pago = document.getElementById('qeEstadoPago').value;
+  const fecha = document.getElementById('qeFecha').value;
   try {
     await api.gastos.create({
       categoria_gasto: document.getElementById('qeCategoria').value,
-      fecha: document.getElementById('qeFecha').value,
+      fecha,
       concepto: document.getElementById('qeConcepto').value.trim(),
-      monto: montoNio,
-      notas,
+      moneda,
+      monto_original: rawMonto,
+      tipo_cambio: getTC(),
+      estado_pago,
+      fecha_pago: estado_pago === 'pagado' ? (document.getElementById('qeFechaPago').value || fecha) : null,
+      notas: document.getElementById('qeNotas').value.trim(),
     });
     document.getElementById('quickExpenseModal').classList.remove('active');
     showToast('💸 Gasto agregado al cierre del mes', 'success');

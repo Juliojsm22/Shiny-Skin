@@ -5,7 +5,7 @@ from datetime import timedelta
 from flask import Blueprint, jsonify, request
 from models import (
     db, User, PasswordResetToken, PasswordRecoveryLog, InventoryMovement,
-    Order, OrderStatusHistory, Invoice, Expense, LoyaltyTransaction
+    Order, OrderStatusHistory, Invoice, Expense, Purchase, PurchasePayment, LoyaltyTransaction
 )
 from werkzeug.security import generate_password_hash, check_password_hash
 from flask_jwt_extended import create_access_token, jwt_required, get_jwt_identity
@@ -463,6 +463,8 @@ def deactivate_user_admin(user_id):
         Invoice.query.filter_by(user_id=user.id).update({'user_id': None}, synchronize_session=False)
         Invoice.query.filter_by(cliente_user_id=user.id).update({'cliente_user_id': None}, synchronize_session=False)
         Expense.query.filter_by(user_id=user.id).update({'user_id': None}, synchronize_session=False)
+        Purchase.query.filter_by(user_id=user.id).update({'user_id': None}, synchronize_session=False)
+        PurchasePayment.query.filter_by(user_id=user.id).update({'user_id': None}, synchronize_session=False)
 
         db.session.delete(user)
         db.session.commit()

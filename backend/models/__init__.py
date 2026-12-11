@@ -722,25 +722,341 @@ class Expense(db.Model):
     __tablename__ = 'expenses'
     id = db.Column(db.Integer, primary_key=True)
     categoria_gasto = db.Column(db.String(30), nullable=False, default='OTRO')
-    # IMPORTACION, ENVIO, EMPAQUE, PUBLICIDAD, ALQUILER, OTRO
+    # IMPORTACION, ENVIO, EMPAQUE, PUBLICIDAD, ALQUILER, SERVICIOS, OTRO
     concepto = db.Column(db.String(200), nullable=False)
-    monto = db.Column(db.Float, nullable=False)
-    fecha = db.Column(db.String(20), nullable=False)  # YYYY-MM-DD
+    proveedor = db.Column(db.String(120), nullable=True)
+    moneda = db.Column(db.String(10), nullable=False, default='NIO')  # NIO, USD
+    monto_original = db.Column(db.Float, nullable=True)
+    tipo_cambio = db.Column(db.Float, nullable=False, default=37.0)
+    monto = db.Column(db.Float, nullable=False)  # Siempre en Córdobas (C$)
+    monto_usd = db.Column(db.Float, nullable=True)  # Equivalente exacto en USD ($)
+    fecha = db.Column(db.String(20), nullable=False)  # YYYY-MM-DD (Fecha de gasto / devengo)
+    estado_pago = db.Column(db.String(20), nullable=False, default='pagado')  # pagado, pendiente
+    fecha_pago = db.Column(db.String(20), nullable=True)  # YYYY-MM-DD (Fecha real de desembolso)
+    metodo_pago = db.Column(db.String(40), nullable=True, default='efectivo')
     notas = db.Column(db.Text, nullable=True)
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
     created_at = db.Column(db.DateTime, default=ni_now)
     usuario = db.relationship('User')
 
+    def effective_currency_values(self, fallback_tc: float = 37.0):
+        tc = float(self.tipo_cambio or 0) or float(fallback_tc or 37.0)
+        if tc <= 0:
+            tc = 37.0
+        moneda = (self.moneda or 'NIO').strip().upper()
+        if moneda not in ('NIO', 'USD'):
+            moneda = 'NIO'
+        if moneda == 'USD':
+            orig = float(self.monto_original) if self.monto_original is not None else (
+                float(self.monto_usd) if self.monto_usd is not None else round(float(self.monto or 0) / tc, 2)
+            )
+            usd_val = round(orig, 2)
+            nio_val = round(float(self.monto or 0), 2) if self.monto else round(usd_val * tc, 2)
+        else:
+            nio_val = round(float(self.monto or 0), 2)
+            orig = float(self.monto_original) if self.monto_original is not None else nio_val
+            usd_val = round(float(self.monto_usd), 2) if self.monto_usd is not None else round(nio_val / tc, 2)
+        return moneda, round(orig, 2), round(tc, 4), nio_val, usd_val
+
+    def is_unpaid_as_of(self, end_date_str: str) -> bool:
+        """Indica si el gasto devengado <= end_date_str seguía pendiente de pago al cierre de esa fecha."""
+        if not self.fecha or self.fecha > end_date_str:
+            return False
+        est = (self.estado_pago or 'pagado').strip().lower()
+        if est != 'pagado':
+            return True
+        fp = (self.fecha_pago or self.fecha or '').strip()[:10]
+        return bool(fp and fp > end_date_str)
+
     def to_dict(self):
+        moneda, monto_orig, tc, monto_c, monto_usd = self.effective_currency_values()
+        estado_pago = (self.estado_pago or 'pagado').strip().lower()
+        if estado_pago not in ('pagado', 'pendiente'):
+            estado_pago = 'pagado'
+        fecha_pago = self.fecha_pago if estado_pago == 'pagado' else None
+        if estado_pago == 'pagado' and not fecha_pago:
+            fecha_pago = self.fecha
         return {
             'id': self.id,
             'categoria_gasto': self.categoria_gasto,
             'concepto': self.concepto,
-            'monto': round(float(self.monto or 0), 2),
+            'proveedor': self.proveedor or '',
+            'moneda': moneda,
+            'monto_original': monto_orig,
+            'tipo_cambio': tc,
+            'monto': monto_c,
+            'monto_c': monto_c,
+            'monto_usd': monto_usd,
             'fecha': self.fecha,
+            'estado_pago': estado_pago,
+            'fecha_pago': fecha_pago,
+            'metodo_pago': self.metodo_pago or 'efectivo',
             'notas': self.notas,
             'usuario': self.usuario.nombre if self.usuario else 'Administrador',
             'created_at': self.created_at.isoformat() if self.created_at else None
+        }
+
+
+class Purchase(db.Model):
+    """
+    Registro contable de Compras a Proveedores / Importaciones y Control de Fechas de Pago (Cuentas por Pagar).
+    - MERCADERIA: Activo (Mercadería en Tránsito -> Inventario). NO se duplica en Gastos Operativos.
+    - EQUIPO: Activo Fijo (mobiliario, exhibidores, equipo). NO afecta utilidad mensual.
+    - OPERATIVO: Compra operativa (insumos/fletes no capitalizados). Entra en Estado de Resultados por devengo.
+    """
+    __tablename__ = 'purchases'
+    id = db.Column(db.Integer, primary_key=True)
+    codigo = db.Column(db.String(25), unique=True, nullable=True, index=True)
+    tipo_compra = db.Column(db.String(30), nullable=False, default='MERCADERIA')  # MERCADERIA, EQUIPO, OPERATIVO
+    categoria_gasto = db.Column(db.String(30), nullable=True)  # Solo si tipo_compra == 'OPERATIVO'
+    proveedor = db.Column(db.String(140), nullable=False)
+    concepto = db.Column(db.String(240), nullable=False)
+    referencia = db.Column(db.String(100), nullable=True)  # N° orden, factura proveedor, guía tracking
+    moneda = db.Column(db.String(10), nullable=False, default='USD')  # USD, NIO
+    monto_original = db.Column(db.Float, nullable=False, default=0.0)
+    tipo_cambio = db.Column(db.Float, nullable=False, default=37.0)
+    monto_c = db.Column(db.Float, nullable=False, default=0.0)
+    monto_usd = db.Column(db.Float, nullable=False, default=0.0)
+    fecha_compra = db.Column(db.String(20), nullable=False, index=True)  # YYYY-MM-DD
+    fecha_vencimiento = db.Column(db.String(20), nullable=True)  # YYYY-MM-DD (tarjeta / crédito proveedor)
+    estado_pago = db.Column(db.String(20), nullable=False, default='pendiente')  # pendiente, parcial, pagado
+    fecha_pago = db.Column(db.String(20), nullable=True)  # YYYY-MM-DD (fecha último/único pago)
+    monto_pagado_c = db.Column(db.Float, nullable=False, default=0.0)
+    monto_pagado_usd = db.Column(db.Float, nullable=False, default=0.0)
+    saldo_pendiente_c = db.Column(db.Float, nullable=False, default=0.0)
+    saldo_pendiente_usd = db.Column(db.Float, nullable=False, default=0.0)
+    estado_recepcion = db.Column(db.String(20), nullable=False, default='en_transito')  # en_transito, recibido, no_aplica
+    fecha_recepcion = db.Column(db.String(20), nullable=True)  # YYYY-MM-DD
+    metodo_pago_previsto = db.Column(db.String(40), nullable=True, default='tarjeta_credito')
+    notas = db.Column(db.Text, nullable=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    created_at = db.Column(db.DateTime, default=ni_now)
+    updated_at = db.Column(db.DateTime, default=ni_now, onupdate=ni_now)
+    usuario = db.relationship('User')
+    pagos = db.relationship(
+        'PurchasePayment',
+        backref='compra',
+        lazy=True,
+        cascade='all, delete-orphan',
+        order_by='PurchasePayment.fecha_pago.asc(), PurchasePayment.id.asc()',
+    )
+
+    def sync_amounts(self):
+        tc = float(self.tipo_cambio or 37.0)
+        if tc <= 0:
+            tc = 37.0
+        self.tipo_cambio = round(tc, 4)
+        self.moneda = (self.moneda or 'USD').strip().upper()
+        if self.moneda not in ('USD', 'NIO'):
+            self.moneda = 'USD'
+        orig = round(max(0.0, float(self.monto_original or 0.0)), 2)
+        self.monto_original = orig
+        if self.moneda == 'USD':
+            self.monto_usd = orig
+            self.monto_c = round(orig * tc, 2)
+        else:
+            self.monto_c = orig
+            self.monto_usd = round(orig / tc, 2)
+
+    def recalc_payment_status(self):
+        self.sync_amounts()
+        pagos_list = list(self.pagos or [])
+        pag_c = round(sum(float(p.monto_c or 0.0) for p in pagos_list), 2)
+        pag_usd = round(sum(float(p.monto_usd or 0.0) for p in pagos_list), 2)
+        self.monto_pagado_c = pag_c
+        self.monto_pagado_usd = pag_usd
+
+        if self.moneda == 'USD':
+            saldo_usd = round(self.monto_usd - pag_usd, 2)
+            if saldo_usd <= 0.01:
+                saldo_usd = 0.0
+            saldo_c = round(saldo_usd * self.tipo_cambio, 2) if saldo_usd > 0 else 0.0
+        else:
+            saldo_c = round(self.monto_c - pag_c, 2)
+            if saldo_c <= 0.05:
+                saldo_c = 0.0
+            saldo_usd = round(saldo_c / self.tipo_cambio, 2) if saldo_c > 0 else 0.0
+
+        self.saldo_pendiente_c = max(0.0, saldo_c)
+        self.saldo_pendiente_usd = max(0.0, saldo_usd)
+
+        if not pagos_list or (pag_c <= 0 and pag_usd <= 0):
+            self.estado_pago = 'pendiente'
+            self.fecha_pago = None
+        elif self.saldo_pendiente_usd <= 0 and self.saldo_pendiente_c <= 0:
+            self.estado_pago = 'pagado'
+            fechas = [p.fecha_pago for p in pagos_list if p.fecha_pago]
+            self.fecha_pago = max(fechas) if fechas else self.fecha_compra
+        else:
+            self.estado_pago = 'parcial'
+            fechas = [p.fecha_pago for p in pagos_list if p.fecha_pago]
+            self.fecha_pago = max(fechas) if fechas else None
+
+    def as_of_summary(self, end_date_str: str) -> dict:
+        """Calcula el saldo por pagar y estado de tránsito exacto al corte de end_date_str (YYYY-MM-DD)."""
+        tc = float(self.tipo_cambio or 37.0) or 37.0
+        pagos_corte = [p for p in (self.pagos or []) if (p.fecha_pago or '') <= end_date_str]
+        pag_c = round(sum(float(p.monto_c or 0.0) for p in pagos_corte), 2)
+        pag_usd = round(sum(float(p.monto_usd or 0.0) for p in pagos_corte), 2)
+
+        if (self.moneda or 'USD').upper() == 'USD':
+            saldo_usd = round(float(self.monto_usd or 0.0) - pag_usd, 2)
+            if saldo_usd <= 0.01:
+                saldo_usd = 0.0
+            saldo_c = round(saldo_usd * tc, 2) if saldo_usd > 0 else 0.0
+        else:
+            saldo_c = round(float(self.monto_c or 0.0) - pag_c, 2)
+            if saldo_c <= 0.05:
+                saldo_c = 0.0
+            saldo_usd = round(saldo_c / tc, 2) if saldo_c > 0 else 0.0
+
+        saldo_c = max(0.0, saldo_c)
+        saldo_usd = max(0.0, saldo_usd)
+        if not pagos_corte or (pag_c <= 0 and pag_usd <= 0):
+            est_corte = 'pendiente'
+            f_pago_corte = None
+        elif saldo_usd <= 0 and saldo_c <= 0:
+            est_corte = 'pagado'
+            fechas = [p.fecha_pago for p in pagos_corte if p.fecha_pago]
+            f_pago_corte = max(fechas) if fechas else self.fecha_compra
+        else:
+            est_corte = 'parcial'
+            fechas = [p.fecha_pago for p in pagos_corte if p.fecha_pago]
+            f_pago_corte = max(fechas) if fechas else None
+
+        en_transito = False
+        if (self.tipo_compra or 'MERCADERIA').upper() == 'MERCADERIA' and (self.fecha_compra or '') <= end_date_str:
+            rec = (self.estado_recepcion or 'en_transito').lower()
+            if rec == 'en_transito':
+                en_transito = True
+            elif rec == 'recibido' and self.fecha_recepcion and self.fecha_recepcion > end_date_str:
+                en_transito = True
+
+        return {
+            'pagado_c': pag_c,
+            'pagado_usd': pag_usd,
+            'saldo_c': saldo_c,
+            'saldo_usd': saldo_usd,
+            'estado_pago': est_corte,
+            'fecha_pago': f_pago_corte,
+            'en_transito': en_transito,
+        }
+
+    def to_dict(self, include_pagos: bool = True):
+        hoy_str = ni_today().strftime('%Y-%m-%d')
+        vencida = False
+        dias_vencimiento = None
+        if self.fecha_vencimiento and self.estado_pago != 'pagado':
+            try:
+                due_d = datetime.strptime(self.fecha_vencimiento[:10], '%Y-%m-%d').date()
+                dias_vencimiento = (due_d - ni_today()).days
+                vencida = dias_vencimiento < 0
+            except Exception:
+                pass
+        dias_hasta_pago = None
+        if self.fecha_compra and self.fecha_pago and self.estado_pago == 'pagado':
+            try:
+                c_d = datetime.strptime(self.fecha_compra[:10], '%Y-%m-%d').date()
+                p_d = datetime.strptime(self.fecha_pago[:10], '%Y-%m-%d').date()
+                dias_hasta_pago = (p_d - c_d).days
+            except Exception:
+                pass
+
+        data = {
+            'id': self.id,
+            'codigo': self.codigo or f'CMP-{self.id:05d}',
+            'tipo_compra': (self.tipo_compra or 'MERCADERIA').upper(),
+            'categoria_gasto': self.categoria_gasto,
+            'proveedor': self.proveedor,
+            'concepto': self.concepto,
+            'referencia': self.referencia or '',
+            'moneda': (self.moneda or 'USD').upper(),
+            'monto_original': round(float(self.monto_original or 0.0), 2),
+            'tipo_cambio': round(float(self.tipo_cambio or 37.0), 4),
+            'monto_c': round(float(self.monto_c or 0.0), 2),
+            'monto_usd': round(float(self.monto_usd or 0.0), 2),
+            'fecha_compra': self.fecha_compra,
+            'fecha_vencimiento': self.fecha_vencimiento,
+            'estado_pago': self.estado_pago or 'pendiente',
+            'fecha_pago': self.fecha_pago,
+            'monto_pagado_c': round(float(self.monto_pagado_c or 0.0), 2),
+            'monto_pagado_usd': round(float(self.monto_pagado_usd or 0.0), 2),
+            'saldo_pendiente_c': round(float(self.saldo_pendiente_c or 0.0), 2),
+            'saldo_pendiente_usd': round(float(self.saldo_pendiente_usd or 0.0), 2),
+            'estado_recepcion': self.estado_recepcion or 'en_transito',
+            'fecha_recepcion': self.fecha_recepcion,
+            'metodo_pago_previsto': self.metodo_pago_previsto or 'tarjeta_credito',
+            'vencida': vencida,
+            'dias_vencimiento': dias_vencimiento,
+            'dias_hasta_pago': dias_hasta_pago,
+            'cantidad_pagos': len(self.pagos or []),
+            'notas': self.notas or '',
+            'usuario': self.usuario.nombre if self.usuario else 'Administrador',
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'hoy': hoy_str,
+        }
+        if include_pagos:
+            data['pagos'] = [p.to_dict() for p in (self.pagos or [])]
+        return data
+
+
+class PurchasePayment(db.Model):
+    """Cada pago o abono realizado a una compra (determina la salida real en Flujo de Caja)."""
+    __tablename__ = 'purchase_payments'
+    id = db.Column(db.Integer, primary_key=True)
+    purchase_id = db.Column(db.Integer, db.ForeignKey('purchases.id'), nullable=False, index=True)
+    fecha_pago = db.Column(db.String(20), nullable=False, index=True)  # YYYY-MM-DD
+    moneda = db.Column(db.String(10), nullable=False, default='USD')  # USD, NIO
+    monto_original = db.Column(db.Float, nullable=False, default=0.0)
+    tipo_cambio = db.Column(db.Float, nullable=False, default=37.0)
+    monto_c = db.Column(db.Float, nullable=False, default=0.0)
+    monto_usd = db.Column(db.Float, nullable=False, default=0.0)
+    metodo_pago = db.Column(db.String(40), nullable=True, default='transferencia')
+    cuenta_origen = db.Column(db.String(60), nullable=True)  # BAC $, LAFISE C$, Efectivo $, etc.
+    referencia = db.Column(db.String(100), nullable=True)
+    notas = db.Column(db.Text, nullable=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    created_at = db.Column(db.DateTime, default=ni_now)
+    usuario = db.relationship('User')
+
+    def sync_amounts(self):
+        tc = float(self.tipo_cambio or 37.0)
+        if tc <= 0:
+            tc = 37.0
+        self.tipo_cambio = round(tc, 4)
+        self.moneda = (self.moneda or 'USD').strip().upper()
+        if self.moneda not in ('USD', 'NIO'):
+            self.moneda = 'USD'
+        orig = round(max(0.0, float(self.monto_original or 0.0)), 2)
+        self.monto_original = orig
+        if self.moneda == 'USD':
+            self.monto_usd = orig
+            self.monto_c = round(orig * tc, 2)
+        else:
+            self.monto_c = orig
+            self.monto_usd = round(orig / tc, 2)
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'purchase_id': self.purchase_id,
+            'compra_codigo': self.compra.codigo if self.compra else None,
+            'compra_proveedor': self.compra.proveedor if self.compra else None,
+            'compra_concepto': self.compra.concepto if self.compra else None,
+            'compra_tipo': self.compra.tipo_compra if self.compra else None,
+            'compra_fecha': self.compra.fecha_compra if self.compra else None,
+            'fecha_pago': self.fecha_pago,
+            'moneda': (self.moneda or 'USD').upper(),
+            'monto_original': round(float(self.monto_original or 0.0), 2),
+            'tipo_cambio': round(float(self.tipo_cambio or 37.0), 4),
+            'monto_c': round(float(self.monto_c or 0.0), 2),
+            'monto_usd': round(float(self.monto_usd or 0.0), 2),
+            'metodo_pago': self.metodo_pago or 'transferencia',
+            'cuenta_origen': self.cuenta_origen or '',
+            'referencia': self.referencia or '',
+            'notas': self.notas or '',
+            'usuario': self.usuario.nombre if self.usuario else 'Administrador',
+            'created_at': self.created_at.isoformat() if self.created_at else None,
         }
 
 

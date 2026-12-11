@@ -30,7 +30,7 @@
 
   // Bloqueo inmediato de módulos exclusivos de Administración para perfil Vendedora
   const pageName = (window.location.pathname.split('/').pop() || '').toLowerCase();
-  const adminOnlyPages = ['dashboard.html', 'productos.html', 'inventario.html', 'gastos.html', 'cierre-mes.html', 'usuarios.html'];
+  const adminOnlyPages = ['dashboard.html', 'productos.html', 'inventario.html', 'compras.html', 'gastos.html', 'cierre-mes.html', 'usuarios.html'];
   if (!window.IS_ADMIN && adminOnlyPages.includes(pageName)) {
     window.location.replace('pedidos.html');
     return;
@@ -86,6 +86,7 @@ function renderAdminSidebar(activePage) {
 
   const itemsGestion = isAdmin
     ? [
+        { id: 'compras',     href: 'compras.html',     icon: '🛍️', label: 'Compras & Pagos' },
         { id: 'gastos',      href: 'gastos.html',      icon: '💸', label: 'Gastos Operativos' },
         { id: 'cierre',      href: 'cierre-mes.html',  icon: '📑', label: 'Cierre de Mes' },
         { id: 'usuarios',    href: 'usuarios.html',    icon: '🔐', label: 'Usuarios & Roles' },
@@ -1322,23 +1323,40 @@ async function openExecutiveReportModal() {
         </div>
 
         <div style="font-weight:800;color:#1a4973;text-transform:uppercase;font-size:0.78rem;letter-spacing:0.6px;margin-bottom:8px;">
-          1. Estado de Resultados y Balance Operativo del Mes (C$)
+          1. Estado de Resultados, Flujo de Caja y Cuentas por Pagar del Mes (C$ / $)
         </div>
-        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px;">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:12px;">
           <div style="background:#f1f6fb;border:1px solid #cbd5e1;border-radius:10px;padding:12px;">
             <div style="font-size:0.74rem;color:#475569;">Ingresos Brutos del Mes</div>
             <div style="font-size:1.25rem;font-weight:800;color:#1a4973;">${formatCurrency(totalIngresosMes)}</div>
             <div style="font-size:0.72rem;color:#64748b;">Ventas hoy: ${formatCurrency(kpis.ventas_hoy || 0)}</div>
           </div>
           <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:12px;">
-            <div style="font-size:0.74rem;color:#991b1b;">Egresos Operativos del Mes</div>
+            <div style="font-size:0.74rem;color:#991b1b;">Gastos Operativos del Mes</div>
             <div style="font-size:1.25rem;font-weight:800;color:#dc2626;">-${formatCurrency(totalGastos)}</div>
-            <div style="font-size:0.72rem;color:#7f1d1d;">${(gastos || []).length} partidas registradas</div>
+            <div style="font-size:0.72rem;color:#7f1d1d;">${kpis.gastos_mes_usd !== undefined ? formatUSD(kpis.gastos_mes_usd) + ' · ' : ''}${(gastos || []).length} partidas</div>
           </div>
           <div style="background:#ecfdf5;border:1px solid #a7f3d0;border-radius:10px;padding:12px;">
-            <div style="font-size:0.74rem;color:#065f46;">Utilidad Operativa Neta</div>
+            <div style="font-size:0.74rem;color:#065f46;">Balance Operativo (Ingresos − Gastos)</div>
             <div style="font-size:1.25rem;font-weight:800;color:${utilidadNeta >= 0 ? '#059669' : '#dc2626'};">${formatCurrency(utilidadNeta)}</div>
-            <div style="font-size:0.72rem;color:#047857;">Margen neto: ${totalIngresosMes > 0 ? ((utilidadNeta / totalIngresosMes) * 100).toFixed(1) : 0}%</div>
+            <div style="font-size:0.72rem;color:#047857;">Margen: ${totalIngresosMes > 0 ? ((utilidadNeta / totalIngresosMes) * 100).toFixed(1) : 0}%</div>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px;">
+          <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px 12px;">
+            <div style="font-size:0.72rem;color:#475569;">Pagos a Proveedores del Mes (Caja)</div>
+            <div style="font-size:1.05rem;font-weight:800;color:#0f172a;">${formatUSD(kpis.pagos_compras_mes_usd || 0)}</div>
+            <div style="font-size:0.71rem;color:#64748b;">${formatCurrency(kpis.pagos_compras_mes || 0)}</div>
+          </div>
+          <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:10px 12px;">
+            <div style="font-size:0.72rem;color:#92400e;">Cuentas por Pagar Pendientes (Pasivo)</div>
+            <div style="font-size:1.05rem;font-weight:800;color:#b45309;">${formatUSD(kpis.cxp_total_usd || 0)}</div>
+            <div style="font-size:0.71rem;color:#92400e;">${formatCurrency(kpis.cxp_total_c || 0)} · ${kpis.cxp_cantidad || 0} abiertas</div>
+          </div>
+          <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:10px;padding:10px 12px;">
+            <div style="font-size:0.72rem;color:#0369a1;">Flujo de Caja Neto del Mes</div>
+            <div style="font-size:1.05rem;font-weight:800;color:${(kpis.flujo_caja_mes ?? utilidadNeta) >= 0 ? '#0369a1' : '#dc2626'};">${formatCurrency(kpis.flujo_caja_mes ?? utilidadNeta)}</div>
+            <div style="font-size:0.71rem;color:#0284c7;">Tránsito activo: ${formatUSD(kpis.en_transito_usd || 0)}</div>
           </div>
         </div>
 

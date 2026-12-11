@@ -1630,31 +1630,91 @@ async function handleLocalApi(method, path, body) {
 
   // ==================== GASTOS OPERATIVOS ====================
   if (pathname === '/gastos' && method === 'GET') {
-    let list = [...db.gastos];
-    if (params.mes) list = list.filter(g => (g.fecha || '').startsWith(params.mes));
+    let list = [...(db.gastos || [])].map(g => {
+      const tc = Number(g.tipo_cambio || 37);
+      const mon = (g.moneda || 'NIO').toUpperCase();
+      const mC = Number(g.monto || 0);
+      const mOrig = g.monto_original !== undefined ? Number(g.monto_original) : (mon === 'USD' ? Math.round((mC / tc) * 100) / 100 : mC);
+      const mUsd = g.monto_usd !== undefined ? Number(g.monto_usd) : (mon === 'USD' ? mOrig : Math.round((mC / tc) * 100) / 100);
+      const est = g.estado_pago || 'pagado';
+      return { ...g, moneda: mon, tipo_cambio: tc, monto_original: mOrig, monto: mC, monto_c: mC, monto_usd: mUsd, estado_pago: est, fecha_pago: est === 'pagado' ? (g.fecha_pago || g.fecha) : null, metodo_pago: g.metodo_pago || 'efectivo', proveedor: g.proveedor || '' };
+    });
+    if (params.mes) {
+      if (params.base_fecha === 'pago') list = list.filter(g => g.estado_pago === 'pagado' && (g.fecha_pago || g.fecha || '').startsWith(params.mes));
+      else list = list.filter(g => (g.fecha || '').startsWith(params.mes));
+    }
     if (params.categoria) list = list.filter(g => g.categoria_gasto === params.categoria);
+    if (params.moneda) list = list.filter(g => g.moneda === params.moneda);
+    if (params.estado_pago) list = list.filter(g => g.estado_pago === params.estado_pago);
     return list;
   }
 
   if (pathname === '/gastos/resumen' && method === 'GET') {
-    const totalHist = db.gastos.reduce((s, g) => s + (Number(g.monto) || 0), 0);
-    let list = [...db.gastos];
-    if (params.mes) list = list.filter(g => (g.fecha || '').startsWith(params.mes));
+    const tcRef = 37;
+    const allG = (db.gastos || []).map(g => {
+      const tc = Number(g.tipo_cambio || tcRef);
+      const mon = (g.moneda || 'NIO').toUpperCase();
+      const mC = Number(g.monto || 0);
+      const mUsd = g.monto_usd !== undefined ? Number(g.monto_usd) : Math.round((mC / tc) * 100) / 100;
+      const est = g.estado_pago || 'pagado';
+      return { ...g, monto: mC, monto_usd: mUsd, estado_pago: est, fecha_pago: est === 'pagado' ? (g.fecha_pago || g.fecha) : null };
+    });
+    const mes = params.mes || getLocalMonthYM();
+    const mesList = allG.filter(g => (g.fecha || '').startsWith(mes));
+    const pagMesList = allG.filter(g => g.estado_pago === 'pagado' && (g.fecha_pago || '').startsWith(mes));
+    const pendGlob = allG.filter(g => g.estado_pago !== 'pagado');
     const porCatMap = {};
-    list.forEach(g => { porCatMap[g.categoria_gasto] = (porCatMap[g.categoria_gasto] || 0) + (Number(g.monto) || 0); });
-    const totalMes = list.reduce((s, g) => s + (Number(g.monto) || 0), 0);
+    mesList.forEach(g => {
+      const b = porCatMap[g.categoria_gasto] || { categoria: g.categoria_gasto, monto: 0, monto_usd: 0, cantidad: 0 };
+      b.monto += g.monto; b.monto_usd += g.monto_usd; b.cantidad += 1;
+      porCatMap[g.categoria_gasto] = b;
+    });
     return {
-      total_mes: totalMes, total_gastos: totalMes, total_historico: totalHist,
-      cantidad_registros: list.length,
-      por_categoria: Object.entries(porCatMap).map(([categoria, monto]) => ({ categoria, monto }))
+      mes, tipo_cambio_ref: tcRef, cantidad_mes: mesList.length,
+      total_mes: Math.round(mesList.reduce((s, g) => s + g.monto, 0) * 100) / 100,
+      total_mes_usd: Math.round(mesList.reduce((s, g) => s + g.monto_usd, 0) * 100) / 100,
+      total_pagado_mes: Math.round(pagMesList.reduce((s, g) => s + g.monto, 0) * 100) / 100,
+      total_pagado_mes_usd: Math.round(pagMesList.reduce((s, g) => s + g.monto_usd, 0) * 100) / 100,
+      total_pendiente_mes: Math.round(mesList.filter(g => g.estado_pago !== 'pagado').reduce((s, g) => s + g.monto, 0) * 100) / 100,
+      total_pendiente_mes_usd: Math.round(mesList.filter(g => g.estado_pago !== 'pagado').reduce((s, g) => s + g.monto_usd, 0) * 100) / 100,
+      total_pendiente_global: Math.round(pendGlob.reduce((s, g) => s + g.monto, 0) * 100) / 100,
+      total_pendiente_global_usd: Math.round(pendGlob.reduce((s, g) => s + g.monto_usd, 0) * 100) / 100,
+      cantidad_pendiente_global: pendGlob.length,
+      total_historico: Math.round(allG.reduce((s, g) => s + g.monto, 0) * 100) / 100,
+      total_historico_usd: Math.round(allG.reduce((s, g) => s + g.monto_usd, 0) * 100) / 100,
+      por_categoria: Object.values(porCatMap)
     };
   }
 
   if (pathname === '/gastos' && method === 'POST') {
-    const g = { id: nextId(db.gastos), categoria_gasto: data.categoria_gasto || 'OTRO', concepto: data.concepto, monto: parseFloat(data.monto) || 0, fecha: data.fecha || todayPrefix, notas: data.notas || '', usuario: currentUser.nombre };
+    const mon = (data.moneda || 'NIO').toUpperCase();
+    const tc = parseFloat(data.tipo_cambio) || 37;
+    const rawAmt = parseFloat(data.monto_original ?? data.monto) || 0;
+    const mUsd = mon === 'USD' ? rawAmt : Math.round((rawAmt / tc) * 100) / 100;
+    const mC = mon === 'USD' ? Math.round((rawAmt * tc) * 100) / 100 : rawAmt;
+    const est = data.estado_pago || 'pagado';
+    const fecha = data.fecha || todayPrefix;
+    const g = {
+      id: nextId(db.gastos), categoria_gasto: data.categoria_gasto || 'OTRO', concepto: data.concepto,
+      proveedor: data.proveedor || '', moneda: mon, monto_original: rawAmt, tipo_cambio: tc,
+      monto: mC, monto_c: mC, monto_usd: mUsd, fecha,
+      estado_pago: est, fecha_pago: est === 'pagado' ? (data.fecha_pago || fecha) : null,
+      metodo_pago: data.metodo_pago || 'efectivo', notas: data.notas || '', usuario: currentUser.nombre
+    };
     db.gastos.unshift(g);
     saveLocalDB(db);
     return { ...g, mensaje: 'Gasto registrado', gasto: g };
+  }
+
+  const gastoPayMatch = pathname.match(/^\/gastos\/(\d+)\/pagar$/);
+  if (gastoPayMatch && method === 'POST') {
+    const g = (db.gastos || []).find(x => Number(x.id) === Number(gastoPayMatch[1]));
+    if (!g) throw new Error('Gasto no encontrado');
+    g.estado_pago = 'pagado';
+    g.fecha_pago = data.fecha_pago || todayPrefix;
+    if (data.metodo_pago) g.metodo_pago = data.metodo_pago;
+    saveLocalDB(db);
+    return { mensaje: 'Gasto marcado como pagado', gasto: g };
   }
 
   const gastoMatch = pathname.match(/^\/gastos\/(\d+)$/);
@@ -1663,7 +1723,20 @@ async function handleLocalApi(method, path, body) {
     const g = db.gastos.find(x => Number(x.id) === gid);
     if (!g) throw new Error('Gasto no encontrado');
     if (method === 'PUT') {
-      Object.assign(g, { categoria_gasto: data.categoria_gasto ?? g.categoria_gasto, concepto: data.concepto ?? g.concepto, monto: parseFloat(data.monto ?? g.monto) || 0, fecha: data.fecha ?? g.fecha, notas: data.notas ?? g.notas });
+      const mon = (data.moneda || g.moneda || 'NIO').toUpperCase();
+      const tc = parseFloat(data.tipo_cambio ?? g.tipo_cambio) || 37;
+      const rawAmt = parseFloat(data.monto_original ?? data.monto ?? g.monto_original ?? g.monto) || 0;
+      const mUsd = mon === 'USD' ? rawAmt : Math.round((rawAmt / tc) * 100) / 100;
+      const mC = mon === 'USD' ? Math.round((rawAmt * tc) * 100) / 100 : rawAmt;
+      const est = data.estado_pago ?? g.estado_pago ?? 'pagado';
+      const fecha = data.fecha ?? g.fecha;
+      Object.assign(g, {
+        categoria_gasto: data.categoria_gasto ?? g.categoria_gasto, concepto: data.concepto ?? g.concepto,
+        proveedor: data.proveedor ?? g.proveedor ?? '', moneda: mon, monto_original: rawAmt, tipo_cambio: tc,
+        monto: mC, monto_c: mC, monto_usd: mUsd, fecha,
+        estado_pago: est, fecha_pago: est === 'pagado' ? (data.fecha_pago || g.fecha_pago || fecha) : null,
+        metodo_pago: data.metodo_pago ?? g.metodo_pago ?? 'efectivo', notas: data.notas ?? g.notas
+      });
       saveLocalDB(db);
       return { ...g, mensaje: 'Gasto actualizado', gasto: g };
     }
@@ -1672,6 +1745,132 @@ async function handleLocalApi(method, path, body) {
       saveLocalDB(db);
       return { mensaje: 'Gasto eliminado' };
     }
+  }
+
+  // ==================== COMPRAS & PAGOS (LOCAL DEMO) ====================
+  if (!Array.isArray(db.compras)) db.compras = [];
+  const recalcLocalPurchase = (p) => {
+    const tc = Number(p.tipo_cambio || 37);
+    const mon = (p.moneda || 'USD').toUpperCase();
+    p.monto_usd = mon === 'USD' ? Number(p.monto_original || 0) : Math.round((Number(p.monto_original || 0) / tc) * 100) / 100;
+    p.monto_c = mon === 'USD' ? Math.round((Number(p.monto_original || 0) * tc) * 100) / 100 : Number(p.monto_original || 0);
+    p.pagos = Array.isArray(p.pagos) ? p.pagos : [];
+    p.monto_pagado_usd = Math.round(p.pagos.reduce((s, x) => s + Number(x.monto_usd || 0), 0) * 100) / 100;
+    p.monto_pagado_c = Math.round(p.pagos.reduce((s, x) => s + Number(x.monto_c || 0), 0) * 100) / 100;
+    p.saldo_pendiente_usd = Math.max(0, Math.round((p.monto_usd - p.monto_pagado_usd) * 100) / 100);
+    p.saldo_pendiente_c = Math.max(0, Math.round((p.monto_c - p.monto_pagado_c) * 100) / 100);
+    if (p.saldo_pendiente_usd <= 0.01) { p.saldo_pendiente_usd = 0; p.saldo_pendiente_c = 0; }
+    p.estado_pago = !p.pagos.length ? 'pendiente' : (p.saldo_pendiente_usd <= 0 ? 'pagado' : 'parcial');
+    p.fecha_pago = p.pagos.length ? p.pagos.map(x => x.fecha_pago).sort().slice(-1)[0] : null;
+    p.cantidad_pagos = p.pagos.length;
+    p.vencida = Boolean(p.fecha_vencimiento && p.estado_pago !== 'pagado' && p.fecha_vencimiento < todayPrefix);
+    return p;
+  };
+  if (pathname === '/compras' && method === 'GET') {
+    let list = db.compras.map(recalcLocalPurchase);
+    if (params.mes && params.filtro_fecha !== 'todos') {
+      if (params.filtro_fecha === 'pago') list = list.filter(p => (p.pagos || []).some(pay => (pay.fecha_pago || '').startsWith(params.mes)));
+      else list = list.filter(p => (p.fecha_compra || '').startsWith(params.mes));
+    }
+    if (params.tipo_compra) list = list.filter(p => p.tipo_compra === params.tipo_compra);
+    if (params.estado_pago === 'abiertas') list = list.filter(p => ['pendiente', 'parcial'].includes(p.estado_pago));
+    else if (params.estado_pago === 'vencidas') list = list.filter(p => p.vencida);
+    else if (params.estado_pago) list = list.filter(p => p.estado_pago === params.estado_pago);
+    if (params.estado_recepcion) list = list.filter(p => p.estado_recepcion === params.estado_recepcion);
+    return list;
+  }
+  if (pathname === '/compras/resumen' && method === 'GET') {
+    const mes = params.mes || getLocalMonthYM();
+    const list = db.compras.map(recalcLocalPurchase);
+    const mesC = list.filter(p => (p.fecha_compra || '').startsWith(mes));
+    const pend = list.filter(p => p.saldo_pendiente_usd > 0);
+    const tran = list.filter(p => p.tipo_compra === 'MERCADERIA' && p.estado_recepcion === 'en_transito');
+    const pagosMes = [];
+    list.forEach(p => (p.pagos || []).forEach(pay => { if ((pay.fecha_pago || '').startsWith(mes)) pagosMes.push({ ...pay, compra_codigo: p.codigo, compra_proveedor: p.proveedor, compra_concepto: p.concepto, compra_fecha: p.fecha_compra }); }));
+    return {
+      mes, tipo_cambio_ref: 37,
+      comprado_mes_usd: Math.round(mesC.reduce((s, p) => s + p.monto_usd, 0) * 100) / 100,
+      comprado_mes_c: Math.round(mesC.reduce((s, p) => s + p.monto_c, 0) * 100) / 100,
+      cantidad_compras_mes: mesC.length,
+      pagado_mes_usd: Math.round(pagosMes.reduce((s, x) => s + x.monto_usd, 0) * 100) / 100,
+      pagado_mes_c: Math.round(pagosMes.reduce((s, x) => s + x.monto_c, 0) * 100) / 100,
+      cantidad_pagos_mes: pagosMes.length, pagos_mes_detalle: pagosMes,
+      pendiente_total_usd: Math.round(pend.reduce((s, p) => s + p.saldo_pendiente_usd, 0) * 100) / 100,
+      pendiente_total_c: Math.round(pend.reduce((s, p) => s + p.saldo_pendiente_c, 0) * 100) / 100,
+      cantidad_pendientes: pend.length, pendientes_detalle: pend,
+      vencidas_count: pend.filter(p => p.vencida).length,
+      vencidas_usd: Math.round(pend.filter(p => p.vencida).reduce((s, p) => s + p.saldo_pendiente_usd, 0) * 100) / 100,
+      en_transito_count: tran.length,
+      en_transito_usd: Math.round(tran.reduce((s, p) => s + p.monto_usd, 0) * 100) / 100,
+      en_transito_c: Math.round(tran.reduce((s, p) => s + p.monto_c, 0) * 100) / 100
+    };
+  }
+  if (pathname === '/compras' && method === 'POST') {
+    const id = nextId(db.compras);
+    const tc = parseFloat(data.tipo_cambio) || 37;
+    const mon = (data.moneda || 'USD').toUpperCase();
+    const orig = parseFloat(data.monto_original ?? data.monto) || 0;
+    const p = {
+      id, codigo: `CMP-${String(id).padStart(5, '0')}`, tipo_compra: data.tipo_compra || 'MERCADERIA',
+      categoria_gasto: data.categoria_gasto || null, proveedor: data.proveedor, concepto: data.concepto,
+      referencia: data.referencia || '', moneda: mon, monto_original: orig, tipo_cambio: tc,
+      fecha_compra: data.fecha_compra || todayPrefix, fecha_vencimiento: data.fecha_vencimiento || null,
+      estado_recepcion: data.tipo_compra === 'MERCADERIA' ? (data.estado_recepcion || 'en_transito') : 'recibido',
+      fecha_recepcion: data.fecha_recepcion || null, metodo_pago_previsto: data.metodo_pago_previsto || 'tarjeta_credito',
+      notas: data.notas || '', usuario: currentUser.nombre, pagos: []
+    };
+    recalcLocalPurchase(p);
+    if (data.modo_pago_inicial === 'pagado') {
+      p.pagos.push({ id: 1, purchase_id: id, fecha_pago: data.fecha_pago || p.fecha_compra, moneda: mon, monto_original: orig, tipo_cambio: tc, monto_usd: p.monto_usd, monto_c: p.monto_c, metodo_pago: p.metodo_pago_previsto, cuenta_origen: data.cuenta_origen || '', referencia: data.referencia_pago || '' });
+    } else if (data.modo_pago_inicial === 'parcial' && Number(data.monto_pago_inicial) > 0) {
+      const aMon = (data.moneda_pago || mon).toUpperCase();
+      const aAmt = parseFloat(data.monto_pago_inicial);
+      p.pagos.push({ id: 1, purchase_id: id, fecha_pago: data.fecha_pago || p.fecha_compra, moneda: aMon, monto_original: aAmt, tipo_cambio: tc, monto_usd: aMon === 'USD' ? aAmt : Math.round((aAmt / tc) * 100) / 100, monto_c: aMon === 'USD' ? Math.round((aAmt * tc) * 100) / 100 : aAmt, metodo_pago: p.metodo_pago_previsto, cuenta_origen: data.cuenta_origen || '', referencia: data.referencia_pago || '' });
+    }
+    recalcLocalPurchase(p);
+    db.compras.unshift(p);
+    saveLocalDB(db);
+    return p;
+  }
+  const cmpPayAdd = pathname.match(/^\/compras\/(\d+)\/pagos$/);
+  if (cmpPayAdd && method === 'POST') {
+    const p = db.compras.find(x => Number(x.id) === Number(cmpPayAdd[1]));
+    if (!p) throw new Error('Compra no encontrada');
+    const tc = parseFloat(data.tipo_cambio) || p.tipo_cambio || 37;
+    const mon = (data.moneda || p.moneda || 'USD').toUpperCase();
+    const amt = parseFloat(data.monto_original ?? data.monto) || 0;
+    const pay = { id: nextId(p.pagos || []), purchase_id: p.id, fecha_pago: data.fecha_pago || todayPrefix, moneda: mon, monto_original: amt, tipo_cambio: tc, monto_usd: mon === 'USD' ? amt : Math.round((amt / tc) * 100) / 100, monto_c: mon === 'USD' ? Math.round((amt * tc) * 100) / 100 : amt, metodo_pago: data.metodo_pago || 'transferencia', cuenta_origen: data.cuenta_origen || '', referencia: data.referencia || '', notas: data.notas || '' };
+    p.pagos = p.pagos || []; p.pagos.push(pay);
+    recalcLocalPurchase(p);
+    saveLocalDB(db);
+    return { mensaje: 'Pago registrado', pago: pay, compra: p };
+  }
+  const cmpPayDel = pathname.match(/^\/compras\/(\d+)\/pagos\/(\d+)$/);
+  if (cmpPayDel && method === 'DELETE') {
+    const p = db.compras.find(x => Number(x.id) === Number(cmpPayDel[1]));
+    if (!p) throw new Error('Compra no encontrada');
+    p.pagos = (p.pagos || []).filter(x => Number(x.id) !== Number(cmpPayDel[2]));
+    recalcLocalPurchase(p);
+    saveLocalDB(db);
+    return { mensaje: 'Pago eliminado', compra: p };
+  }
+  const cmpRecMatch = pathname.match(/^\/compras\/(\d+)\/recepcion$/);
+  if (cmpRecMatch && method === 'PUT') {
+    const p = db.compras.find(x => Number(x.id) === Number(cmpRecMatch[1]));
+    if (!p) throw new Error('Compra no encontrada');
+    p.estado_recepcion = data.estado_recepcion || 'recibido';
+    p.fecha_recepcion = p.estado_recepcion === 'recibido' ? (data.fecha_recepcion || todayPrefix) : null;
+    saveLocalDB(db);
+    return { mensaje: 'Recepción actualizada', compra: recalcLocalPurchase(p) };
+  }
+  const cmpMatch = pathname.match(/^\/compras\/(\d+)$/);
+  if (cmpMatch) {
+    const cid = Number(cmpMatch[1]);
+    const p = db.compras.find(x => Number(x.id) === cid);
+    if (!p) throw new Error('Compra no encontrada');
+    if (method === 'GET') return recalcLocalPurchase(p);
+    if (method === 'PUT') { Object.assign(p, data); recalcLocalPurchase(p); saveLocalDB(db); return p; }
+    if (method === 'DELETE') { db.compras = db.compras.filter(x => Number(x.id) !== cid); saveLocalDB(db); return { mensaje: 'Compra eliminada' }; }
   }
 
   // ==================== DASHBOARD & BACKUP LOCAL ====================
@@ -2068,7 +2267,21 @@ const api = {
     resumen: (params = {}) => api.get('/gastos/resumen' + buildQuery(params), true),
     create:  (data)        => api.post('/gastos/', data, true),
     update:  (id, data)    => api.put(`/gastos/${id}`, data, true),
+    pagar:   (id, data = {}) => api.post(`/gastos/${id}/pagar`, data, true),
     delete:  (id)          => api.delete(`/gastos/${id}`, true),
+  },
+
+  // ---- Compras a Proveedores & Control de Pagos (CxP) ----
+  compras: {
+    list:                (params = {}) => api.get('/compras/' + buildQuery(params), true),
+    resumen:             (params = {}) => api.get('/compras/resumen' + buildQuery(params), true),
+    get:                 (id)          => api.get(`/compras/${id}`, true),
+    create:              (data)        => api.post('/compras/', data, true),
+    update:              (id, data)    => api.put(`/compras/${id}`, data, true),
+    delete:              (id)          => api.delete(`/compras/${id}`, true),
+    registrarPago:       (id, data)    => api.post(`/compras/${id}/pagos`, data, true),
+    eliminarPago:        (id, payId)   => api.delete(`/compras/${id}/pagos/${payId}`, true),
+    actualizarRecepcion: (id, data)    => api.put(`/compras/${id}/recepcion`, data, true),
   },
 
   // ---- Dashboard & Respaldo BD ----
@@ -2214,6 +2427,11 @@ function handleImgError(imgEl) {
 
 function formatCurrency(amount) {
   return 'C$ ' + Number(amount || 0).toLocaleString('es-NI', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function formatUSD(amount) {
+  const n = Number(amount || 0);
+  const sign = n < 0 ? '-' : '';
+  return sign + '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 function formatDate(isoStr) {
   if (!isoStr) return '—';

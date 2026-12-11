@@ -18,6 +18,7 @@ from routes.auth import auth_bp
 from routes.dashboard import dashboard_bp
 from routes.clients import clients_bp
 from routes.expenses import expenses_bp
+from routes.purchases import purchases_bp
 from routes.promotions import promotions_bp
 from routes.loyalty import loyalty_bp
 from routes.colectivo import colectivo_bp
@@ -74,6 +75,7 @@ def create_app(config_name='default'):
     app.register_blueprint(dashboard_bp, url_prefix='/api/dashboard')
     app.register_blueprint(clients_bp, url_prefix='/api/clientes')
     app.register_blueprint(expenses_bp, url_prefix='/api/gastos')
+    app.register_blueprint(purchases_bp, url_prefix='/api/compras')
     app.register_blueprint(promotions_bp, url_prefix='/api/promocion')
     app.register_blueprint(loyalty_bp, url_prefix='/api/puntos')
     app.register_blueprint(colectivo_bp, url_prefix='/api/colectivo')
@@ -111,7 +113,7 @@ def create_app(config_name='default'):
             'realtime_sse': True,
             'sse_clients': order_event_bus.subscriber_count,
             'server_time': now_ni().isoformat(),
-            'modulos': ['auth', 'productos', 'inventario', 'pedidos', 'facturas', 'clientes', 'gastos', 'cierre', 'dashboard', 'promocion', 'puntos']
+            'modulos': ['auth', 'productos', 'inventario', 'pedidos', 'facturas', 'clientes', 'gastos', 'compras', 'cierre', 'dashboard', 'promocion', 'puntos']
         })
 
     # Evitar que buscadores (Google/Bing) indexen accesos internos de Administración y Caja Colectivo

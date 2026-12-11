@@ -1,7 +1,8 @@
 import json
+import re
 from sqlalchemy import inspect, text
 from werkzeug.security import generate_password_hash, check_password_hash
-from models import db, Product, Category, Motorizado, User, SystemState
+from models import db, Product, Category, Motorizado, User, Expense, SystemState
 from catalog_data import CATALOG_VERSION, CATALOG_MEDIA_VERSION, CATALOG_STOCK_SYNC_VERSION
 
 
@@ -70,6 +71,51 @@ def run_schema_migrations() -> bool:
         ],
         'loyalty_config': [
             ('puntos_bienvenida', 'INTEGER DEFAULT 100'),
+        ],
+        'expenses': [
+            ('proveedor', 'VARCHAR(120)'),
+            ('moneda', "VARCHAR(10) DEFAULT 'NIO'"),
+            ('monto_original', 'FLOAT'),
+            ('tipo_cambio', 'FLOAT DEFAULT 37.0'),
+            ('monto_usd', 'FLOAT'),
+            ('estado_pago', "VARCHAR(20) DEFAULT 'pagado'"),
+            ('fecha_pago', 'VARCHAR(20)'),
+            ('metodo_pago', "VARCHAR(40) DEFAULT 'efectivo'"),
+        ],
+        'purchases': [
+            ('codigo', 'VARCHAR(25)'),
+            ('tipo_compra', "VARCHAR(30) DEFAULT 'MERCADERIA'"),
+            ('categoria_gasto', 'VARCHAR(30)'),
+            ('referencia', 'VARCHAR(100)'),
+            ('moneda', "VARCHAR(10) DEFAULT 'USD'"),
+            ('monto_original', 'FLOAT DEFAULT 0'),
+            ('tipo_cambio', 'FLOAT DEFAULT 37.0'),
+            ('monto_c', 'FLOAT DEFAULT 0'),
+            ('monto_usd', 'FLOAT DEFAULT 0'),
+            ('fecha_vencimiento', 'VARCHAR(20)'),
+            ('estado_pago', "VARCHAR(20) DEFAULT 'pendiente'"),
+            ('fecha_pago', 'VARCHAR(20)'),
+            ('monto_pagado_c', 'FLOAT DEFAULT 0'),
+            ('monto_pagado_usd', 'FLOAT DEFAULT 0'),
+            ('saldo_pendiente_c', 'FLOAT DEFAULT 0'),
+            ('saldo_pendiente_usd', 'FLOAT DEFAULT 0'),
+            ('estado_recepcion', "VARCHAR(20) DEFAULT 'en_transito'"),
+            ('fecha_recepcion', 'VARCHAR(20)'),
+            ('metodo_pago_previsto', "VARCHAR(40) DEFAULT 'tarjeta_credito'"),
+            ('notas', 'TEXT'),
+            ('user_id', 'INTEGER'),
+        ],
+        'purchase_payments': [
+            ('moneda', "VARCHAR(10) DEFAULT 'USD'"),
+            ('monto_original', 'FLOAT DEFAULT 0'),
+            ('tipo_cambio', 'FLOAT DEFAULT 37.0'),
+            ('monto_c', 'FLOAT DEFAULT 0'),
+            ('monto_usd', 'FLOAT DEFAULT 0'),
+            ('metodo_pago', "VARCHAR(40) DEFAULT 'transferencia'"),
+            ('cuenta_origen', 'VARCHAR(60)'),
+            ('referencia', 'VARCHAR(100)'),
+            ('notas', 'TEXT'),
+            ('user_id', 'INTEGER'),
         ],
     }
 
@@ -226,6 +272,49 @@ def run_data_migrations():
                 default_seller.pos_pin_hash = generate_password_hash('2026')
                 default_seller.pos_pin_enabled = True
         db.session.add(SystemState(key='colectivo_pos_seed_v1', value='done'))
+
+    # 7. Normalización multimoneda y control de pago en gastos operativos heredados
+    legacy_usd_re = re.compile(r'Ingresado en USD \(\$([0-9]+(?:\.[0-9]+)?)\s*@\s*C\$([0-9]+(?:\.[0-9]+)?)\)')
+    for g in Expense.query.all():
+        changed = False
+        if not g.moneda:
+            g.moneda = 'NIO'
+            changed = True
+        if not g.tipo_cambio or float(g.tipo_cambio or 0) <= 0:
+            g.tipo_cambio = 37.0
+            changed = True
+        if g.monto_original is None or g.monto_usd is None:
+            m_usd_note = legacy_usd_re.search(g.notas or '')
+            if m_usd_note:
+                orig_u = round(float(m_usd_note.group(1)), 2)
+                tc_u = round(float(m_usd_note.group(2)), 4) or 37.0
+                g.moneda = 'USD'
+                g.monto_original = orig_u
+                g.tipo_cambio = tc_u
+                g.monto_usd = orig_u
+                g.monto = round(orig_u * tc_u, 2)
+            else:
+                tc_cur = float(g.tipo_cambio or 37.0)
+                if (g.moneda or 'NIO').upper() == 'USD':
+                    orig_u = round(float(g.monto or 0) / tc_cur, 2)
+                    g.monto_original = orig_u
+                    g.monto_usd = orig_u
+                else:
+                    g.moneda = 'NIO'
+                    g.monto_original = round(float(g.monto or 0), 2)
+                    g.monto_usd = round(float(g.monto or 0) / tc_cur, 2)
+            changed = True
+        if not g.estado_pago:
+            g.estado_pago = 'pagado'
+            changed = True
+        if g.estado_pago == 'pagado' and not g.fecha_pago:
+            g.fecha_pago = g.fecha
+            changed = True
+        if not g.metodo_pago:
+            g.metodo_pago = 'efectivo'
+            changed = True
+        if changed:
+            db.session.add(g)
 
     db.session.commit()
 

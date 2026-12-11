@@ -10,7 +10,7 @@ Replica fielmente la estructura contable de SHINY_SKIN_2026.xlsx:
 
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from flask import Blueprint, request, jsonify, Response
 from flask_jwt_extended import verify_jwt_in_request, get_jwt_identity, get_jwt, decode_token
 
@@ -21,6 +21,8 @@ from models import (
     Order,
     Invoice,
     Expense,
+    Purchase,
+    PurchasePayment,
     InventoryMovement,
     MonthlyClosing,
 )
@@ -100,7 +102,14 @@ CATEGORIA_GASTO_LABELS = {
     'ENVIO': 'Logística & Envíos',
     'EMPAQUE': 'Empaque / Bolsas / Material',
     'PUBLICIDAD': 'Publicidad & Redes',
+    'SERVICIOS': 'Servicios, Impuestos & POS',
     'OTRO': 'Otros Gastos Operativos',
+}
+
+TIPO_COMPRA_LABELS = {
+    'MERCADERIA': 'Mercadería / Inventario',
+    'EQUIPO': 'Equipo / Activo Fijo',
+    'OPERATIVO': 'Compra Operativa / Insumos',
 }
 
 
@@ -287,7 +296,16 @@ def _build_inventory_rows(tipo_cambio: float) -> dict:
     }
 
 
-def _compute_capital_summary(saved_cap: dict, inv_tienda_usd: float, inv_casa_usd: float, tipo_cambio: float, prev_capital_usd=None) -> dict:
+def _compute_capital_summary(
+    saved_cap: dict,
+    inv_tienda_usd: float,
+    inv_casa_usd: float,
+    tipo_cambio: float,
+    prev_capital_usd=None,
+    mercaderia_transito_usd: float = 0.0,
+    cxp_compras_usd: float = 0.0,
+    cxp_gastos_usd: float = 0.0,
+) -> dict:
     cap = dict(DEFAULT_CAPITAL)
     for k, default_v in DEFAULT_CAPITAL.items():
         if k in saved_cap:
@@ -303,9 +321,15 @@ def _compute_capital_summary(saved_cap: dict, inv_tienda_usd: float, inv_casa_us
     banpro_c_usd = round(cap['banpro_c'] / tc, 2)
     ficohsa_c_usd = round(cap['ficohsa_c'] / tc, 2)
 
+    transito_usd = round(max(0.0, float(mercaderia_transito_usd or 0.0)), 2)
+    cxp_cmp_usd = round(max(0.0, float(cxp_compras_usd or 0.0)), 2)
+    cxp_gas_usd = round(max(0.0, float(cxp_gastos_usd or 0.0)), 2)
+    prestamos_man_usd = round(max(0.0, cap['prestamos_usd']), 2)
+
     total_activos_usd = round(
         inv_casa_usd
         + inv_tienda_usd
+        + transito_usd
         + efectivo_c_usd
         + cap['efectivo_usd']
         + bac_c_usd
@@ -320,7 +344,7 @@ def _compute_capital_summary(saved_cap: dict, inv_tienda_usd: float, inv_casa_us
         + cap['otros_activos_usd'],
         2,
     )
-    total_pasivos_usd = round(max(0.0, cap['prestamos_usd']), 2)
+    total_pasivos_usd = round(cxp_cmp_usd + cxp_gas_usd + prestamos_man_usd, 2)
     total_capital_usd = round(total_activos_usd - total_pasivos_usd, 2)
     total_capital_c = round(total_capital_usd * tc, 2)
 
@@ -334,11 +358,18 @@ def _compute_capital_summary(saved_cap: dict, inv_tienda_usd: float, inv_casa_us
         'inventario_casa_c': round(inv_casa_usd * tc, 2),
         'inventario_tienda_usd': round(inv_tienda_usd, 2),
         'inventario_tienda_c': round(inv_tienda_usd * tc, 2),
+        'mercaderia_transito_usd': transito_usd,
+        'mercaderia_transito_c': round(transito_usd * tc, 2),
         'efectivo_c_usd': efectivo_c_usd,
         'bac_c_usd': bac_c_usd,
         'lafise_c_usd': lafise_c_usd,
         'banpro_c_usd': banpro_c_usd,
         'ficohsa_c_usd': ficohsa_c_usd,
+        'cxp_compras_usd': cxp_cmp_usd,
+        'cxp_compras_c': round(cxp_cmp_usd * tc, 2),
+        'cxp_gastos_usd': cxp_gas_usd,
+        'cxp_gastos_c': round(cxp_gas_usd * tc, 2),
+        'prestamos_manual_usd': prestamos_man_usd,
         'total_activos_usd': total_activos_usd,
         'total_pasivos_usd': total_pasivos_usd,
         'total_capital_usd': total_capital_usd,
@@ -605,45 +636,244 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
         })
 
     # =========================================================================
-    # 2. GASTOS OPERATIVOS DEL MES
+    # 2. GASTOS OPERATIVOS DEL MES (Devengo P&L + Flujo de Caja + CxP al cierre)
     # =========================================================================
-    expenses_db = (
-        Expense.query
-        .filter(Expense.fecha.like(f'{mes}%'))
-        .order_by(Expense.fecha.asc(), Expense.id.asc())
-        .all()
-    )
-    gastos_rows = []
-    gastos_por_cat = {}
-    gastos_operativos_c = 0.0
-    for g in expenses_db:
-        m_c = round(float(g.monto or 0.0), 2)
-        m_usd = round(m_c / tipo_cambio, 2)
-        gastos_operativos_c += m_c
-        cat = (g.categoria_gasto or 'OTRO').upper()
-        gastos_por_cat[cat] = gastos_por_cat.get(cat, 0.0) + m_c
-        gastos_rows.append({
-            'id': g.id,
-            'fecha': g.fecha,
-            'categoria_gasto': cat,
-            'categoria_label': CATEGORIA_GASTO_LABELS.get(cat, cat),
-            'concepto': g.concepto,
-            'monto_c': m_c,
-            'monto_usd': m_usd,
-            'notas': g.notas or '',
-            'usuario': g.usuario.nombre if g.usuario else 'Administrador',
-        })
+    end_date_str = (end_dt - timedelta(days=1)).strftime('%Y-%m-%d')
+    all_expenses_db = Expense.query.order_by(Expense.fecha.asc(), Expense.id.asc()).all()
 
+    gastos_rows = []
+    gastos_por_cat_c = {}
+    gastos_por_cat_usd = {}
+    gastos_operativos_c = 0.0
+    gastos_operativos_usd = 0.0
+    gastos_pagados_mes_c = 0.0
+    gastos_pagados_mes_usd = 0.0
+    cxp_gastos_rows = []
+    cxp_gastos_c = 0.0
+    cxp_gastos_usd = 0.0
+
+    for g in all_expenses_db:
+        mon, m_orig, tc_g, m_c, m_usd = g.effective_currency_values(tipo_cambio)
+        est_pago = (g.estado_pago or 'pagado').strip().lower()
+        if est_pago not in ('pagado', 'pendiente'):
+            est_pago = 'pagado'
+        f_gasto = (g.fecha or '').strip()[:10]
+        f_pago = ((g.fecha_pago or g.fecha) or '').strip()[:10] if est_pago == 'pagado' else None
+        cat = (g.categoria_gasto or 'OTRO').upper()
+
+        # 2A. Devengo del mes (entra en Estado de Resultados del mes en que ocurrió)
+        if f_gasto.startswith(mes):
+            gastos_operativos_c += m_c
+            gastos_operativos_usd += m_usd
+            gastos_por_cat_c[cat] = gastos_por_cat_c.get(cat, 0.0) + m_c
+            gastos_por_cat_usd[cat] = gastos_por_cat_usd.get(cat, 0.0) + m_usd
+            gastos_rows.append({
+                'id': g.id,
+                'origen': 'gasto',
+                'purchase_id': None,
+                'fecha': f_gasto,
+                'fecha_pago': f_pago,
+                'estado_pago': est_pago,
+                'metodo_pago': g.metodo_pago or 'efectivo',
+                'proveedor': g.proveedor or '',
+                'categoria_gasto': cat,
+                'categoria_label': CATEGORIA_GASTO_LABELS.get(cat, cat),
+                'concepto': g.concepto,
+                'moneda': mon,
+                'monto_original': m_orig,
+                'tipo_cambio': tc_g,
+                'monto_c': m_c,
+                'monto_usd': m_usd,
+                'notas': g.notas or '',
+                'usuario': g.usuario.nombre if g.usuario else 'Administrador',
+            })
+
+        # 2B. Flujo de Caja del mes (efectivo que salió en este mes por fecha_pago)
+        if est_pago == 'pagado' and f_pago and f_pago.startswith(mes):
+            gastos_pagados_mes_c += m_c
+            gastos_pagados_mes_usd += m_usd
+
+        # 2C. Cuentas por Pagar de Gastos al cierre del mes (end_date_str)
+        if g.is_unpaid_as_of(end_date_str):
+            cxp_gastos_c += m_c
+            cxp_gastos_usd += m_usd
+            cxp_gastos_rows.append({
+                'id': g.id,
+                'fecha': f_gasto,
+                'categoria_gasto': cat,
+                'categoria_label': CATEGORIA_GASTO_LABELS.get(cat, cat),
+                'proveedor': g.proveedor or '',
+                'concepto': g.concepto,
+                'moneda': mon,
+                'monto_original': m_orig,
+                'monto_c': m_c,
+                'monto_usd': m_usd,
+                'notas': g.notas or '',
+            })
+
+    # =========================================================================
+    # 2D. COMPRAS A PROVEEDORES, PAGOS REALIZADOS (CAJA) Y CUENTAS POR PAGAR
+    # =========================================================================
+    all_purchases_db = Purchase.query.order_by(Purchase.fecha_compra.asc(), Purchase.id.asc()).all()
+    all_purchase_payments_db = PurchasePayment.query.order_by(PurchasePayment.fecha_pago.asc(), PurchasePayment.id.asc()).all()
+
+    compras_mes_rows = []
+    compras_mes_c = 0.0
+    compras_mes_usd = 0.0
+    compras_mercaderia_mes_usd = 0.0
+    compras_equipo_mes_usd = 0.0
+    compras_operativo_mes_usd = 0.0
+
+    cxp_compras_rows = []
+    cxp_compras_c = 0.0
+    cxp_compras_usd = 0.0
+
+    transito_rows = []
+    mercaderia_transito_c = 0.0
+    mercaderia_transito_usd = 0.0
+
+    for p in all_purchases_db:
+        as_of = p.as_of_summary(end_date_str)
+        tipo_c = (p.tipo_compra or 'MERCADERIA').upper()
+        f_cmp = (p.fecha_compra or '').strip()[:10]
+        p_m_c = round(float(p.monto_c or 0.0), 2)
+        p_m_usd = round(float(p.monto_usd or 0.0), 2)
+        p_tc = round(float(p.tipo_cambio or tipo_cambio), 4)
+
+        if f_cmp.startswith(mes):
+            compras_mes_c += p_m_c
+            compras_mes_usd += p_m_usd
+            if tipo_c == 'MERCADERIA':
+                compras_mercaderia_mes_usd += p_m_usd
+            elif tipo_c == 'EQUIPO':
+                compras_equipo_mes_usd += p_m_usd
+            elif tipo_c == 'OPERATIVO':
+                compras_operativo_mes_usd += p_m_usd
+                # Las compras de tipo OPERATIVO (insumos/fletes no capitalizados) entran al Estado de Resultados por devengo
+                cat_op = (p.categoria_gasto or 'OTRO').upper()
+                gastos_operativos_c += p_m_c
+                gastos_operativos_usd += p_m_usd
+                gastos_por_cat_c[cat_op] = gastos_por_cat_c.get(cat_op, 0.0) + p_m_c
+                gastos_por_cat_usd[cat_op] = gastos_por_cat_usd.get(cat_op, 0.0) + p_m_usd
+                gastos_rows.append({
+                    'id': None,
+                    'origen': 'compra_operativa',
+                    'purchase_id': p.id,
+                    'fecha': f_cmp,
+                    'fecha_pago': as_of['fecha_pago'],
+                    'estado_pago': as_of['estado_pago'],
+                    'metodo_pago': p.metodo_pago_previsto or 'otro',
+                    'proveedor': p.proveedor,
+                    'categoria_gasto': cat_op,
+                    'categoria_label': CATEGORIA_GASTO_LABELS.get(cat_op, cat_op),
+                    'concepto': f'[{p.codigo or f"CMP-{p.id:05d}"}] {p.concepto}',
+                    'moneda': (p.moneda or 'USD').upper(),
+                    'monto_original': round(float(p.monto_original or 0.0), 2),
+                    'tipo_cambio': p_tc,
+                    'monto_c': p_m_c,
+                    'monto_usd': p_m_usd,
+                    'notas': p.notas or (f'Compra operativa ({p.proveedor})'),
+                    'usuario': p.usuario.nombre if p.usuario else 'Administrador',
+                })
+
+            compras_mes_rows.append({
+                'id': p.id,
+                'codigo': p.codigo or f'CMP-{p.id:05d}',
+                'tipo_compra': tipo_c,
+                'tipo_label': TIPO_COMPRA_LABELS.get(tipo_c, tipo_c),
+                'fecha_compra': f_cmp,
+                'fecha_vencimiento': p.fecha_vencimiento,
+                'proveedor': p.proveedor,
+                'concepto': p.concepto,
+                'referencia': p.referencia or '',
+                'moneda': (p.moneda or 'USD').upper(),
+                'monto_original': round(float(p.monto_original or 0.0), 2),
+                'tipo_cambio': p_tc,
+                'monto_c': p_m_c,
+                'monto_usd': p_m_usd,
+                'pagado_c': as_of['pagado_c'],
+                'pagado_usd': as_of['pagado_usd'],
+                'saldo_c': as_of['saldo_c'],
+                'saldo_usd': as_of['saldo_usd'],
+                'estado_pago': as_of['estado_pago'],
+                'fecha_pago': as_of['fecha_pago'],
+                'estado_recepcion': 'en_transito' if as_of['en_transito'] else (p.estado_recepcion or 'recibido'),
+                'fecha_recepcion': p.fecha_recepcion,
+                'notas': p.notas or '',
+            })
+
+        # CxP al cierre del mes (todas las compras hasta end_date_str que aún tenían saldo por pagar)
+        if f_cmp <= end_date_str and as_of['saldo_usd'] > 0:
+            cxp_compras_c += as_of['saldo_c']
+            cxp_compras_usd += as_of['saldo_usd']
+            cxp_compras_rows.append({
+                'id': p.id,
+                'codigo': p.codigo or f'CMP-{p.id:05d}',
+                'tipo_compra': tipo_c,
+                'tipo_label': TIPO_COMPRA_LABELS.get(tipo_c, tipo_c),
+                'fecha_compra': f_cmp,
+                'fecha_vencimiento': p.fecha_vencimiento or '',
+                'proveedor': p.proveedor,
+                'concepto': p.concepto,
+                'monto_usd': p_m_usd,
+                'monto_c': p_m_c,
+                'pagado_usd': as_of['pagado_usd'],
+                'pagado_c': as_of['pagado_c'],
+                'saldo_usd': as_of['saldo_usd'],
+                'saldo_c': as_of['saldo_c'],
+                'estado_pago': as_of['estado_pago'],
+            })
+
+        # Mercadería en tránsito al cierre del mes (Activo)
+        if as_of['en_transito']:
+            mercaderia_transito_c += p_m_c
+            mercaderia_transito_usd += p_m_usd
+            transito_rows.append({
+                'id': p.id,
+                'codigo': p.codigo or f'CMP-{p.id:05d}',
+                'fecha_compra': f_cmp,
+                'proveedor': p.proveedor,
+                'concepto': p.concepto,
+                'estado_pago': as_of['estado_pago'],
+                'monto_usd': p_m_usd,
+                'monto_c': p_m_c,
+            })
+
+    pagos_compras_mes_rows = []
+    pagos_compras_mes_c = 0.0
+    pagos_compras_mes_usd = 0.0
+    for pay in all_purchase_payments_db:
+        if (pay.fecha_pago or '').startswith(mes):
+            pd = pay.to_dict()
+            pagos_compras_mes_c += pd['monto_c']
+            pagos_compras_mes_usd += pd['monto_usd']
+            pagos_compras_mes_rows.append(pd)
+
+    gastos_rows.sort(key=lambda r: (r['fecha'] or '', r['concepto'] or ''))
     gastos_operativos_c = round(gastos_operativos_c, 2)
-    gastos_operativos_usd = round(gastos_operativos_c / tipo_cambio, 2)
+    gastos_operativos_usd = round(gastos_operativos_usd, 2)
+    gastos_pagados_mes_c = round(gastos_pagados_mes_c, 2)
+    gastos_pagados_mes_usd = round(gastos_pagados_mes_usd, 2)
+    cxp_gastos_c = round(cxp_gastos_c, 2)
+    cxp_gastos_usd = round(cxp_gastos_usd, 2)
+
+    compras_mes_c = round(compras_mes_c, 2)
+    compras_mes_usd = round(compras_mes_usd, 2)
+    pagos_compras_mes_c = round(pagos_compras_mes_c, 2)
+    pagos_compras_mes_usd = round(pagos_compras_mes_usd, 2)
+    cxp_compras_c = round(cxp_compras_c, 2)
+    cxp_compras_usd = round(cxp_compras_usd, 2)
+    mercaderia_transito_c = round(mercaderia_transito_c, 2)
+    mercaderia_transito_usd = round(mercaderia_transito_usd, 2)
+
     resumen_gastos_categoria = [
         {
             'categoria': cat,
             'label': CATEGORIA_GASTO_LABELS.get(cat, cat),
-            'monto_c': round(val, 2),
-            'monto_usd': round(val / tipo_cambio, 2),
+            'monto_c': round(val_c, 2),
+            'monto_usd': round(gastos_por_cat_usd.get(cat, val_c / tipo_cambio), 2),
         }
-        for cat, val in sorted(gastos_por_cat.items(), key=lambda x: x[1], reverse=True)
+        for cat, val_c in sorted(gastos_por_cat_c.items(), key=lambda x: x[1], reverse=True)
     ]
 
     # =========================================================================
@@ -715,10 +945,13 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
         inv_casa_usd=inventario['valor_casa_usd'],
         tipo_cambio=tipo_cambio,
         prev_capital_usd=prev_capital_usd,
+        mercaderia_transito_usd=mercaderia_transito_usd,
+        cxp_compras_usd=cxp_compras_usd,
+        cxp_gastos_usd=cxp_gastos_usd,
     )
 
     # =========================================================================
-    # 5. TOTALES GENERALES DEL CIERRE
+    # 5. TOTALES GENERALES DEL CIERRE (Estado de Resultados vs Flujo de Caja)
     # =========================================================================
     cantidad_vendida = sum(r['cantidad'] for r in resumen_canales)
     operaciones_venta = sum(r['operaciones'] for r in resumen_canales)
@@ -736,8 +969,14 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
 
     utilidad_neta_c = round(utilidad_bruta_c - gastos_operativos_c, 2)
     utilidad_neta_usd = round(utilidad_bruta_usd - gastos_operativos_usd, 2)
-    flujo_neto_caja_c = round(ingresos_totales_c - gastos_operativos_c, 2)
-    flujo_neto_caja_usd = round(flujo_neto_caja_c / tipo_cambio, 2)
+
+    egresos_caja_totales_c = round(gastos_pagados_mes_c + pagos_compras_mes_c, 2)
+    egresos_caja_totales_usd = round(gastos_pagados_mes_usd + pagos_compras_mes_usd, 2)
+    flujo_neto_caja_c = round(ingresos_totales_c - egresos_caja_totales_c, 2)
+    flujo_neto_caja_usd = round(ingresos_totales_usd - egresos_caja_totales_usd, 2)
+
+    cxp_total_c = round(cxp_compras_c + cxp_gastos_c, 2)
+    cxp_total_usd = round(cxp_compras_usd + cxp_gastos_usd, 2)
 
     margen_sobre_costo = round((utilidad_bruta_c / costo_ventas_c), 4) if costo_ventas_c > 0 else 0.0
     margen_sobre_venta = round((utilidad_bruta_c / ventas_productos_c), 4) if ventas_productos_c > 0 else 0.0
@@ -747,6 +986,7 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
         'mes_nombre': mes_nombre,
         'anio': year,
         'periodo_label': f'{mes_nombre} {year}',
+        'fecha_corte': end_date_str,
         'prev_mes': prev_mes,
         'tipo_cambio': round(tipo_cambio, 4),
         'comision_pos_pct': round(comision_pos_pct, 4),
@@ -784,10 +1024,29 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
             'margen_sobre_venta_pct': margen_sobre_venta,
             'gastos_operativos_c': gastos_operativos_c,
             'gastos_operativos_usd': gastos_operativos_usd,
+            'gastos_pagados_mes_c': gastos_pagados_mes_c,
+            'gastos_pagados_mes_usd': gastos_pagados_mes_usd,
             'utilidad_neta_c': utilidad_neta_c,
             'utilidad_neta_usd': utilidad_neta_usd,
+            'compras_mes_c': compras_mes_c,
+            'compras_mes_usd': compras_mes_usd,
+            'compras_mercaderia_mes_usd': round(compras_mercaderia_mes_usd, 2),
+            'compras_equipo_mes_usd': round(compras_equipo_mes_usd, 2),
+            'compras_operativo_mes_usd': round(compras_operativo_mes_usd, 2),
+            'pagos_compras_mes_c': pagos_compras_mes_c,
+            'pagos_compras_mes_usd': pagos_compras_mes_usd,
+            'egresos_caja_totales_c': egresos_caja_totales_c,
+            'egresos_caja_totales_usd': egresos_caja_totales_usd,
             'flujo_neto_caja_c': flujo_neto_caja_c,
             'flujo_neto_caja_usd': flujo_neto_caja_usd,
+            'cxp_compras_c': cxp_compras_c,
+            'cxp_compras_usd': cxp_compras_usd,
+            'cxp_gastos_c': cxp_gastos_c,
+            'cxp_gastos_usd': cxp_gastos_usd,
+            'cxp_total_c': cxp_total_c,
+            'cxp_total_usd': cxp_total_usd,
+            'mercaderia_transito_c': mercaderia_transito_c,
+            'mercaderia_transito_usd': mercaderia_transito_usd,
             'uds_entradas': tot_entradas_uds,
             'total_entradas_c': tot_entradas_c,
             'total_entradas_usd': round(tot_entradas_c / tipo_cambio, 2),
@@ -800,6 +1059,11 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
         'ventas': ventas_rows,
         'gastos': gastos_rows,
         'resumen_gastos_categoria': resumen_gastos_categoria,
+        'cxp_gastos': cxp_gastos_rows,
+        'compras_mes': compras_mes_rows,
+        'pagos_compras_mes': pagos_compras_mes_rows,
+        'cxp_compras': cxp_compras_rows,
+        'mercaderia_transito': transito_rows,
         'entradas': entradas_rows,
         'mermas': mermas_rows,
         'inventario': inventario,
@@ -822,10 +1086,12 @@ def build_closing_excel(data: dict) -> bytes:
     sh_rep = wb.add_sheet('Reportes')
     sh_sal = wb.add_sheet('Salidas')
     sh_gas = wb.add_sheet('Gastos')
+    sh_cmp = wb.add_sheet('Compras y Pagos')
     sh_ent = wb.add_sheet('Entradas')
     sh_inv = wb.add_sheet(inv_sheet_name)
 
     inv_tab_ref = f"'{sh_inv.name}'"
+    cmp_tab_ref = f"'{sh_cmp.name}'"
 
     # =========================================================================
     # HOJA 5: INVENTARIO <MES> (Se construye primero para conocer fila de totales)
@@ -1027,17 +1293,22 @@ def build_closing_excel(data: dict) -> bytes:
     sh_sal.freeze(row=4)
 
     # =========================================================================
-    # HOJA 3: GASTOS OPERATIVOS
+    # HOJA 3: GASTOS OPERATIVOS (MULTIMONEDA USD / C$ + CONTROL DE PAGO)
     # =========================================================================
-    sh_gas.set(1, 1, f'GASTOS OPERATIVOS — {periodo}', STYLE_BANNER)
-    sh_gas.merge(1, 1, 1, 7, STYLE_BANNER)
+    sh_gas.set(1, 1, f'GASTOS OPERATIVOS — {periodo} (DEVENGO Y CONTROL DE PAGO)', STYLE_BANNER)
+    sh_gas.merge(1, 1, 1, 13, STYLE_BANNER)
     sh_gas.set_row_height(1, 28)
 
-    sh_gas.set(2, 1, f'Registro detallado de egresos del mes · Conversión automática a USD con Tipo de Cambio C$ {tc:.2f}', STYLE_SUBTITLE)
-    sh_gas.merge(2, 1, 2, 7, STYLE_SUBTITLE)
+    sh_gas.set(2, 1, f'Registro detallado multimoneda (C$ y $ USD) · Estado de Resultados por Fecha de Gasto · Flujo de Caja por Fecha de Pago · TC Cierre: C$ {tc:.2f}', STYLE_SUBTITLE)
+    sh_gas.merge(2, 1, 2, 13, STYLE_SUBTITLE)
     sh_gas.set_row_height(2, 20)
 
-    for idx, h in enumerate(['Fecha', 'Categoría', 'Concepto', 'Monto (C$)', 'Monto ($)', 'Notas / Recibo', 'Registrado por'], start=1):
+    gas_headers = [
+        'Fecha Gasto', 'Fecha Pago', 'Estado Pago', 'Categoría', 'Proveedor',
+        'Concepto', 'Moneda', 'Monto Orig.', 'T.C.', 'Monto (C$)', 'Monto ($)',
+        'Método / Notas', 'Registrado por'
+    ]
+    for idx, h in enumerate(gas_headers, start=1):
         sh_gas.set(4, idx, h, STYLE_TH_ROSE)
     sh_gas.set_row_height(4, 24)
 
@@ -1046,32 +1317,46 @@ def build_closing_excel(data: dict) -> bytes:
     for i, g in enumerate(gastos):
         r = gas_start_row + i
         z = (i % 2 == 1)
-        sh_gas.set(r, 1, g['fecha'], STYLE_CENTER_ZEBRA if z else STYLE_CENTER)
-        sh_gas.set(r, 2, g['categoria_label'], STYLE_CENTER_ZEBRA if z else STYLE_CENTER)
-        sh_gas.set(r, 3, g['concepto'], STYLE_TEXT_ZEBRA if z else STYLE_TEXT)
-        sh_gas.set(r, 4, g['monto_c'], STYLE_NIO_ZEBRA if z else STYLE_NIO)
-        sh_gas.set_formula(r, 5, f'D{r}/Reportes!$C$3', g['monto_usd'], STYLE_USD_ZEBRA if z else STYLE_USD)
-        sh_gas.set(r, 6, g['notas'], STYLE_TEXT_ZEBRA if z else STYLE_TEXT)
-        sh_gas.set(r, 7, g['usuario'], STYLE_CENTER_ZEBRA if z else STYLE_CENTER)
+        st_c = STYLE_CENTER_ZEBRA if z else STYLE_CENTER
+        st_t = STYLE_TEXT_ZEBRA if z else STYLE_TEXT
+        st_n = STYLE_NIO_ZEBRA if z else STYLE_NIO
+        st_u = STYLE_USD_ZEBRA if z else STYLE_USD
+        mon_g = (g.get('moneda') or 'NIO').upper()
+        est_lbl = 'Pagado' if (g.get('estado_pago') or 'pagado') == 'pagado' else 'Pendiente'
+        nota_txt = f"{g.get('metodo_pago') or 'efectivo'}" + (f" · {g['notas']}" if g.get('notas') else '')
+
+        sh_gas.set(r, 1, g['fecha'], st_c)
+        sh_gas.set(r, 2, g.get('fecha_pago') or 'Pendiente', st_c)
+        sh_gas.set(r, 3, est_lbl, st_c)
+        sh_gas.set(r, 4, g['categoria_label'], st_c)
+        sh_gas.set(r, 5, g.get('proveedor') or '—', st_t)
+        sh_gas.set(r, 6, g['concepto'], st_t)
+        sh_gas.set(r, 7, mon_g, st_c)
+        sh_gas.set(r, 8, g.get('monto_original', g['monto_c']), st_u if mon_g == 'USD' else st_n)
+        sh_gas.set(r, 9, g.get('tipo_cambio', tc), st_n)
+        sh_gas.set_formula(r, 10, f'IF(G{r}="USD",H{r}*I{r},H{r})', g['monto_c'], st_n)
+        sh_gas.set_formula(r, 11, f'IF(G{r}="USD",H{r},H{r}/I{r})', g['monto_usd'], st_u)
+        sh_gas.set(r, 12, nota_txt, st_t)
+        sh_gas.set(r, 13, g['usuario'], st_c)
 
     gas_end_row = gas_start_row + len(gastos) - 1
     gas_tot_row = max(gas_start_row, gas_end_row + 1)
     if not gastos:
         sh_gas.set(gas_start_row, 1, 'Sin gastos operativos registrados en este mes.', STYLE_SUBTITLE)
-        sh_gas.merge(gas_start_row, 1, gas_start_row, 7, STYLE_SUBTITLE)
+        sh_gas.merge(gas_start_row, 1, gas_start_row, 13, STYLE_SUBTITLE)
         gas_tot_row = gas_start_row + 1
 
     sh_gas.set(gas_tot_row, 1, f'TOTAL GASTOS OPERATIVOS {periodo}', STYLE_TOT_LABEL)
-    sh_gas.merge(gas_tot_row, 1, gas_tot_row, 3, STYLE_TOT_LABEL)
+    sh_gas.merge(gas_tot_row, 1, gas_tot_row, 9, STYLE_TOT_LABEL)
     if gastos:
-        sh_gas.set_formula(gas_tot_row, 4, f'SUM(D{gas_start_row}:D{gas_end_row})', data['resumen']['gastos_operativos_c'], STYLE_TOT_NIO)
-        sh_gas.set_formula(gas_tot_row, 5, f'SUM(E{gas_start_row}:E{gas_end_row})', data['resumen']['gastos_operativos_usd'], STYLE_TOT_USD)
-        sh_gas.auto_filter = f'A4:G{gas_end_row}'
+        sh_gas.set_formula(gas_tot_row, 10, f'SUM(J{gas_start_row}:J{gas_end_row})', data['resumen']['gastos_operativos_c'], STYLE_TOT_NIO)
+        sh_gas.set_formula(gas_tot_row, 11, f'SUM(K{gas_start_row}:K{gas_end_row})', data['resumen']['gastos_operativos_usd'], STYLE_TOT_USD)
+        sh_gas.auto_filter = f'A4:M{gas_end_row}'
     else:
-        sh_gas.set(gas_tot_row, 4, 0, STYLE_TOT_NIO)
-        sh_gas.set(gas_tot_row, 5, 0, STYLE_TOT_USD)
-    sh_gas.set(gas_tot_row, 6, '', STYLE_TOT_LABEL)
-    sh_gas.set(gas_tot_row, 7, '', STYLE_TOT_LABEL)
+        sh_gas.set(gas_tot_row, 10, 0, STYLE_TOT_NIO)
+        sh_gas.set(gas_tot_row, 11, 0, STYLE_TOT_USD)
+    sh_gas.set(gas_tot_row, 12, '', STYLE_TOT_LABEL)
+    sh_gas.set(gas_tot_row, 13, '', STYLE_TOT_LABEL)
     sh_gas.set_row_height(gas_tot_row, 23)
 
     # Resumen por Categoría debajo
@@ -1090,10 +1375,257 @@ def build_closing_excel(data: dict) -> bytes:
         sh_gas.set(rr, 2, cat_item['label'], STYLE_TEXT_ZEBRA if z else STYLE_TEXT)
         sh_gas.set(rr, 3, cnt, STYLE_INT_ZEBRA if z else STYLE_INT)
         sh_gas.set(rr, 4, cat_item['monto_c'], STYLE_NIO_ZEBRA if z else STYLE_NIO)
-        sh_gas.set_formula(rr, 5, f'D{rr}/Reportes!$C$3', cat_item['monto_usd'], STYLE_USD_ZEBRA if z else STYLE_USD)
+        sh_gas.set(rr, 5, cat_item['monto_usd'], STYLE_USD_ZEBRA if z else STYLE_USD)
 
-    sh_gas.set_col_widths({1: 13, 2: 26, 3: 38, 4: 16, 5: 14, 6: 28, 7: 18})
+    # Gastos Operativos Pendientes de Pago al Cierre (CxP Gastos — Pasivo)
+    cxp_g_r = max(c_start + len(data['resumen_gastos_categoria']), c_start + 1) + 2
+    sh_gas.set(cxp_g_r, 1, f'CUENTAS POR PAGAR — GASTOS OPERATIVOS PENDIENTES AL {data.get("fecha_corte", periodo)}', STYLE_TH_ROSE)
+    sh_gas.merge(cxp_g_r, 1, cxp_g_r, 6, STYLE_TH_ROSE)
+    cxp_g_r += 1
+    for idx, h in enumerate(['Fecha Gasto', 'Categoría', 'Proveedor / Concepto', 'Total (C$)', 'Total ($)', 'Notas'], start=1):
+        sh_gas.set(cxp_g_r, idx, h, STYLE_TH)
+    cxp_g_start = cxp_g_r + 1
+    cxp_gastos_list = data.get('cxp_gastos', [])
+    if cxp_gastos_list:
+        for i, cg in enumerate(cxp_gastos_list):
+            rr = cxp_g_start + i
+            z = (i % 2 == 1)
+            lbl = f"{cg['proveedor']} — {cg['concepto']}" if cg.get('proveedor') else cg['concepto']
+            sh_gas.set(rr, 1, cg['fecha'], STYLE_CENTER_ZEBRA if z else STYLE_CENTER)
+            sh_gas.set(rr, 2, cg['categoria_label'], STYLE_CENTER_ZEBRA if z else STYLE_CENTER)
+            sh_gas.set(rr, 3, lbl, STYLE_TEXT_ZEBRA if z else STYLE_TEXT)
+            sh_gas.set(rr, 4, cg['monto_c'], STYLE_NIO_ZEBRA if z else STYLE_NIO)
+            sh_gas.set(rr, 5, cg['monto_usd'], STYLE_USD_ZEBRA if z else STYLE_USD)
+            sh_gas.set(rr, 6, cg.get('notas', ''), STYLE_TEXT_ZEBRA if z else STYLE_TEXT)
+        cxp_g_end = cxp_g_start + len(cxp_gastos_list) - 1
+        cxp_gas_tot_row = cxp_g_end + 1
+        sh_gas.set(cxp_gas_tot_row, 1, 'TOTAL CxP GASTOS PENDIENTES', STYLE_BAD_LABEL)
+        sh_gas.merge(cxp_gas_tot_row, 1, cxp_gas_tot_row, 3, STYLE_BAD_LABEL)
+        sh_gas.set_formula(cxp_gas_tot_row, 4, f'SUM(D{cxp_g_start}:D{cxp_g_end})', data['resumen']['cxp_gastos_c'], STYLE_BAD_NIO)
+        sh_gas.set_formula(cxp_gas_tot_row, 5, f'SUM(E{cxp_g_start}:E{cxp_g_end})', data['resumen']['cxp_gastos_usd'], STYLE_BAD_USD)
+        sh_gas.set(cxp_gas_tot_row, 6, 'Pasivo al cierre', STYLE_CENTER)
+    else:
+        sh_gas.set(cxp_g_start, 1, 'Sin gastos operativos pendientes al cierre del mes.', STYLE_SUBTITLE)
+        sh_gas.merge(cxp_g_start, 1, cxp_g_start, 6, STYLE_SUBTITLE)
+        cxp_gas_tot_row = cxp_g_start + 1
+        sh_gas.set(cxp_gas_tot_row, 1, 'TOTAL CxP GASTOS PENDIENTES', STYLE_BAD_LABEL)
+        sh_gas.merge(cxp_gas_tot_row, 1, cxp_gas_tot_row, 3, STYLE_BAD_LABEL)
+        sh_gas.set(cxp_gas_tot_row, 4, 0, STYLE_BAD_NIO)
+        sh_gas.set(cxp_gas_tot_row, 5, 0, STYLE_BAD_USD)
+        sh_gas.set(cxp_gas_tot_row, 6, 'Sin saldo pendiente', STYLE_CENTER)
+
+    sh_gas.set_col_widths({
+        1: 13, 2: 13, 3: 13, 4: 24, 5: 18, 6: 34, 7: 9,
+        8: 14, 9: 10, 10: 15, 11: 14, 12: 26, 13: 16
+    })
     sh_gas.freeze(row=4)
+
+    # =========================================================================
+    # HOJA 4: COMPRAS A PROVEEDORES, PAGOS REALIZADOS Y CUENTAS POR PAGAR
+    # =========================================================================
+    sh_cmp.set(1, 1, f'COMPRAS A PROVEEDORES, PAGOS Y CUENTAS POR PAGAR — {periodo}', STYLE_BANNER)
+    sh_cmp.merge(1, 1, 1, 14, STYLE_BANNER)
+    sh_cmp.set_row_height(1, 28)
+
+    sh_cmp.set(2, 1, f'Control contable de fecha de compra vs fecha de pago · Mercadería en Tránsito (Activo) · Pagos del Mes (Flujo de Caja) · Cuentas por Pagar (Pasivo al {data.get("fecha_corte", periodo)})', STYLE_SUBTITLE)
+    sh_cmp.merge(2, 1, 2, 14, STYLE_SUBTITLE)
+    sh_cmp.set_row_height(2, 20)
+
+    # Tabla 1: Compras realizadas en el mes
+    sh_cmp.set(4, 1, f'1. COMPRAS REALIZADAS EN {periodo} (POR FECHA DE COMPRA)', STYLE_SECTION)
+    sh_cmp.merge(4, 1, 4, 14, STYLE_SECTION)
+    cmp_headers = [
+        'Código', 'Fecha Compra', 'Tipo', 'Proveedor', 'Concepto', 'Moneda',
+        'Monto Orig.', 'T.C.', 'Total ($)', 'Total (C$)', 'Pagado al Corte ($)',
+        'Saldo Pend. ($)', 'Estado Pago', 'Recepción / Fecha Pago'
+    ]
+    for idx, h in enumerate(cmp_headers, start=1):
+        sh_cmp.set(5, idx, h, STYLE_TH)
+    sh_cmp.set_row_height(5, 24)
+
+    compras_mes = data.get('compras_mes', [])
+    cmp_start = 6
+    for i, c in enumerate(compras_mes):
+        r = cmp_start + i
+        z = (i % 2 == 1)
+        st_c = STYLE_CENTER_ZEBRA if z else STYLE_CENTER
+        st_t = STYLE_TEXT_ZEBRA if z else STYLE_TEXT
+        st_n = STYLE_NIO_ZEBRA if z else STYLE_NIO
+        st_u = STYLE_USD_ZEBRA if z else STYLE_USD
+        mon_c = c['moneda']
+        rec_lbl = 'En tránsito' if c['estado_recepcion'] == 'en_transito' else 'Recibida'
+        extra_lbl = f"{rec_lbl} · Pago: {c['fecha_pago']}" if c.get('fecha_pago') else rec_lbl
+
+        sh_cmp.set(r, 1, c['codigo'], st_c)
+        sh_cmp.set(r, 2, c['fecha_compra'], st_c)
+        sh_cmp.set(r, 3, c['tipo_label'], st_c)
+        sh_cmp.set(r, 4, c['proveedor'], st_t)
+        sh_cmp.set(r, 5, c['concepto'], st_t)
+        sh_cmp.set(r, 6, mon_c, st_c)
+        sh_cmp.set(r, 7, c['monto_original'], st_u if mon_c == 'USD' else st_n)
+        sh_cmp.set(r, 8, c['tipo_cambio'], st_n)
+        sh_cmp.set_formula(r, 9, f'IF(F{r}="USD",G{r},G{r}/H{r})', c['monto_usd'], st_u)
+        sh_cmp.set_formula(r, 10, f'IF(F{r}="USD",G{r}*H{r},G{r})', c['monto_c'], st_n)
+        sh_cmp.set(r, 11, c['pagado_usd'], st_u)
+        sh_cmp.set_formula(r, 12, f'MAX(0,I{r}-K{r})', c['saldo_usd'], st_u)
+        sh_cmp.set(r, 13, c['estado_pago'].upper(), st_c)
+        sh_cmp.set(r, 14, extra_lbl, st_c)
+
+    cmp_end = cmp_start + len(compras_mes) - 1
+    cmp_tot_row = max(cmp_start, cmp_end + 1)
+    if not compras_mes:
+        sh_cmp.set(cmp_start, 1, 'Sin compras registradas en este mes.', STYLE_SUBTITLE)
+        sh_cmp.merge(cmp_start, 1, cmp_start, 14, STYLE_SUBTITLE)
+        cmp_tot_row = cmp_start + 1
+
+    sh_cmp.set(cmp_tot_row, 1, f'TOTAL COMPRAS {periodo}', STYLE_TOT_LABEL)
+    sh_cmp.merge(cmp_tot_row, 1, cmp_tot_row, 8, STYLE_TOT_LABEL)
+    if compras_mes:
+        sh_cmp.set_formula(cmp_tot_row, 9, f'SUM(I{cmp_start}:I{cmp_end})', data['resumen']['compras_mes_usd'], STYLE_TOT_USD)
+        sh_cmp.set_formula(cmp_tot_row, 10, f'SUM(J{cmp_start}:J{cmp_end})', data['resumen']['compras_mes_c'], STYLE_TOT_NIO)
+        sh_cmp.set_formula(cmp_tot_row, 11, f'SUM(K{cmp_start}:K{cmp_end})', round(sum(x['pagado_usd'] for x in compras_mes), 2), STYLE_TOT_USD)
+        sh_cmp.set_formula(cmp_tot_row, 12, f'SUM(L{cmp_start}:L{cmp_end})', round(sum(x['saldo_usd'] for x in compras_mes), 2), STYLE_TOT_USD)
+    else:
+        sh_cmp.set(cmp_tot_row, 9, 0, STYLE_TOT_USD)
+        sh_cmp.set(cmp_tot_row, 10, 0, STYLE_TOT_NIO)
+        sh_cmp.set(cmp_tot_row, 11, 0, STYLE_TOT_USD)
+        sh_cmp.set(cmp_tot_row, 12, 0, STYLE_TOT_USD)
+    sh_cmp.set(cmp_tot_row, 13, '', STYLE_TOT_LABEL)
+    sh_cmp.set(cmp_tot_row, 14, '', STYLE_TOT_LABEL)
+    sh_cmp.set_row_height(cmp_tot_row, 23)
+
+    # Tabla 2: Pagos / Abonos a Proveedores Realizados en el Mes (Flujo de Caja)
+    pay_sec_r = cmp_tot_row + 3
+    sh_cmp.set(pay_sec_r, 1, f'2. PAGOS Y ABONOS REALIZADOS EN {periodo} (SALIDA DE EFECTIVO / FLUJO DE CAJA)', STYLE_TH_TEAL)
+    sh_cmp.merge(pay_sec_r, 1, pay_sec_r, 11, STYLE_TH_TEAL)
+    pay_hdr_r = pay_sec_r + 1
+    for idx, h in enumerate(['Fecha Pago', 'Compra Ref.', 'Fecha Compra', 'Proveedor', 'Concepto', 'Cuenta / Método', 'Moneda', 'Monto Orig.', 'Pagado ($)', 'Pagado (C$)', 'Referencia'], start=1):
+        sh_cmp.set(pay_hdr_r, idx, h, STYLE_TH)
+    pay_start = pay_hdr_r + 1
+    pagos_mes = data.get('pagos_compras_mes', [])
+    for i, pay in enumerate(pagos_mes):
+        r = pay_start + i
+        z = (i % 2 == 1)
+        st_c = STYLE_CENTER_ZEBRA if z else STYLE_CENTER
+        st_t = STYLE_TEXT_ZEBRA if z else STYLE_TEXT
+        st_n = STYLE_NIO_ZEBRA if z else STYLE_NIO
+        st_u = STYLE_USD_ZEBRA if z else STYLE_USD
+        cta_lbl = pay.get('cuenta_origen') or pay.get('metodo_pago') or 'Transferencia'
+        sh_cmp.set(r, 1, pay['fecha_pago'], st_c)
+        sh_cmp.set(r, 2, pay.get('compra_codigo') or '', st_c)
+        sh_cmp.set(r, 3, pay.get('compra_fecha') or '', st_c)
+        sh_cmp.set(r, 4, pay.get('compra_proveedor') or '', st_t)
+        sh_cmp.set(r, 5, pay.get('compra_concepto') or '', st_t)
+        sh_cmp.set(r, 6, cta_lbl, st_c)
+        sh_cmp.set(r, 7, pay['moneda'], st_c)
+        sh_cmp.set(r, 8, pay['monto_original'], st_u if pay['moneda'] == 'USD' else st_n)
+        sh_cmp.set(r, 9, pay['monto_usd'], st_u)
+        sh_cmp.set(r, 10, pay['monto_c'], st_n)
+        sh_cmp.set(r, 11, pay.get('referencia') or '', st_c)
+
+    pay_end = pay_start + len(pagos_mes) - 1
+    pay_tot_row = max(pay_start, pay_end + 1)
+    if not pagos_mes:
+        sh_cmp.set(pay_start, 1, 'Sin pagos de compras desembolsados en este mes.', STYLE_SUBTITLE)
+        sh_cmp.merge(pay_start, 1, pay_start, 11, STYLE_SUBTITLE)
+        pay_tot_row = pay_start + 1
+
+    sh_cmp.set(pay_tot_row, 1, f'TOTAL PAGOS A PROVEEDORES {periodo}', STYLE_TOT_LABEL)
+    sh_cmp.merge(pay_tot_row, 1, pay_tot_row, 8, STYLE_TOT_LABEL)
+    if pagos_mes:
+        sh_cmp.set_formula(pay_tot_row, 9, f'SUM(I{pay_start}:I{pay_end})', data['resumen']['pagos_compras_mes_usd'], STYLE_TOT_USD)
+        sh_cmp.set_formula(pay_tot_row, 10, f'SUM(J{pay_start}:J{pay_end})', data['resumen']['pagos_compras_mes_c'], STYLE_TOT_NIO)
+    else:
+        sh_cmp.set(pay_tot_row, 9, 0, STYLE_TOT_USD)
+        sh_cmp.set(pay_tot_row, 10, 0, STYLE_TOT_NIO)
+    sh_cmp.set(pay_tot_row, 11, 'Flujo de Caja', STYLE_TOT_LABEL)
+    sh_cmp.set_row_height(pay_tot_row, 23)
+
+    # Tabla 3: Cuentas por Pagar — Compras Pendientes al Cierre (Pasivo)
+    cxp_sec_r = pay_tot_row + 3
+    sh_cmp.set(cxp_sec_r, 1, f'3. CUENTAS POR PAGAR — COMPRAS PENDIENTES AL {data.get("fecha_corte", periodo)} (PASIVO)', STYLE_TH_ROSE)
+    sh_cmp.merge(cxp_sec_r, 1, cxp_sec_r, 9, STYLE_TH_ROSE)
+    cxp_hdr_r = cxp_sec_r + 1
+    for idx, h in enumerate(['Código', 'Fecha Compra', 'Vencimiento', 'Proveedor', 'Concepto', 'Total ($)', 'Pagado al Corte ($)', 'Saldo Pendiente ($)', 'Saldo Pendiente (C$)'], start=1):
+        sh_cmp.set(cxp_hdr_r, idx, h, STYLE_TH)
+    cxp_start = cxp_hdr_r + 1
+    cxp_cmp_list = data.get('cxp_compras', [])
+    for i, cx in enumerate(cxp_cmp_list):
+        r = cxp_start + i
+        z = (i % 2 == 1)
+        st_c = STYLE_CENTER_ZEBRA if z else STYLE_CENTER
+        st_t = STYLE_TEXT_ZEBRA if z else STYLE_TEXT
+        st_u = STYLE_USD_ZEBRA if z else STYLE_USD
+        st_n = STYLE_NIO_ZEBRA if z else STYLE_NIO
+        sh_cmp.set(r, 1, cx['codigo'], st_c)
+        sh_cmp.set(r, 2, cx['fecha_compra'], st_c)
+        sh_cmp.set(r, 3, cx.get('fecha_vencimiento') or '—', st_c)
+        sh_cmp.set(r, 4, cx['proveedor'], st_t)
+        sh_cmp.set(r, 5, cx['concepto'], st_t)
+        sh_cmp.set(r, 6, cx['monto_usd'], st_u)
+        sh_cmp.set(r, 7, cx['pagado_usd'], st_u)
+        sh_cmp.set_formula(r, 8, f'MAX(0,F{r}-G{r})', cx['saldo_usd'], st_u)
+        sh_cmp.set_formula(r, 9, f'H{r}*Reportes!$C$3', cx['saldo_c'], st_n)
+
+    cxp_end = cxp_start + len(cxp_cmp_list) - 1
+    cxp_cmp_tot_row = max(cxp_start, cxp_end + 1)
+    if not cxp_cmp_list:
+        sh_cmp.set(cxp_start, 1, 'Sin cuentas por pagar de compras al cierre del mes.', STYLE_SUBTITLE)
+        sh_cmp.merge(cxp_start, 1, cxp_start, 9, STYLE_SUBTITLE)
+        cxp_cmp_tot_row = cxp_start + 1
+
+    sh_cmp.set(cxp_cmp_tot_row, 1, 'TOTAL CUENTAS POR PAGAR (COMPRAS)', STYLE_BAD_LABEL)
+    sh_cmp.merge(cxp_cmp_tot_row, 1, cxp_cmp_tot_row, 7, STYLE_BAD_LABEL)
+    if cxp_cmp_list:
+        sh_cmp.set_formula(cxp_cmp_tot_row, 8, f'SUM(H{cxp_start}:H{cxp_end})', data['resumen']['cxp_compras_usd'], STYLE_BAD_USD)
+        sh_cmp.set_formula(cxp_cmp_tot_row, 9, f'SUM(I{cxp_start}:I{cxp_end})', data['resumen']['cxp_compras_c'], STYLE_BAD_NIO)
+    else:
+        sh_cmp.set(cxp_cmp_tot_row, 8, 0, STYLE_BAD_USD)
+        sh_cmp.set(cxp_cmp_tot_row, 9, 0, STYLE_BAD_NIO)
+    sh_cmp.set_row_height(cxp_cmp_tot_row, 23)
+
+    # Tabla 4: Mercadería en Tránsito al Cierre (Activo)
+    tr_sec_r = cxp_cmp_tot_row + 3
+    sh_cmp.set(tr_sec_r, 1, f'4. MERCADERÍA EN TRÁNSITO AL {data.get("fecha_corte", periodo)} (ACTIVO PENDIENTE DE INGRESAR A INVENTARIO)', STYLE_SECTION)
+    sh_cmp.merge(tr_sec_r, 1, tr_sec_r, 7, STYLE_SECTION)
+    tr_hdr_r = tr_sec_r + 1
+    for idx, h in enumerate(['Código', 'Fecha Compra', 'Proveedor', 'Concepto', 'Estado Pago', 'Valor en Tránsito ($)', 'Valor en Tránsito (C$)'], start=1):
+        sh_cmp.set(tr_hdr_r, idx, h, STYLE_TH)
+    tr_start = tr_hdr_r + 1
+    tr_list = data.get('mercaderia_transito', [])
+    for i, tr in enumerate(tr_list):
+        r = tr_start + i
+        z = (i % 2 == 1)
+        sh_cmp.set(r, 1, tr['codigo'], STYLE_CENTER_ZEBRA if z else STYLE_CENTER)
+        sh_cmp.set(r, 2, tr['fecha_compra'], STYLE_CENTER_ZEBRA if z else STYLE_CENTER)
+        sh_cmp.set(r, 3, tr['proveedor'], STYLE_TEXT_ZEBRA if z else STYLE_TEXT)
+        sh_cmp.set(r, 4, tr['concepto'], STYLE_TEXT_ZEBRA if z else STYLE_TEXT)
+        sh_cmp.set(r, 5, tr['estado_pago'].upper(), STYLE_CENTER_ZEBRA if z else STYLE_CENTER)
+        sh_cmp.set(r, 6, tr['monto_usd'], STYLE_USD_ZEBRA if z else STYLE_USD)
+        sh_cmp.set_formula(r, 7, f'F{r}*Reportes!$C$3', tr['monto_c'], STYLE_NIO_ZEBRA if z else STYLE_NIO)
+
+    tr_end = tr_start + len(tr_list) - 1
+    tr_tot_row = max(tr_start, tr_end + 1)
+    if not tr_list:
+        sh_cmp.set(tr_start, 1, 'Sin mercadería en tránsito al cierre del mes.', STYLE_SUBTITLE)
+        sh_cmp.merge(tr_start, 1, tr_start, 7, STYLE_SUBTITLE)
+        tr_tot_row = tr_start + 1
+
+    sh_cmp.set(tr_tot_row, 1, 'TOTAL MERCADERÍA EN TRÁNSITO (ACTIVO)', STYLE_TOT_LABEL)
+    sh_cmp.merge(tr_tot_row, 1, tr_tot_row, 5, STYLE_TOT_LABEL)
+    if tr_list:
+        sh_cmp.set_formula(tr_tot_row, 6, f'SUM(F{tr_start}:F{tr_end})', data['resumen']['mercaderia_transito_usd'], STYLE_TOT_USD)
+        sh_cmp.set_formula(tr_tot_row, 7, f'SUM(G{tr_start}:G{tr_end})', data['resumen']['mercaderia_transito_c'], STYLE_TOT_NIO)
+    else:
+        sh_cmp.set(tr_tot_row, 6, 0, STYLE_TOT_USD)
+        sh_cmp.set(tr_tot_row, 7, 0, STYLE_TOT_NIO)
+    sh_cmp.set_row_height(tr_tot_row, 23)
+
+    sh_cmp.set_col_widths({
+        1: 13, 2: 13, 3: 22, 4: 22, 5: 34, 6: 12,
+        7: 14, 8: 11, 9: 14, 10: 15, 11: 17, 12: 15, 13: 13, 14: 24
+    })
+    sh_cmp.freeze(row=5)
 
     # =========================================================================
     # HOJA 4: ENTRADAS / REPOSICIONES DE INVENTARIO
@@ -1287,11 +1819,11 @@ def build_closing_excel(data: dict) -> bytes:
             src_r = gas_start_row + i
             sh_rep.set(rr, 1, g['concepto'], STYLE_TEXT_ZEBRA if z else STYLE_TEXT)
             sh_rep.set(rr, 2, g['categoria_gasto'], STYLE_CENTER_ZEBRA if z else STYLE_CENTER)
-            sh_rep.set_formula(rr, 3, f'Gastos!E{src_r}', g['monto_usd'], STYLE_USD_ZEBRA if z else STYLE_USD)
-            sh_rep.set_formula(rr, 4, f'Gastos!D{src_r}', g['monto_c'], STYLE_NIO_ZEBRA if z else STYLE_NIO)
+            sh_rep.set_formula(rr, 3, f'Gastos!K{src_r}', g['monto_usd'], STYLE_USD_ZEBRA if z else STYLE_USD)
+            sh_rep.set_formula(rr, 4, f'Gastos!J{src_r}', g['monto_c'], STYLE_NIO_ZEBRA if z else STYLE_NIO)
         g_row_end = g_row_start + len(gastos) - 1
         g_tot_row = g_row_end + 1
-        sh_rep.set(g_tot_row, 1, 'Gastos Operativos', STYLE_BAD_LABEL)
+        sh_rep.set(g_tot_row, 1, 'Gastos Operativos (Devengados)', STYLE_BAD_LABEL)
         sh_rep.set(g_tot_row, 2, f'{len(gastos)} reg.', STYLE_BAD_LABEL)
         sh_rep.set_formula(g_tot_row, 3, f'SUM(C{g_row_start}:C{g_row_end})', data['resumen']['gastos_operativos_usd'], STYLE_BAD_USD)
         sh_rep.set_formula(g_tot_row, 4, f'SUM(D{g_row_start}:D{g_row_end})', data['resumen']['gastos_operativos_c'], STYLE_BAD_NIO)
@@ -1301,13 +1833,13 @@ def build_closing_excel(data: dict) -> bytes:
         sh_rep.set(g_row_start, 3, 0, STYLE_USD)
         sh_rep.set(g_row_start, 4, 0, STYLE_NIO)
         g_tot_row = g_row_start + 1
-        sh_rep.set(g_tot_row, 1, 'Gastos Operativos', STYLE_BAD_LABEL)
+        sh_rep.set(g_tot_row, 1, 'Gastos Operativos (Devengados)', STYLE_BAD_LABEL)
         sh_rep.set(g_tot_row, 2, '0 reg.', STYLE_BAD_LABEL)
         sh_rep.set(g_tot_row, 3, 0, STYLE_BAD_USD)
         sh_rep.set(g_tot_row, 4, 0, STYLE_BAD_NIO)
     sh_rep.set_row_height(g_tot_row, 23)
 
-    # Utilidad Bruta por Canal + Utilidad Neta del Mes (debajo de Gastos, igual a Reportes R62-R68)
+    # Utilidad Bruta por Canal + Utilidad Neta del Mes (Estado de Resultados — Devengo)
     ub_row = g_tot_row + 2
     sh_rep.set(ub_row, 1, 'Utilidad Bruta (Ventas - Costo)', STYLE_SUBTOTAL_LABEL)
     sh_rep.set(ub_row, 2, 'TOTAL', STYLE_SUBTOTAL_LABEL)
@@ -1329,15 +1861,49 @@ def build_closing_excel(data: dict) -> bytes:
     un_row = ub_row + 3
     is_pos_profit = data['resumen']['utilidad_neta_usd'] >= 0
     sh_rep.set(un_row, 1, f'UTILIDAD NETA {periodo}', STYLE_OK_LABEL if is_pos_profit else STYLE_BAD_LABEL)
-    sh_rep.set(un_row, 2, 'NETA', STYLE_OK_LABEL if is_pos_profit else STYLE_BAD_LABEL)
+    sh_rep.set(un_row, 2, 'DEVENGO', STYLE_OK_LABEL if is_pos_profit else STYLE_BAD_LABEL)
     sh_rep.set_formula(un_row, 3, f'C{ub_row}-C{g_tot_row}', data['resumen']['utilidad_neta_usd'], STYLE_OK_USD if is_pos_profit else STYLE_BAD_USD)
     sh_rep.set_formula(un_row, 4, f'D{ub_row}-D{g_tot_row}', data['resumen']['utilidad_neta_c'], STYLE_OK_NIO if is_pos_profit else STYLE_BAD_NIO)
     sh_rep.set_row_height(un_row, 26)
 
-    # --- DERECHA (Cols F-J): CAPITAL <MES> <AÑO> ---
+    # Flujo de Caja Real del Mes (Efectivo cobrado vs desembolsado en el mes)
+    fc_hdr = un_row + 2
+    sh_rep.set(fc_hdr, 1, f'FLUJO DE CAJA REAL — {periodo}', STYLE_SECTION)
+    sh_rep.merge(fc_hdr, 1, fc_hdr, 4, STYLE_SECTION)
+    fc_ing = fc_hdr + 1
+    sh_rep.set(fc_ing, 1, '(+) Ingresos Cobrados (Ventas + Envíos)', STYLE_TEXT)
+    sh_rep.set(fc_ing, 2, 'COBRADO', STYLE_CENTER)
+    if data['resumen_metodos']:
+        sh_rep.set_formula(fc_ing, 3, f'C{mp_tot}', data['resumen']['ingresos_totales_usd'], STYLE_USD)
+        sh_rep.set_formula(fc_ing, 4, f'D{mp_tot}', data['resumen']['ingresos_totales_c'], STYLE_NIO)
+    else:
+        sh_rep.set(fc_ing, 3, 0, STYLE_USD)
+        sh_rep.set(fc_ing, 4, 0, STYLE_NIO)
+
+    fc_gas = fc_hdr + 2
+    sh_rep.set(fc_gas, 1, '(-) Gastos Operativos Pagados en el Mes', STYLE_TEXT_ZEBRA)
+    sh_rep.set(fc_gas, 2, 'PAGADO', STYLE_CENTER_ZEBRA)
+    sh_rep.set(fc_gas, 3, data['resumen']['gastos_pagados_mes_usd'], STYLE_USD_ZEBRA)
+    sh_rep.set(fc_gas, 4, data['resumen']['gastos_pagados_mes_c'], STYLE_NIO_ZEBRA)
+
+    fc_cmp = fc_hdr + 3
+    sh_rep.set(fc_cmp, 1, '(-) Pagos de Compras / Proveedores', STYLE_TEXT)
+    sh_rep.set(fc_cmp, 2, 'COMPRAS', STYLE_CENTER)
+    sh_rep.set_formula(fc_cmp, 3, f'{cmp_tab_ref}!I{pay_tot_row}', data['resumen']['pagos_compras_mes_usd'], STYLE_USD)
+    sh_rep.set_formula(fc_cmp, 4, f'{cmp_tab_ref}!J{pay_tot_row}', data['resumen']['pagos_compras_mes_c'], STYLE_NIO)
+
+    fc_net = fc_hdr + 4
+    is_pos_cash = data['resumen']['flujo_neto_caja_usd'] >= 0
+    sh_rep.set(fc_net, 1, f'FLUJO NETO DE CAJA {periodo}', STYLE_OK_LABEL if is_pos_cash else STYLE_BAD_LABEL)
+    sh_rep.set(fc_net, 2, 'EFECTIVO', STYLE_OK_LABEL if is_pos_cash else STYLE_BAD_LABEL)
+    sh_rep.set_formula(fc_net, 3, f'C{fc_ing}-C{fc_gas}-C{fc_cmp}', data['resumen']['flujo_neto_caja_usd'], STYLE_OK_USD if is_pos_cash else STYLE_BAD_USD)
+    sh_rep.set_formula(fc_net, 4, f'D{fc_ing}-D{fc_gas}-D{fc_cmp}', data['resumen']['flujo_neto_caja_c'], STYLE_OK_NIO if is_pos_cash else STYLE_BAD_NIO)
+    sh_rep.set_row_height(fc_net, 25)
+
+    # --- DERECHA (Cols F-J): CAPITAL <MES> <AÑO> (ACTIVOS - PASIVOS) ---
     cap = data['capital']
     cap_in = cap['inputs']
-    sh_rep.set(block_top, 6, f'CAPITAL {periodo}', STYLE_TH_TEAL)
+    sh_rep.set(block_top, 6, f'CAPITAL / BALANCE {periodo}', STYLE_TH_TEAL)
     sh_rep.merge(block_top, 6, block_top, 10, STYLE_TH_TEAL)
 
     sh_rep.set(block_top + 1, 6, 'Cuenta / Activo', STYLE_TH)
@@ -1350,6 +1916,7 @@ def build_closing_excel(data: dict) -> bytes:
         # (label, orig_val, orig_style, usd_formula_or_val, usd_cached, note)
         ('Inventario Casa', None, STYLE_CENTER, f'={inv_tab_ref}!L{inv_tot_row}', cap['inventario_casa_usd'], f'{data["inventario"]["unidades_casa"]} uds'),
         ('Inventario Tienda (SHAP)', None, STYLE_CENTER, f'={inv_tab_ref}!E{inv_tot_row}', cap['inventario_tienda_usd'], f'{data["inventario"]["unidades_tienda"]} uds'),
+        ('Mercadería en Tránsito (Compras)', None, STYLE_CENTER, f'={cmp_tab_ref}!F{tr_tot_row}', cap['mercaderia_transito_usd'], f'{len(tr_list)} pedidos'),
         ('Efectivo (C$)', cap_in['efectivo_c'], STYLE_NIO, '=G{r}/$C$3', cap['efectivo_c_usd'], 'Convertido a USD'),
         ('Efectivo ($)', cap_in['efectivo_usd'], STYLE_USD, '=G{r}', cap_in['efectivo_usd'], 'Caja USD'),
         ('BAC C$', cap_in['bac_c'], STYLE_NIO, '=G{r}/$C$3', cap['bac_c_usd'], 'Cuenta C$'),
@@ -1360,7 +1927,7 @@ def build_closing_excel(data: dict) -> bytes:
         ('FICOHSA C$', cap_in['ficohsa_c'], STYLE_NIO, '=G{r}/$C$3', cap['ficohsa_c_usd'], 'Cuenta C$'),
         ('Cuentas por Cobrar Tienda / SHAP', cap_in['cxc_tienda_usd'], STYLE_USD, '=G{r}', cap_in['cxc_tienda_usd'], 'Por liquidar'),
         ('Cuentas por Cobrar Motorizado', cap_in['cxc_motorizado_usd'], STYLE_USD, '=G{r}', cap_in['cxc_motorizado_usd'], 'Entregas'),
-        ('Paquetes faltantes / en tránsito', cap_in['paquetes_faltantes_usd'], STYLE_USD, '=G{r}', cap_in['paquetes_faltantes_usd'], 'Importación'),
+        ('Paquetes faltantes / reclamos (Manual)', cap_in['paquetes_faltantes_usd'], STYLE_USD, '=G{r}', cap_in['paquetes_faltantes_usd'], 'Manual'),
         (cap_in['otros_activos_label'] or 'Otros activos', cap_in['otros_activos_usd'], STYLE_USD, '=G{r}', cap_in['otros_activos_usd'], 'Adicional'),
     ]
 
@@ -1370,7 +1937,7 @@ def build_closing_excel(data: dict) -> bytes:
         z = (i % 2 == 1)
         sh_rep.set(rr, 6, lbl, STYLE_TEXT_ZEBRA if z else STYLE_TEXT)
         if orig_v is None:
-            sh_rep.set(rr, 7, 'Auto (Inv.)', STYLE_CENTER_ZEBRA if z else STYLE_CENTER)
+            sh_rep.set(rr, 7, 'Automático', STYLE_CENTER_ZEBRA if z else STYLE_CENTER)
         else:
             st_orig_z = (STYLE_NIO_ZEBRA if orig_st == STYLE_NIO else STYLE_USD_ZEBRA) if z else orig_st
             sh_rep.set(rr, 7, orig_v, st_orig_z)
@@ -1380,17 +1947,33 @@ def build_closing_excel(data: dict) -> bytes:
         sh_rep.set(rr, 10, note, STYLE_CENTER_ZEBRA if z else STYLE_CENTER)
 
     cap_assets_end = cap_start + len(cap_rows_spec) - 1
-    pasivo_row = cap_assets_end + 1
-    sh_rep.set(pasivo_row, 6, '(-) Préstamos / Paquetes por pagar', STYLE_BAD_LABEL)
-    sh_rep.set(pasivo_row, 7, cap_in['prestamos_usd'], STYLE_BAD_USD)
-    sh_rep.set_formula(pasivo_row, 8, f'G{pasivo_row}', cap['total_pasivos_usd'], STYLE_BAD_USD)
-    sh_rep.set_formula(pasivo_row, 9, f'H{pasivo_row}*$C$3', round(cap['total_pasivos_usd'] * tc, 2), STYLE_BAD_NIO)
-    sh_rep.set(pasivo_row, 10, 'Se resta', STYLE_CENTER)
 
-    cap_tot_row = pasivo_row + 1
+    # Pasivos / Cuentas por Pagar (3 filas contables)
+    pasivo_start = cap_assets_end + 1
+    sh_rep.set(pasivo_start, 6, '(-) CxP Compras a Proveedores', STYLE_BAD_LABEL)
+    sh_rep.set(pasivo_start, 7, 'Automático', STYLE_CENTER)
+    sh_rep.set_formula(pasivo_start, 8, f'{cmp_tab_ref}!H{cxp_cmp_tot_row}', cap['cxp_compras_usd'], STYLE_BAD_USD)
+    sh_rep.set_formula(pasivo_start, 9, f'H{pasivo_start}*$C$3', cap['cxp_compras_c'], STYLE_BAD_NIO)
+    sh_rep.set(pasivo_start, 10, f'{len(cxp_cmp_list)} compras', STYLE_CENTER)
+
+    pasivo_gas_row = pasivo_start + 1
+    sh_rep.set(pasivo_gas_row, 6, '(-) CxP Gastos Operativos Pendientes', STYLE_BAD_LABEL)
+    sh_rep.set(pasivo_gas_row, 7, 'Automático', STYLE_CENTER)
+    sh_rep.set_formula(pasivo_gas_row, 8, f'Gastos!E{cxp_gas_tot_row}', cap['cxp_gastos_usd'], STYLE_BAD_USD)
+    sh_rep.set_formula(pasivo_gas_row, 9, f'H{pasivo_gas_row}*$C$3', cap['cxp_gastos_c'], STYLE_BAD_NIO)
+    sh_rep.set(pasivo_gas_row, 10, f'{len(cxp_gastos_list)} gastos', STYLE_CENTER)
+
+    pasivo_end = pasivo_start + 2
+    sh_rep.set(pasivo_end, 6, '(-) Préstamos / Otros por pagar (Manual)', STYLE_BAD_LABEL)
+    sh_rep.set(pasivo_end, 7, cap_in['prestamos_usd'], STYLE_BAD_USD)
+    sh_rep.set_formula(pasivo_end, 8, f'G{pasivo_end}', cap['prestamos_manual_usd'], STYLE_BAD_USD)
+    sh_rep.set_formula(pasivo_end, 9, f'H{pasivo_end}*$C$3', round(cap['prestamos_manual_usd'] * tc, 2), STYLE_BAD_NIO)
+    sh_rep.set(pasivo_end, 10, 'Manual (se resta)', STYLE_CENTER)
+
+    cap_tot_row = pasivo_end + 1
     sh_rep.set(cap_tot_row, 6, f'TOTAL CAPITAL {periodo}', STYLE_CAPITAL_LABEL)
     sh_rep.set(cap_tot_row, 7, '', STYLE_CAPITAL_LABEL)
-    sh_rep.set_formula(cap_tot_row, 8, f'SUM(H{cap_start}:H{cap_assets_end})-H{pasivo_row}', cap['total_capital_usd'], STYLE_CAPITAL_USD)
+    sh_rep.set_formula(cap_tot_row, 8, f'SUM(H{cap_start}:H{cap_assets_end})-SUM(H{pasivo_start}:H{pasivo_end})', cap['total_capital_usd'], STYLE_CAPITAL_USD)
     sh_rep.set_formula(cap_tot_row, 9, f'H{cap_tot_row}*$C$3', cap['total_capital_c'], STYLE_CAPITAL_NIO)
     var_txt = ''
     if cap['variacion_usd'] is not None:
@@ -1400,7 +1983,7 @@ def build_closing_excel(data: dict) -> bytes:
     sh_rep.set_row_height(cap_tot_row, 26)
 
     if data['cierre'].get('notas'):
-        nota_r = max(un_row, cap_tot_row) + 2
+        nota_r = max(fc_net, cap_tot_row) + 2
         sh_rep.set(nota_r, 1, f'Observaciones del Cierre: {data["cierre"]["notas"]}', STYLE_SUBTITLE)
         sh_rep.merge(nota_r, 1, nota_r, 10, STYLE_SUBTITLE)
 
@@ -1498,6 +2081,11 @@ def save_monthly_closing():
         'gastos_operativos_usd': computed['resumen']['gastos_operativos_usd'],
         'utilidad_neta_c': computed['resumen']['utilidad_neta_c'],
         'utilidad_neta_usd': computed['resumen']['utilidad_neta_usd'],
+        'compras_mes_usd': computed['resumen']['compras_mes_usd'],
+        'pagos_compras_mes_usd': computed['resumen']['pagos_compras_mes_usd'],
+        'flujo_neto_caja_usd': computed['resumen']['flujo_neto_caja_usd'],
+        'cxp_total_usd': computed['resumen']['cxp_total_usd'],
+        'mercaderia_transito_usd': computed['resumen']['mercaderia_transito_usd'],
         'inventario_tienda_usd': computed['inventario']['valor_tienda_usd'],
         'inventario_casa_usd': computed['inventario']['valor_casa_usd'],
         'total_capital_usd': computed['capital']['total_capital_usd'],

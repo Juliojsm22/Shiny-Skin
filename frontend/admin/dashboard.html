@@ -64,6 +64,7 @@
           <a href="pedidos.html#manual" class="btn-admin-secondary">💬 Registrar Pedido WhatsApp</a>
           <a href="inventario.html#entrada" class="btn-admin-secondary">📥 Entrada de Mercadería</a>
           <a href="productos.html#nuevo" class="btn-admin-secondary">➕ Nuevo Producto</a>
+          <a href="compras.html#nueva" class="btn-admin-secondary">🛍️ Registrar Compra</a>
           <a href="gastos.html#nuevo" class="btn-admin-secondary">💸 Registrar Gasto</a>
           <button type="button" class="btn-admin-secondary" data-admin-only onclick="openStorePromoModal()">🏷️ Descuento Tienda <span id="dashPromoStatus" style="font-size:0.74rem;opacity:0.75;">(Inactivo)</span></button>
           <button type="button" class="btn-admin-secondary" data-admin-only onclick="openLoyaltyAdminModal()">⭐ Club de Puntos <span id="dashLoyaltyStatus" style="font-size:0.74rem;opacity:0.85;">(250 pts = $10)</span></button>
@@ -161,7 +162,8 @@ async function loadKPIs() {
   if (k.gastos_mes !== undefined) {
     const bal = Number(k.ventas_mes || 0) - Number(k.gastos_mes || 0);
     const el = document.getElementById('kpiBalanceMes');
-    el.textContent = `Gastos: ${formatCurrency(k.gastos_mes)} · Neto: ${formatCurrency(bal)}`;
+    const cxpTxt = Number(k.cxp_total_usd || 0) > 0 ? ` · CxP: ${formatUSD(k.cxp_total_usd)}` : '';
+    el.textContent = `Gastos: ${formatCurrency(k.gastos_mes)} · Neto: ${formatCurrency(bal)}${cxpTxt}`;
     el.className = 'kpi-change ' + (bal >= 0 ? 'up' : 'down');
   }
   if (k.total_clientes !== undefined) {
