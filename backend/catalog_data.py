@@ -10,7 +10,7 @@ Fuente única de verdad para seed.py, migración automática de Render/PostgreSQ
 from november_inventory_data import CATALOG_STOCK_SYNC_VERSION, NOVEMBER_2026_INVENTORY
 
 CATALOG_VERSION = '2026-canva-v1'
-CATALOG_MEDIA_VERSION = '2026-hq-nov-v4'
+CATALOG_MEDIA_VERSION = '2026-hq-nov-v5'
 MERGED_LEGACY_SKUS = {
     'SLF-TRH-002': 'SLF-TRH-001',
     'SLF-TRH-003': 'SLF-TRH-001',
@@ -440,7 +440,7 @@ def _make_product(
         'descripcion': descripcion,
         'beneficios': beneficios,
         'ingredientes': ingredientes,
-        'imagen_url': SIZE_IMAGES_BY_SKU.get(sku, f'/img/productos/{img_slug}.jpg'),
+        'imagen_url': SIZE_IMAGES_BY_SKU.get(sku, f'/img/productos/{img_slug}' if '.jpg' in img_slug else f'/img/productos/{img_slug}.jpg'),
         'imagen_url2': None,
         'imagenes_tonos': imagenes_tonos if imagenes_tonos is not None else dict(SHADE_IMAGES_BY_SLUG.get(default_shades_key, {})),
         'es_nuevo': bool(es_nuevo),
@@ -1885,7 +1885,7 @@ PRODUCTS_DATA = [
     ),
     _make_product(
         'SLF-ELZ-001', 'Elizavecca CER-100 Collagen Coating Hair Protein Treatment', 'Elizavecca',
-        'Cuidado Capilar', 'Selfcare', 15, 'p69_02_elizavecca_cer100_treatment',
+        'Cuidado Capilar', 'Selfcare', 15, 'p69_02_elizavecca_cer100_treatment.jpg?v=elz2',
         'Tratamiento capilar proteico que repara y fortalece el cabello dañado. Enriquecido con colágeno y ceramidas, ayuda a restaurar la elasticidad, suavidad y brillo, dejando el cabello más fuerte y saludable.',
         tamano='100 ml',
         beneficios='Repara cabello dañado · Restaura elasticidad y brillo · Resultados en 5 min',
