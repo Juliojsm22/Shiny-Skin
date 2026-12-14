@@ -4,7 +4,7 @@ Catálogo Oficial de Combos Navideños – Shiny Skin Nicaragua.
 y costos reales vinculados a los componentes del inventario oficial.
 """
 
-CATALOG_HOLIDAY_SYNC_VERSION = '2026-navidad-v5'
+CATALOG_HOLIDAY_SYNC_VERSION = '2026-navidad-v6'
 HOLIDAY_USD_TO_NIO = 37.0
 
 HOLIDAY_CATEGORIES_DATA = [
@@ -89,7 +89,7 @@ def _make_combo(
         'stock_online': 3,
         'stock': 6,
         'stock_minimo': 2,
-        'imagen_url': f'/img/navidad/{img_slug}.jpg?v=real3',
+        'imagen_url': f'/img/navidad/{img_slug}.jpg?v=real4',
         'imagen_url2': None,
         'imagenes_tonos': None,
         'stock_tonos': None,

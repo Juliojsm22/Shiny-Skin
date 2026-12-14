@@ -10,7 +10,7 @@ Fuente única de verdad para seed.py, migración automática de Render/PostgreSQ
 from november_inventory_data import CATALOG_STOCK_SYNC_VERSION, NOVEMBER_2026_INVENTORY
 
 CATALOG_VERSION = '2026-canva-v1'
-CATALOG_MEDIA_VERSION = '2026-hq-nov-v5'
+CATALOG_MEDIA_VERSION = '2026-hq-nov-v6'
 MERGED_LEGACY_SKUS = {
     'SLF-TRH-002': 'SLF-TRH-001',
     'SLF-TRH-003': 'SLF-TRH-001',
@@ -110,8 +110,8 @@ SHADE_IMAGES_BY_SLUG = {
         'Medio': '/img/productos/tonos/p13_02_eucerin_oil_control_color__medio.jpg',
     },
     'p15_03_bioderma_micellar': {
-        'Sébium (Piel Mixta/Grasa)': '/img/productos/tonos/p15_03_bioderma_micellar__sebium_piel_mixta_grasa.jpg',
-        'Sensibio (Piel Sensible)': '/img/productos/tonos/p15_03_bioderma_micellar__sensibio_piel_sensible.jpg',
+        'Sébium (Piel Mixta/Grasa)': '/img/productos/tonos/p15_03_bioderma_micellar__sebium_piel_mixta_grasa.jpg?v=bdm2',
+        'Sensibio (Piel Sensible)': '/img/productos/tonos/p15_03_bioderma_micellar__sensibio_piel_sensible.jpg?v=bdm2',
     },
     'p36_01_nyx_fat_oil': {
         '02 Missed Call': '/img/productos/tonos/p36_01_nyx_fat_oil__02_missed_call.jpg',
@@ -377,6 +377,7 @@ SIZE_IMAGES_BY_SKU = {
     'SKN-BDM-002': '/img/productos/tamanos/skn_bdm_002_200ml.jpg',
     'SKN-BDM-003': '/img/productos/tamanos/skn_bdm_003_500ml.jpg',
     'SKN-BDM-004': '/img/productos/tamanos/skn_bdm_004_200ml.jpg',
+    'SKN-BDM-005': '/img/productos/p15_03_bioderma_micellar.jpg?v=bdm2',
     'SKN-CSX-002': '/img/productos/tamanos/skn_csx_002_150ml.jpg',
     'SKN-CSX-003': '/img/productos/tamanos/skn_csx_003_50ml.jpg',
     'SKN-S14-004': '/img/productos/tamanos/skn_s14_004_100ml.jpg',
