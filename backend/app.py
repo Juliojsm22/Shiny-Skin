@@ -2,11 +2,11 @@ import os
 import socket
 import threading
 import time
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, Response, jsonify, request, send_from_directory
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
 from sqlalchemy import event
-from models import db
+from models import db, UploadedMedia
 from config import config
 from events import order_event_bus
 
@@ -133,6 +133,29 @@ def create_app(config_name='default'):
             "Disallow: /api/\n"
         )
         return body, 200, {'Content-Type': 'text/plain; charset=utf-8'}
+
+    # Servir imágenes subidas desde el Panel Admin (persistentes en PostgreSQL/SQLite con respaldo en disco)
+    @app.route('/uploads/<path:filename>')
+    def serve_uploaded_media(filename):
+        safe_name = os.path.basename(filename or '')
+        if not safe_name:
+            return '', 404
+        try:
+            media = UploadedMedia.query.filter_by(filename=safe_name).first()
+        except Exception:
+            db.session.rollback()
+            media = None
+        if media and media.data:
+            return Response(
+                media.data,
+                mimetype=media.content_type or 'image/jpeg',
+                headers={'Cache-Control': 'public, max-age=31536000, immutable'},
+            )
+        upload_dir = os.path.join(frontend_dir, 'uploads')
+        candidate = os.path.join(upload_dir, safe_name)
+        if os.path.isfile(candidate):
+            return send_from_directory(upload_dir, safe_name)
+        return '', 404
 
     # Servir archivos del frontend (tienda pública + panel admin)
     @app.route('/', defaults={'path': ''})

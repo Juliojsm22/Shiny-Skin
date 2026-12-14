@@ -4,13 +4,21 @@ import uuid
 from werkzeug.utils import secure_filename
 from flask import Blueprint, jsonify, request
 from sqlalchemy import func
-from models import db, Product, Category, Brand, InventoryMovement, Order, OrderItem, Invoice, InvoiceItem
+from models import db, Product, Category, Brand, InventoryMovement, Order, OrderItem, Invoice, InvoiceItem, UploadedMedia
 from routes.utils import strip_accents, staff_required, admin_required, get_current_user_obj
 from christmas_combos_data import COMBO_LIVE_OPTION_SPECS
 
 products_bp = Blueprint('products', __name__)
 
 ALLOWED_IMAGE_EXT = {'.png', '.jpg', '.jpeg', '.webp', '.gif'}
+IMAGE_MIME_BY_EXT = {
+    '.png': 'image/png',
+    '.jpg': 'image/jpeg',
+    '.jpeg': 'image/jpeg',
+    '.webp': 'image/webp',
+    '.gif': 'image/gif',
+}
+MAX_UPLOAD_IMAGE_BYTES = 8 * 1024 * 1024
 
 CATEGORY_ALIASES = {
     'skincare': 'skincare',
@@ -55,16 +63,26 @@ CATEGORY_ALIASES = {
 
 
 def save_image_file(file):
+    """Guarda imágenes subidas desde el Admin en BD (PostgreSQL/SQLite) para persistencia en Render."""
     if file and file.filename:
         orig_name = secure_filename(file.filename)
-        ext = os.path.splitext(orig_name)[1].lower()
-        if ext and ext not in ALLOWED_IMAGE_EXT:
+        base, ext = os.path.splitext(orig_name)
+        ext = ext.lower() or '.jpg'
+        if ext not in ALLOWED_IMAGE_EXT:
             return None
-        unique_name = f"{os.path.splitext(orig_name)[0]}_{uuid.uuid4().hex[:6]}{ext or '.jpg'}"
-        upload_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), 'frontend', 'uploads')
-        os.makedirs(upload_dir, exist_ok=True)
-        file_path = os.path.join(upload_dir, unique_name)
-        file.save(file_path)
+        raw_bytes = file.read()
+        if not raw_bytes or len(raw_bytes) > MAX_UPLOAD_IMAGE_BYTES:
+            return None
+        safe_base = (base or 'producto')[:60]
+        unique_name = f"{safe_base}_{uuid.uuid4().hex[:8]}{ext}"
+        content_type = IMAGE_MIME_BY_EXT.get(ext, 'image/jpeg')
+        media = UploadedMedia(
+            filename=unique_name,
+            content_type=content_type,
+            data=raw_bytes,
+            size_bytes=len(raw_bytes),
+        )
+        db.session.add(media)
         return f"/uploads/{unique_name}"
     return None
 

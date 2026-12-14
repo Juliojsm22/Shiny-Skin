@@ -1198,3 +1198,15 @@ class MonthlyClosing(db.Model):
             'cerrado_at': self.cerrado_at.isoformat() if self.cerrado_at else None,
             'updated_at': self.updated_at.isoformat() if self.updated_at else None,
         }
+
+
+class UploadedMedia(db.Model):
+    """Almacenamiento persistente en BD (PostgreSQL/SQLite) para imágenes subidas desde el Panel Admin."""
+    __tablename__ = 'uploaded_media'
+    id = db.Column(db.Integer, primary_key=True)
+    filename = db.Column(db.String(180), unique=True, nullable=False, index=True)
+    content_type = db.Column(db.String(80), nullable=False, default='image/jpeg')
+    data = db.Column(db.LargeBinary, nullable=False)
+    size_bytes = db.Column(db.Integer, nullable=False, default=0)
+    created_at = db.Column(db.DateTime, default=ni_now)
+

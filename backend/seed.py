@@ -1,4 +1,5 @@
 import json
+import os
 from werkzeug.security import generate_password_hash
 from models import (
     db, User, Category, Brand, Product, Order, OrderItem,
@@ -472,12 +473,15 @@ def seed_db():
 
     print("[SEED] Iniciando seed limpio de SISCO - Shiny Skin (Catálogo 2026)...", flush=True)
 
-    # --- USUARIOS ---
+    # --- USUARIOS INICIALES (sin cuentas demo de clientes en producción) ---
+    admin_pwd = (os.getenv('ADMIN_INITIAL_PASSWORD') or '').strip() or 'admin123'
+    ventas_pwd = (os.getenv('VENTAS_INITIAL_PASSWORD') or '').strip() or 'ventas123'
+
     admin = User(
         nombre='Geoconda Martínez',
         username='admin',
         email='admin@shinyskin.ni',
-        password_hash=generate_password_hash('admin123'),
+        password_hash=generate_password_hash(admin_pwd),
         rol='admin',
         telefono='505-8888-0001',
         direccion='Camino de Oriente, Managua'
@@ -486,30 +490,12 @@ def seed_db():
         nombre='María Altamirano',
         username='ventas',
         email='ventas@shinyskin.ni',
-        password_hash=generate_password_hash('ventas123'),
+        password_hash=generate_password_hash(ventas_pwd),
         rol='vendedor',
         telefono='505-8888-0002',
         direccion='Concept Store Camino de Oriente'
     )
-    cliente1 = User(
-        nombre='María González',
-        username='maria',
-        email='maria@gmail.com',
-        password_hash=generate_password_hash('cliente123'),
-        rol='cliente',
-        telefono='505-8777-1234',
-        direccion='Managua, Reparto San Juan'
-    )
-    cliente2 = User(
-        nombre='Andrea López',
-        username='andrea',
-        email='andrea@gmail.com',
-        password_hash=generate_password_hash('cliente123'),
-        rol='cliente',
-        telefono='505-8777-5678',
-        direccion='Managua, Altamira'
-    )
-    db.session.add_all([admin, vendedor, cliente1, cliente2])
+    db.session.add_all([admin, vendedor])
 
     # --- MOTORIZADOS ---
     db.session.add_all([

@@ -1,7 +1,17 @@
+databases:
+  - name: sisco-shinyskin-db
+    databaseName: sisco_shinyskin
+    user: sisco_admin
+    plan: basic-256mb
+    region: virginia
+
 services:
   - type: web
     name: sisco-shinyskin
     runtime: python
+    plan: starter
+    region: virginia
+    healthCheckPath: /api/health
     buildCommand: pip install -r backend/requirements.txt
     startCommand: gunicorn --chdir backend app:app --bind 0.0.0.0:$PORT --worker-class gthread --workers 1 --threads 16 --timeout 120
     envVars:
@@ -15,6 +25,18 @@ services:
         generateValue: true
       - key: IVA_RATE
         value: "0.0"
-      # Recomendado en producción para persistencia permanente (Supabase / Render PostgreSQL):
-      # - key: DATABASE_URL
+      - key: DATABASE_URL
+        fromDatabase:
+          name: sisco-shinyskin-db
+          property: connectionString
+      # Opcional (recomendado configurar en Render Dashboard -> Environment):
+      # - key: ADMIN_INITIAL_PASSWORD
       #   sync: false
+      # - key: VENTAS_INITIAL_PASSWORD
+      #   sync: false
+      # - key: CORS_ORIGINS
+      #   value: "https://tudominio.com"
+      # - key: BREVO_API_KEY
+      #   sync: false
+      # - key: MAIL_FROM
+      #   value: "Shiny Skin <notificaciones@tudominio.com>"

@@ -50,10 +50,15 @@ O simplemente ejecuta `iniciar_servidor.bat`. Al arrancar mostrará dos direccio
 - **PC de caja:** `http://localhost:5000`
 - **Celulares / tablets en el mismo Wi-Fi:** `http://<IP-DE-TU-PC>:5000`
 
-### 2. En Internet desde cualquier lugar del mundo (Render + PostgreSQL)
-- Despliega este repositorio en **Render** usando el `render.yaml` incluido (sirve tanto la tienda pública como el panel admin y el canal en tiempo real SSE).
-- Configura la variable `DATABASE_URL` (PostgreSQL en Supabase o Render) para persistencia permanente.
-- Si además publicas el frontend en **GitHub Pages**, coloca la URL de tu servidor Render en `frontend/js/config.js` (`API_SERVER_URL: 'https://tu-app.onrender.com'`).
+### 2. En Internet en Producción (Render Starter + PostgreSQL)
+- Despliega este repositorio en **Render** usando el archivo `render.yaml` incluido (*Blueprint*), el cual crea y enlaza automáticamente:
+  - **Web Service (`plan: starter`)** sirviendo la tienda pública, el panel admin, la caja colectivo y las alertas en tiempo real (SSE).
+  - **PostgreSQL (`plan: basic-256mb`)** conectado automáticamente mediante `DATABASE_URL` (almacena pedidos, facturas, clientes, compras, gastos, Shiny Points e imágenes subidas desde el Admin).
+- En **Render Dashboard → Environment**, configura las variables recomendadas antes del primer arranque:
+  - `ADMIN_INITIAL_PASSWORD` y `VENTAS_INITIAL_PASSWORD` (contraseñas iniciales seguras para `admin@shinyskin.ni` y `ventas@shinyskin.ni`).
+  - `CORS_ORIGINS` (tu dominio público, ej. `https://shinyskinni.com`).
+  - `BREVO_API_KEY` (o `RESEND_API_KEY`) + `MAIL_FROM` para activar el envío de códigos de recuperación de contraseña por correo.
+- Conecta tu dominio personalizado en **Render → Settings → Custom Domains** (HTTPS/SSL gratuito automático).
 
 ### Alertas en Tiempo Real de Nuevos Pedidos
 Cada vez que un cliente realiza un pedido desde cualquier dispositivo, el Panel Administrativo muestra de inmediato:
@@ -61,12 +66,9 @@ Cada vez que un cliente realiza un pedido desde cualquier dispositivo, el Panel 
 - Franja persistente superior mientras existan pedidos pendientes.
 - Alerta sonora (Web Audio API), parpadeo de pestaña y notificación de escritorio (Windows/Android/macOS).
 
-### Credenciales de Prueba
-
-| Rol | Correo | Usuario | Contraseña |
-|-----|--------|---------|------------|
-| **Administradora** | `admin@shinyskin.ni` | `admin` | `admin123` |
-| **Vendedora** | `ventas@shinyskin.ni` | `ventas` | `ventas123` |
+### Acceso Interno del Equipo
+- El acceso administrativo y de ventas está disponible en `/staff` (protegido y excluido de buscadores vía `/robots.txt`).
+- Por seguridad, cambia siempre las contraseñas iniciales desde `/admin/usuarios.html` o defínelas mediante `ADMIN_INITIAL_PASSWORD` y `VENTAS_INITIAL_PASSWORD` en las variables de entorno del servidor.
 
 ---
 
