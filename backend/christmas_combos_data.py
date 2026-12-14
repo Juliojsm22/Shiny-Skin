@@ -4,7 +4,7 @@ Catálogo Oficial de Combos Navideños – Shiny Skin Nicaragua.
 y costos reales vinculados a los componentes del inventario oficial.
 """
 
-CATALOG_HOLIDAY_SYNC_VERSION = '2026-navidad-v1'
+CATALOG_HOLIDAY_SYNC_VERSION = '2026-navidad-v3'
 HOLIDAY_USD_TO_NIO = 37.0
 
 HOLIDAY_CATEGORIES_DATA = [
@@ -89,7 +89,7 @@ def _make_combo(
         'stock_online': 3,
         'stock': 6,
         'stock_minimo': 2,
-        'imagen_url': f'/img/navidad/{img_slug}.jpg',
+        'imagen_url': f'/img/navidad/{img_slug}.jpg?v=real2',
         'imagen_url2': None,
         'imagenes_tonos': None,
         'stock_tonos': None,
@@ -127,6 +127,7 @@ HOLIDAY_COMBOS_DATA = [
         'Maybelline Fit Me Matte + Poreless Foundation + SHEGLAM Color Bloom Liquid Blush + e.l.f. Cream Glide Lip Liner',
         piezas='Combo 3 piezas',
         costo_nio=577.84,
+        tono='Tono Base Maybelline Fit Me (30 ml): 124, 222, 228, 235, 310 | Tono Blush SHEGLAM: On Point, Love Cake, Risky Business, Candy Apple, Fine Carmine, Devoted | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside',
         es_destacado=True,
     ),
 
@@ -171,6 +172,7 @@ HOLIDAY_COMBOS_DATA = [
         'Bioderma Sensibio Gel Moussant (500 ml) + Bioderma Sensibio H2O Agua Micelar Desmaquillante',
         piezas='Combo 2 piezas',
         costo_nio=1026.01,
+        tono='Versión Gel Bioderma (500 ml): Sensibio (Piel Sensible), Sébium (Piel Mixta/Grasa) | Agua Micelar Bioderma (100 ml): Sensibio (Piel Sensible), Sébium (Piel Mixta/Grasa)',
     ),
     _make_combo(
         'NAV-CMB-006',
@@ -184,6 +186,7 @@ HOLIDAY_COMBOS_DATA = [
         'HUDA BEAUTY Easy Bake Loose Baking & Setting Powder (Mini) + e.l.f. Cream Glide Lip Liner',
         piezas='Combo 2 piezas',
         costo_nio=1029.62,
+        tono='Tono Polvo HUDA BEAUTY (6 g): Cherry Blossom, Pound Cake | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside',
         es_destacado=True,
     ),
 
@@ -240,6 +243,7 @@ HOLIDAY_COMBOS_DATA = [
         'MISSHA M Perfect Cover BB Cream SPF 42 PA+++ + SHEGLAM Color Bloom Liquid Blush + e.l.f. Cream Glide Lip Liner',
         piezas='Combo 3 piezas',
         costo_nio=601.59,
+        tono='Tono MISSHA BB Cream SPF 42 (50 ml): #13 Bright Beige, #21 Light Beige, #23 Natural Beige, #25 Warm Beige, #27 Honey Beige, #29 Caramel Beige | Tono Blush SHEGLAM: On Point, Love Cake, Risky Business, Candy Apple, Fine Carmine, Devoted | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside',
     ),
 
     # -- Hoja 4 (4 combos) --
@@ -268,6 +272,7 @@ HOLIDAY_COMBOS_DATA = [
         'Beauty of Joseon Matte Sun Stick Mugwort + Camelia SPF50+ PA++++ + ETUDE Dear Darling Water Tint',
         piezas='Combo 2 piezas',
         costo_nio=603.26,
+        tono='Tono ETUDE Dear Darling Water Tint: Orange Ade, Cherry Ade, Red Grapefruit Ade',
     ),
     _make_combo(
         'NAV-CMB-013',
@@ -294,6 +299,7 @@ HOLIDAY_COMBOS_DATA = [
         'e.l.f. Camo Liquid Bronzer & Contour + e.l.f. Camo Liquid Blush',
         piezas='Combo 2 piezas',
         costo_nio=589.90,
+        tono="Tono Contorno e.l.f. Camo: 1 Fair, 2 Fair Light | Tono Blush e.l.f. Camo: Peach Perfect, Dusty Rosé, Suave Mauve, Coral Crush, Comin' in hot Pink, Berry Well, Pinky Promise",
     ),
 
     # -- Hoja 5 (4 combos) --
@@ -309,6 +315,7 @@ HOLIDAY_COMBOS_DATA = [
         'TIRTIR Mask Fit Red Cushion (Mini Size) + e.l.f. Camo Liquid Blush + e.l.f. Cream Glide Lip Liner',
         piezas='Combo 3 piezas',
         costo_nio=845.11,
+        tono="Tono TIRTIR Cushion Mini (4.5 g): 17C Porcelain, 21N Ivory, 23N Sand, 25N Mocha, 29N Natural Beige | Tono Blush e.l.f. Camo: Peach Perfect, Dusty Rosé, Suave Mauve, Coral Crush, Comin' in hot Pink, Berry Well, Pinky Promise | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside",
     ),
     _make_combo(
         'NAV-CMB-016',
@@ -322,6 +329,7 @@ HOLIDAY_COMBOS_DATA = [
         'NYX Jelly Job Lip Gloss + Maybelline Sunkisser Liquid Blush',
         piezas='Combo 2 piezas',
         costo_nio=727.18,
+        tono='Tono NYX Jelly Job Lip Gloss (7.5 ml): Jellybean, Cherry Jelly, Jelly Filled | Tono Maybelline Sunkisser Blush: Shades On, City Sizzle',
     ),
     _make_combo(
         'NAV-CMB-017',
@@ -335,7 +343,7 @@ HOLIDAY_COMBOS_DATA = [
         'A elegir: Good Molecules Hydrating Facial Cleansing Gel o Discoloration Correcting Serum + Good Molecules Hyaluronic Acid Serum',
         piezas='Combo 2 piezas (a elegir)',
         costo_nio=664.89,
-        tono='Hydrating Cleansing Gel + Hyaluronic Acid, Discoloration Correcting Serum + Hyaluronic Acid',
+        tono='Primer producto Good Molecules: Hydrating Facial Cleansing Gel (200 ml), Discoloration Correcting Serum (30 ml)',
     ),
     _make_combo(
         'NAV-CMB-018',
@@ -364,6 +372,7 @@ HOLIDAY_COMBOS_DATA = [
         'NYX Fat Oil Lip Drip + e.l.f. Cream Glide Lip Liner',
         piezas='Combo 2 piezas',
         costo_nio=363.31,
+        tono="Tono NYX Fat Oil Lip Drip: 02 Missed Call, 03 Supermodel, 04 That's Chic, 05 Newsfeed, 07 Scrollin, 08 Status Update | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside",
     ),
     _make_combo(
         'NAV-CMB-020',
@@ -377,7 +386,7 @@ HOLIDAY_COMBOS_DATA = [
         'e.l.f. Glow Reviver Lip Oil (a elegir entre 5 tonos) + e.l.f. Cream Glide Lip Liner',
         piezas='Combo 2 piezas',
         costo_nio=412.26,
-        tono='Pink Quartz, Red Delicious, Honey Talks, Rose Envy, Jam Session',
+        tono='Tono e.l.f. Glow Reviver Lip Oil (5 opciones): Pink Quartz, Red Delicious, Honey Talks, Rose Envy, Jam Session | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside',
     ),
     _make_combo(
         'NAV-CMB-021',
@@ -391,6 +400,7 @@ HOLIDAY_COMBOS_DATA = [
         'rhode Peptide Lip Tint + e.l.f. Cream Glide Lip Liner',
         piezas='Combo 2 piezas',
         costo_nio=745.46,
+        tono='Tono rhode Peptide Lip Tint: Ribbon, Toast, Raspberry Jelly, Espresso, PBJ | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside',
         es_destacado=True,
     ),
     _make_combo(
@@ -405,6 +415,7 @@ HOLIDAY_COMBOS_DATA = [
         'SHEGLAM Color Bloom Liquid Blush + e.l.f. Cream Glide Lip Liner',
         piezas='Combo 2 piezas',
         costo_nio=315.21,
+        tono='Tono Blush SHEGLAM: On Point, Love Cake, Risky Business, Candy Apple, Fine Carmine, Devoted | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside',
     ),
 
     # -- Hoja 7 (4 combos) --
@@ -420,19 +431,21 @@ HOLIDAY_COMBOS_DATA = [
         'Pixi On-the-Glow Blush + e.l.f. Cream Glide Lip Liner',
         piezas='Combo 2 piezas',
         costo_nio=745.46,
+        tono='Tono Pixi On-the-Glow Blush: Fleur, CheekTone, Juicy, Ruby | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside',
     ),
     _make_combo(
         'NAV-CMB-024',
-        'Combo Base + Gloss + Lip Liner e.l.f.',
+        'Combo Halo Glow + Gloss + Lip Liner e.l.f.',
         'e.l.f.',
         'Combos Makeup',
         35, 48,
         'combo_24_base_gloss_lipliner_elf',
-        'Trío completo de maquillaje e.l.f. con ahorro especial de $13 USD: incluye la base satinada e.l.f. Soft Glam Satin Foundation, el aceite labial brillante Glow Reviver Lip Oil y el lápiz labial Cream Glide.',
-        'Ahorro navideño de $13 USD (antes $48) · Look completo de rostro satinado y labios glossy · Fórmulas veganas y cruelty-free',
-        'e.l.f. Soft Glam Satin Foundation + e.l.f. Glow Reviver Lip Oil + e.l.f. Cream Glide Lip Liner',
+        'Trío completo de maquillaje e.l.f. con ahorro especial de $13 USD: incluye la base iluminadora viral e.l.f. Halo Glow Liquid Filter, el aceite labial brillante Glow Reviver Lip Oil y el lápiz labial Cream Glide.',
+        'Ahorro navideño de $13 USD (antes $48) · Look completo de rostro luminoso y labios glossy · Fórmulas veganas y cruelty-free',
+        'e.l.f. Halo Glow Liquid Filter + e.l.f. Glow Reviver Lip Oil + e.l.f. Cream Glide Lip Liner',
         piezas='Combo 3 piezas',
         costo_nio=738.00,
+        tono='Tono e.l.f. Halo Glow (31.5 ml): 0 Fair, 0.5 Fair, 1 Fair, 2 Fair / Light, 4 Medium Neutral, 5 Medium | Tono e.l.f. Lip Oil: Pink Quartz, Red Delicious, Honey Talks, Rose Envy, Jam Session | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside',
     ),
     _make_combo(
         'NAV-CMB-025',
@@ -459,6 +472,7 @@ HOLIDAY_COMBOS_DATA = [
         'BS-MALL Makeup Brush Set 18 Pcs Professional + e.l.f. Camo Liquid Blush',
         piezas='Combo 2 piezas (19 artículos)',
         costo_nio=750.48,
+        tono="Tono Blush e.l.f. Camo: Peach Perfect, Dusty Rosé, Suave Mauve, Coral Crush, Comin' in hot Pink, Berry Well, Pinky Promise",
     ),
 
     # -- Hoja 8 (4 combos) --
@@ -474,6 +488,7 @@ HOLIDAY_COMBOS_DATA = [
         'Maybelline Super Stay Lumi-Matte Foundation (30H) + TIRTIR Mask Fit Makeup Fixer',
         piezas='Combo 2 piezas',
         costo_nio=669.05,
+        tono='Tono Base Maybelline Super Stay 30H (30 ml): 110, 120, 128, 220, 250',
     ),
     _make_combo(
         'NAV-CMB-028',
@@ -500,6 +515,7 @@ HOLIDAY_COMBOS_DATA = [
         'e.l.f. Squeeze Me More Lip Balm Duo (Mango & Watermelon) + e.l.f. Instant Lift Brow Pencil',
         piezas='Combo 3 piezas',
         costo_nio=481.00,
+        tono='Aroma e.l.f. Squeeze Me Duo Balm: Mango & Watermelon, Bubblegum & Cherry | Tono Lápiz de Ceja e.l.f.: Taupe, Neutral Brown, Deep Brown',
     ),
     _make_combo(
         'NAV-CMB-030',
@@ -513,6 +529,7 @@ HOLIDAY_COMBOS_DATA = [
         'Sol de Janeiro Cheirosa 40 Perfume Mist + Elizavecca CER-100 Collagen Coating Hair Protein Treatment (100 ml)',
         piezas='Combo 2 piezas',
         costo_nio=1024.90,
+        tono='Aroma Sol de Janeiro Mist (90 ml): Cheirosa 40, Cheirosa 59, Cheirosa 62, Cheirosa 68',
         es_destacado=True,
     ),
 
@@ -542,6 +559,7 @@ HOLIDAY_COMBOS_DATA = [
         'TIRTIR Mask Fit Red Cushion (Full Size 18 g) + SHEGLAM Color Bloom Liquid Blush',
         piezas='Combo 2 piezas',
         costo_nio=889.73,
+        tono='Tono TIRTIR Cushion Full Size (18 g): 17C Porcelain, 21N Ivory, 23N Sand, 25N Mocha, 29N Natural Beige | Tono Blush SHEGLAM: On Point, Love Cake, Risky Business, Candy Apple, Fine Carmine, Devoted',
     ),
     _make_combo(
         'NAV-CMB-033',
@@ -568,5 +586,6 @@ HOLIDAY_COMBOS_DATA = [
         'Bioderma Sensibio Gel Moussant (200 ml) + Good Molecules Hyaluronic Acid Serum',
         piezas='Combo 2 piezas',
         costo_nio=856.29,
+        tono='Versión Gel Bioderma (200 ml): Sensibio (Piel Sensible), Sébium (Piel Mixta/Grasa)',
     ),
 ]

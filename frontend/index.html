@@ -460,7 +460,10 @@
 <section class="hero" aria-label="Banner principal">
   <div class="hero-content">
     <div>
-      <div class="hero-eyebrow">Concept Store · Camino de Oriente</div>
+      <div class="hero-eyebrow" style="background:rgba(158,11,15,0.1);color:#8a090d;border:1px solid rgba(158,11,15,0.18);">
+        <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>
+        Edición Navideña · Concept Store Camino de Oriente
+      </div>
       <h1 class="hero-title">Tu rutina auténtica de <span class="text-gradient">Skincare &amp; Makeup</span> en Nicaragua</h1>
       <div class="hero-cta">
         <a href="navidad.html" class="btn btn-holiday btn-lg">Ver Combos Navideños</a>
@@ -516,7 +519,13 @@
 <section class="home-holiday-section" id="combos-navidenos" aria-labelledby="holiday-home-title">
   <div class="container">
     <div class="home-holiday-banner">
-      <div>
+      <svg class="holiday-corner-sprig tl" width="150" height="80" viewBox="0 0 150 80" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 22 C42 20, 88 26, 138 14"/><path d="M24 21 L14 8"/><path d="M24 21 L18 35"/><path d="M46 21 L38 7"/><path d="M46 21 L40 36"/><path d="M70 21 L64 7"/><path d="M70 21 L66 36"/><path d="M96 19 L90 6"/><path d="M96 19 L94 34"/><path d="M120 16 L116 5"/><circle cx="52" cy="48" r="7"/><line x1="52" y1="36" x2="52" y2="41"/><circle cx="106" cy="44" r="6"/><line x1="106" y1="34" x2="106" y2="38"/>
+      </svg>
+      <svg class="holiday-corner-sprig tr" width="150" height="80" viewBox="0 0 150 80" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true">
+        <path d="M4 22 C42 20, 88 26, 138 14"/><path d="M24 21 L14 8"/><path d="M24 21 L18 35"/><path d="M46 21 L38 7"/><path d="M46 21 L40 36"/><path d="M70 21 L64 7"/><path d="M70 21 L66 36"/><path d="M96 19 L90 6"/><path d="M96 19 L94 34"/><path d="M120 16 L116 5"/><circle cx="52" cy="48" r="7"/><line x1="52" y1="36" x2="52" y2="41"/><circle cx="106" cy="44" r="6"/><line x1="106" y1="34" x2="106" y2="38"/>
+      </svg>
+      <div style="position:relative;z-index:2;">
         <div class="home-holiday-tag">
           <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 12 20 22 4 22 4 12"/><rect width="20" height="5" x="2" y="7"/><line x1="12" x2="12" y1="22" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
           Especial de Temporada · Stock Limitado
@@ -532,7 +541,7 @@
       </div>
       <div class="home-holiday-cover">
         <a href="navidad.html" title="Explorar todos los Combos Navideños">
-          <img src="img/navidad/portada_combos_navidenos.jpg" alt="Combos Navideños Shiny Skin" loading="lazy" />
+          <img src="img/navidad/portada_combos_navidenos.jpg?v=real2" alt="Combos Navideños Shiny Skin" loading="lazy" />
         </a>
       </div>
     </div>
@@ -799,6 +808,12 @@ function getProductShadesCount(p) {
 }
 
 function formatTonoMeta(p) {
+  const comboGrps = typeof parseComboOptionGroups === 'function' ? parseComboOptionGroups(p) : [];
+  if (comboGrps.length > 0) {
+    return comboGrps.length === 1
+      ? `Personaliza: ${comboGrps[0].label.replace(/\([^)]*\)/g, '').trim()}`
+      : `Personaliza ${comboGrps.length} tonos / opciones`;
+  }
   const n = getProductShadesCount(p);
   const isAroma = normalizeText(p.linea) === 'selfcare';
   if (n > 1) {
@@ -834,7 +849,7 @@ function renderProductCard(p) {
   const displayName = p._displayName || p.nombre;
   const metaText = [formatSizeGroupMeta(p), formatTonoMeta(p)].filter(Boolean).join(' · ');
   const showFromPrice = multiSize && Number(p._minPrice || 0) < Number(p._maxPrice || 0);
-  const needsSelection = multiSize || multiShade;
+  const needsSelection = typeof hasSelectableOptions === 'function' ? hasSelectableOptions(p) : (multiSize || multiShade);
 
   return `
   <article class="product-card fade-in" data-product-id="${p.id}">
@@ -916,7 +931,11 @@ function renderHomeHolidayCard(p) {
   const saveUsd = Math.max(0, wasUsd - nowUsd);
   const pct = Math.round(Number(p.descuento || 0));
   const agotado = Number(p.stock || 0) <= 0;
-  const needsChoice = p.tono && String(p.tono).split(',').map(s => s.trim()).filter(Boolean).length > 1;
+  const comboGrps = typeof parseComboOptionGroups === 'function' ? parseComboOptionGroups(p) : [];
+  const needsChoice = typeof hasSelectableOptions === 'function' ? hasSelectableOptions(p) : (comboGrps.length > 0);
+  const customLabel = comboGrps.length > 1
+    ? `Elige ${comboGrps.length} tonos / opciones`
+    : (comboGrps.length === 1 ? 'Elige tono, aroma o versión' : '');
   const imgSrc = resolveImageUrl(p.imagen_url);
   const catShort = String(p.categoria || '').replace(/^Combos\s+/i, '').trim() || 'Navidad';
   const includes = p.ingredientes || p.descripcion || '';
@@ -932,6 +951,7 @@ function renderHomeHolidayCard(p) {
     </a>
     <div class="holiday-card-body">
       <a href="producto.html?id=${p.id}"><h3 class="holiday-card-title">${escapeHtml(p.nombre)}</h3></a>
+      ${customLabel ? `<div class="holiday-custom-chip">${uiIcon('sliders', 11)} ${escapeHtml(customLabel)}</div>` : ''}
       <p class="holiday-card-includes">${escapeHtml(includes)}</p>
       <div class="holiday-price-box">
         <div class="holiday-price-nio">

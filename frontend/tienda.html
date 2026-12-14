@@ -171,7 +171,7 @@
   <main>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px;padding:14px 18px;border-radius:16px;background:linear-gradient(135deg,#5a0a10 0%,#9e0b0f 65%,#163252 100%);color:#ffffff;box-shadow:0 8px 22px rgba(124,8,11,0.16);">
       <div style="display:flex;align-items:center;gap:12px;min-width:0;">
-        <img src="img/navidad/portada_combos_navidenos.jpg" alt="Combos Navideños" style="width:44px;height:52px;object-fit:cover;border-radius:8px;border:1.5px solid rgba(255,255,255,0.6);flex-shrink:0;" />
+        <img src="img/navidad/portada_combos_navidenos.jpg?v=real2" alt="Combos Navideños" style="width:44px;height:52px;object-fit:cover;border-radius:8px;border:1.5px solid rgba(255,255,255,0.6);flex-shrink:0;" />
         <div>
           <div style="font-family:'Poppins',sans-serif;font-size:0.9rem;font-weight:700;line-height:1.25;">Especial Combos Navideños · Listos para regalar</div>
           <div style="font-size:0.77rem;color:rgba(255,244,236,0.84);">34 combos con precios especiales desde $15 USD · Stock limitado</div>
@@ -643,6 +643,12 @@ function getProductShadesCount(p) {
 }
 
 function formatTonoMeta(p) {
+  const comboGrps = typeof parseComboOptionGroups === 'function' ? parseComboOptionGroups(p) : [];
+  if (comboGrps.length > 0) {
+    return comboGrps.length === 1
+      ? `Personaliza: ${comboGrps[0].label.replace(/\([^)]*\)/g, '').trim()}`
+      : `Personaliza ${comboGrps.length} tonos / opciones`;
+  }
   const n = getProductShadesCount(p);
   const isAroma = normalizeText(p.linea) === 'selfcare';
   if (n > 1) {
@@ -678,7 +684,7 @@ function renderProductCard(p) {
   const displayName = p._displayName || p.nombre;
   const metaText = [formatSizeGroupMeta(p), formatTonoMeta(p)].filter(Boolean).join(' · ');
   const showFromPrice = multiSize && Number(p._minPrice || 0) < Number(p._maxPrice || 0);
-  const needsSelection = multiSize || multiShade;
+  const needsSelection = typeof hasSelectableOptions === 'function' ? hasSelectableOptions(p) : (multiSize || multiShade);
 
   return `<article class="product-card fade-in" data-product-id="${p.id}">
     <div class="product-card-img">

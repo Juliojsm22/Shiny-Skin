@@ -436,6 +436,12 @@
 
 <!-- ===== HERO NAVIDEÑO ===== -->
 <section class="holiday-hero" aria-label="Especial Combos Navideños">
+  <svg class="holiday-corner-sprig tl" width="210" height="105" viewBox="0 0 150 80" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true">
+    <path d="M4 22 C42 20, 88 26, 138 14"/><path d="M24 21 L14 8"/><path d="M24 21 L18 35"/><path d="M46 21 L38 7"/><path d="M46 21 L40 36"/><path d="M70 21 L64 7"/><path d="M70 21 L66 36"/><path d="M96 19 L90 6"/><path d="M96 19 L94 34"/><path d="M120 16 L116 5"/><circle cx="52" cy="48" r="7"/><line x1="52" y1="36" x2="52" y2="41"/><circle cx="106" cy="44" r="6"/><line x1="106" y1="34" x2="106" y2="38"/>
+  </svg>
+  <svg class="holiday-corner-sprig tr" width="210" height="105" viewBox="0 0 150 80" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" aria-hidden="true">
+    <path d="M4 22 C42 20, 88 26, 138 14"/><path d="M24 21 L14 8"/><path d="M24 21 L18 35"/><path d="M46 21 L38 7"/><path d="M46 21 L40 36"/><path d="M70 21 L64 7"/><path d="M70 21 L66 36"/><path d="M96 19 L90 6"/><path d="M96 19 L94 34"/><path d="M120 16 L116 5"/><circle cx="52" cy="48" r="7"/><line x1="52" y1="36" x2="52" y2="41"/><circle cx="106" cy="44" r="6"/><line x1="106" y1="34" x2="106" y2="38"/>
+  </svg>
   <div class="holiday-hero-inner">
     <div>
       <div class="holiday-eyebrow">
@@ -468,7 +474,7 @@
 
     <div class="holiday-cover-wrap">
       <div class="holiday-cover-frame">
-        <img src="img/navidad/portada_combos_navidenos.jpg" alt="Combos Navideños Shiny Skin – Listos para regalar" />
+        <img src="img/navidad/portada_combos_navidenos.jpg?v=real2" alt="Combos Navideños Shiny Skin – Productos reales listos para regalar" />
         <div class="holiday-cover-note">Precios especiales · Stock limitado</div>
       </div>
     </div>
@@ -614,6 +620,7 @@ function getComboSaveUsd(p) {
   return Math.max(0, getComboWasUsd(p) - getComboUsd(p));
 }
 function hasSelectableOption(p) {
+  if (typeof hasSelectableOptions === 'function') return hasSelectableOptions(p);
   if (!p.tono) return false;
   return String(p.tono).split(',').map(s => s.trim()).filter(Boolean).length > 1;
 }
@@ -628,7 +635,11 @@ function renderHolidayCard(p) {
   const saveUsd = getComboSaveUsd(p);
   const pct = Math.round(Number(p.descuento || 0));
   const agotado = Number(p.stock || 0) <= 0;
+  const comboGrps = typeof parseComboOptionGroups === 'function' ? parseComboOptionGroups(p) : [];
   const needsChoice = hasSelectableOption(p);
+  const customLabel = comboGrps.length > 1
+    ? `Elige ${comboGrps.length} tonos / opciones`
+    : (comboGrps.length === 1 ? 'Elige tono, aroma o versión' : '');
   const imgSrc = resolveImageUrl(p.imagen_url);
   const includes = p.ingredientes || p.descripcion || '';
 
@@ -645,6 +656,7 @@ function renderHolidayCard(p) {
       <a href="producto.html?id=${p.id}">
         <h3 class="holiday-card-title">${escapeHtml(p.nombre)}</h3>
       </a>
+      ${customLabel ? `<div class="holiday-custom-chip">${uiIcon('sliders', 11)} ${escapeHtml(customLabel)}</div>` : ''}
       <p class="holiday-card-includes" title="${escapeHtml(includes)}">${escapeHtml(includes)}</p>
       <div class="holiday-price-box">
         <div class="holiday-price-nio">
