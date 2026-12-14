@@ -400,7 +400,7 @@
 <body>
 
 <div class="top-notice-bar">
-  <strong>Edición Navideña:</strong> 34 Combos listos para regalar · Precios especiales y stock limitado · Envíos a todo Nicaragua
+  <strong>Edición Navideña:</strong> 44 Combos listos para regalar · Precios especiales y stock limitado · Envíos a todo Nicaragua
 </div>
 
 <header class="navbar" id="navbar">
@@ -450,7 +450,7 @@
       </div>
       <h1 class="holiday-hero-title">Combos Navideños <span>listos para regalar</span></h1>
       <p class="holiday-hero-desc">
-        Preparamos 34 combinaciones con nuestros productos favoritos de Skincare, Makeup y Self-Care a precios especiales de temporada. Pide en línea con entrega a domicilio o retira gratis en Camino de Oriente.
+        Preparamos 44 combinaciones con nuestros productos favoritos de Skincare, Makeup, Lip Combos y Self-Care a precios especiales de temporada. Pide en línea con entrega a domicilio o retira gratis en Camino de Oriente.
       </p>
       <div class="holiday-hero-actions">
         <a href="#catalogo-combos" class="btn btn-lg btn-white">Ver los combos</a>
@@ -458,7 +458,7 @@
       </div>
       <div class="holiday-kpis">
         <div>
-          <div class="holiday-kpi-val" id="kpiTotalCombos">34</div>
+          <div class="holiday-kpi-val" id="kpiTotalCombos">44</div>
           <div class="holiday-kpi-lbl">Combos disponibles</div>
         </div>
         <div>
@@ -466,7 +466,7 @@
           <div class="holiday-kpi-lbl">De ahorro real</div>
         </div>
         <div>
-          <div class="holiday-kpi-val" id="kpiMinPrice">Desde $15</div>
+          <div class="holiday-kpi-val" id="kpiMinPrice">Desde $12</div>
           <div class="holiday-kpi-lbl">Precios en C$ y USD</div>
         </div>
       </div>
@@ -488,7 +488,10 @@
       <div class="holiday-controls-top">
         <div class="holiday-tabs" id="holidayTabs" role="tablist">
           <button type="button" class="holiday-tab active" data-cat="all" onclick="setHolidayCat('all')">
-            Todos los combos <span class="holiday-tab-count" id="cntAll">34</span>
+            Todos los combos <span class="holiday-tab-count" id="cntAll">44</span>
+          </button>
+          <button type="button" class="holiday-tab" data-cat="lip-combos" onclick="setHolidayCat('lip-combos')">
+            Lip Combos <span class="holiday-tab-count" id="cntLip">13</span>
           </button>
           <button type="button" class="holiday-tab" data-cat="combos-skincare" onclick="setHolidayCat('combos-skincare')">
             Skincare <span class="holiday-tab-count" id="cntSkin">0</span>
@@ -743,12 +746,20 @@ function resetHolidayFilters() {
   setBudgetFilter('all');
 }
 
+function isLipComboProduct(p) {
+  return normalizeText(p?.nombre || '').includes('lip combo');
+}
+
 function renderHolidayGrid() {
   const q = normalizeText(document.getElementById('holidaySearch')?.value || '');
   const sort = document.getElementById('holidaySort')?.value || 'featured';
 
   let list = holidayCombos.filter(p => {
-    if (activeCat !== 'all' && !matchesCategoryFilter(p, activeCat)) return false;
+    if (activeCat === 'lip-combos') {
+      if (!isLipComboProduct(p)) return false;
+    } else if (activeCat !== 'all' && !matchesCategoryFilter(p, activeCat)) {
+      return false;
+    }
     const usd = getComboUsd(p);
     if (activeBudget === 'u20' && usd > 20) return false;
     if (activeBudget === 'u28' && (usd < 21 || usd > 28)) return false;
@@ -820,10 +831,12 @@ async function initHolidayPage() {
   holidayCombos = all.filter(p => isHolidayProduct(p));
 
   document.getElementById('cntAll').textContent = holidayCombos.length;
+  const lipCntEl = document.getElementById('cntLip');
+  if (lipCntEl) lipCntEl.textContent = holidayCombos.filter(isLipComboProduct).length;
   document.getElementById('cntSkin').textContent = holidayCombos.filter(p => matchesCategoryFilter(p, 'combos-skincare')).length;
   document.getElementById('cntMkp').textContent = holidayCombos.filter(p => matchesCategoryFilter(p, 'combos-makeup')).length;
   document.getElementById('cntSelf').textContent = holidayCombos.filter(p => matchesCategoryFilter(p, 'combos-selfcare')).length;
-  document.getElementById('kpiTotalCombos').textContent = holidayCombos.length || '34';
+  document.getElementById('kpiTotalCombos').textContent = holidayCombos.length || '44';
 
   if (holidayCombos.length) {
     const maxPct = Math.max(...holidayCombos.map(p => Math.round(Number(p.descuento || 0))));
@@ -835,7 +848,7 @@ async function initHolidayPage() {
   const params = new URLSearchParams(window.location.search);
   const catParam = params.get('cat');
   const budgetParam = params.get('presupuesto');
-  if (catParam && ['combos-skincare', 'combos-makeup', 'combos-selfcare'].includes(catParam)) {
+  if (catParam && ['lip-combos', 'combos-skincare', 'combos-makeup', 'combos-selfcare'].includes(catParam)) {
     activeCat = catParam;
     document.querySelectorAll('#holidayTabs .holiday-tab').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.cat === activeCat);

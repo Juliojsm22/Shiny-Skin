@@ -421,7 +421,7 @@
 <body>
 
 <div class="top-notice-bar">
-  <strong>Edición Navideña:</strong> 34 Combos listos para regalar con precios especiales · Stock limitado <a href="navidad.html" class="notice-holiday-link">Ver combos navideños →</a>
+  <strong>Edición Navideña:</strong> 44 Combos listos para regalar con precios especiales · Stock limitado <a href="navidad.html" class="notice-holiday-link">Ver combos navideños →</a>
 </div>
 
 <!-- ===== NAVBAR ===== -->
@@ -532,11 +532,11 @@
         </div>
         <h2 class="home-holiday-title" id="holiday-home-title">Combos Navideños <span>listos para regalar</span></h2>
         <p class="home-holiday-sub">
-          Descubre 34 combinaciones originales de SKIN1004, Bioderma, TIRTIR, HUDA BEAUTY, rhode, e.l.f., Sol de Janeiro y más, con ahorros reales de hasta $18 USD.
+          Descubre 44 combinaciones originales de SKIN1004, Bioderma, TIRTIR, HUDA BEAUTY, rhode, e.l.f., Sol de Janeiro y nuestros 13 Lip Combos con Lip Liner, con ahorros reales de hasta $18 USD.
         </p>
         <div class="home-holiday-cta-row">
-          <a href="navidad.html" class="btn btn-cream btn-lg">Ver los 34 combos →</a>
-          <a href="navidad.html?presupuesto=u20" class="btn btn-outline-cream btn-sm">Regalos hasta $20 USD</a>
+          <a href="navidad.html" class="btn btn-cream btn-lg">Ver los 44 combos →</a>
+          <a href="navidad.html?cat=lip-combos" class="btn btn-outline-cream btn-sm">Ver 13 Lip Combos</a>
         </div>
       </div>
       <div class="home-holiday-cover">
@@ -549,6 +549,7 @@
     <div class="home-holiday-tabs">
       <div class="home-holiday-pills" id="homeHolidayPills">
         <button type="button" class="home-holiday-pill active" data-hfilter="featured" onclick="setHomeHolidayTab('featured')">Destacados</button>
+        <button type="button" class="home-holiday-pill" data-hfilter="lip-combos" onclick="setHomeHolidayTab('lip-combos')">Lip Combos (13)</button>
         <button type="button" class="home-holiday-pill" data-hfilter="combos-skincare" onclick="setHomeHolidayTab('combos-skincare')">Skincare</button>
         <button type="button" class="home-holiday-pill" data-hfilter="combos-makeup" onclick="setHomeHolidayTab('combos-makeup')">Makeup</button>
         <button type="button" class="home-holiday-pill" data-hfilter="combos-selfcare" onclick="setHomeHolidayTab('combos-selfcare')">Self-Care</button>
@@ -562,7 +563,7 @@
     </div>
 
     <div style="text-align:center;margin-top:34px;">
-      <a href="navidad.html" class="btn btn-holiday btn-lg">Ver todos los combos navideños (<span id="homeHolidayTotalBtn">34</span>) →</a>
+      <a href="navidad.html" class="btn btn-holiday btn-lg">Ver todos los combos navideños (<span id="homeHolidayTotalBtn">44</span>) →</a>
     </div>
   </div>
 </section>
@@ -998,6 +999,8 @@ function renderHomeHolidayGrid() {
     const starred = list.filter(p => p.es_destacado);
     const rest = list.filter(p => !p.es_destacado);
     list = [...starred, ...rest].slice(0, 8);
+  } else if (homeHolidayTab === 'lip-combos') {
+    list = list.filter(p => normalizeText(p.nombre).includes('lip combo')).slice(0, 8);
   } else if (homeHolidayTab === 'u25') {
     list = list.filter(p => Math.round(Number(p.precio_final || 0) / 37.0) <= 25)
       .sort((a, b) => Number(a.precio_final || 0) - Number(b.precio_final || 0))

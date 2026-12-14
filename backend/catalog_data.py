@@ -10,7 +10,7 @@ Fuente única de verdad para seed.py, migración automática de Render/PostgreSQ
 from november_inventory_data import CATALOG_STOCK_SYNC_VERSION, NOVEMBER_2026_INVENTORY
 
 CATALOG_VERSION = '2026-canva-v1'
-CATALOG_MEDIA_VERSION = '2026-hq-nov-v6'
+CATALOG_MEDIA_VERSION = '2026-hq-nov-v8'
 MERGED_LEGACY_SKUS = {
     'SLF-TRH-002': 'SLF-TRH-001',
     'SLF-TRH-003': 'SLF-TRH-001',
@@ -221,10 +221,10 @@ SHADE_IMAGES_BY_SLUG = {
         'Devoted': '/img/productos/tonos/p51_01_sheglam_color_bloom__devoted.jpg',
     },
     'p52_01_missha_bb_cream': {
-        '#13 Bright Beige': '/img/productos/tonos/p52_01_missha_bb_cream__13_bright_beige.jpg',
-        '#21 Light Beige': '/img/productos/tonos/p52_01_missha_bb_cream__21_light_beige.jpg',
-        '#23 Natural Beige': '/img/productos/tonos/p52_01_missha_bb_cream__23_natural_beige.jpg',
-        '#25 Warm Beige': '/img/productos/tonos/p52_01_missha_bb_cream__25_warm_beige.jpg',
+        '#13 Bright Beige': '/img/productos/tonos/p52_01_missha_bb_cream__13_bright_beige.jpg?v=msh2',
+        '#21 Light Beige': '/img/productos/tonos/p52_01_missha_bb_cream__21_light_beige.jpg?v=msh2',
+        '#23 Natural Beige': '/img/productos/tonos/p52_01_missha_bb_cream__23_natural_beige.jpg?v=msh2',
+        '#25 Warm Beige': '/img/productos/tonos/p52_01_missha_bb_cream__25_warm_beige.jpg?v=msh2',
         '#27 Honey Beige': '/img/productos/tonos/p52_01_missha_bb_cream__27_honey_beige.jpg',
         '#29 Caramel Beige': '/img/productos/tonos/p52_01_missha_bb_cream__29_caramel_beige.jpg',
     },
@@ -280,10 +280,10 @@ SHADE_IMAGES_BY_SLUG = {
         'Fearless': '/img/productos/tonos/p61_01_maybelline_vinyl_ink__fearless.jpg',
     },
     'p62_01_maybelline_fitme_powder': {
-        '05 Fair': '/img/productos/tonos/p62_01_maybelline_fitme_powder__05_fair.jpg',
-        '10 Fair Light': '/img/productos/tonos/p62_01_maybelline_fitme_powder__10_fair_light.jpg',
-        '15 Light': '/img/productos/tonos/p62_01_maybelline_fitme_powder__15_light.jpg',
-        '20 Light Medium': '/img/productos/tonos/p62_01_maybelline_fitme_powder__20_light_medium.jpg',
+        '05 Fair': '/img/productos/tonos/p62_01_maybelline_fitme_powder__05_fair.jpg?v=may2',
+        '10 Fair Light': '/img/productos/tonos/p62_01_maybelline_fitme_powder__10_fair_light.jpg?v=may2',
+        '15 Light': '/img/productos/tonos/p62_01_maybelline_fitme_powder__15_light.jpg?v=may2',
+        '20 Light Medium': '/img/productos/tonos/p62_01_maybelline_fitme_powder__20_light_medium.jpg?v=may2',
     },
     'p63_01_maybelline_fitme_foundation': {
         '124': '/img/productos/tonos/p63_01_maybelline_fitme_foundation__124.jpg',
@@ -392,6 +392,8 @@ SIZE_IMAGES_BY_SKU = {
     'MKP-TIR-002': '/img/productos/tamanos/mkp_tir_002_mini.jpg',
     'MKP-MAY-004': '/img/productos/tamanos/mkp_may_004_waterproof.jpg',
     'MKP-MAY-005': '/img/productos/tamanos/mkp_may_005_washable.jpg',
+    'MKP-MAY-009': '/img/productos/p62_01_maybelline_fitme_powder.jpg?v=may2',
+    'MKP-MSH-001': '/img/productos/p52_01_missha_bb_cream.jpg?v=msh2',
 }
 
 def _make_product(
