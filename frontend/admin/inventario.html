@@ -15,12 +15,12 @@
 
 <div class="admin-main">
   <header class="admin-topbar">
-    <div class="topbar-title">📦 Control de Inventario (Tienda + Casa)</div>
+    <div class="topbar-title">Control de Inventario (Tienda + Casa)</div>
     <div class="topbar-actions" style="display:flex;gap:8px;flex-wrap:wrap;">
-      <button type="button" class="btn-admin-secondary" onclick="exportInventoryCSV()">📊 Exportar Excel</button>
-      <button class="btn-admin-secondary" onclick="openMovModal('traslado')">🔄 Trasladar Stock</button>
-      <button class="btn-admin-secondary" onclick="openMovModal('salida')">⚠️ Merma / Salida</button>
-      <button class="btn-admin-primary" onclick="openMovModal('entrada')">📥 Entrada de Mercadería</button>
+      <button type="button" class="btn-admin-secondary" onclick="exportInventoryCSV()">Exportar Excel</button>
+      <button class="btn-admin-secondary" onclick="openMovModal('traslado')">Trasladar Stock</button>
+      <button class="btn-admin-secondary" onclick="openMovModal('salida')">Merma / Salida</button>
+      <button class="btn-admin-primary" onclick="openMovModal('entrada')">+ Entrada de Mercadería</button>
     </div>
   </header>
 
@@ -29,25 +29,25 @@
     <!-- Resumen KPIs -->
     <div class="kpi-grid">
       <div class="kpi-card blue">
-        <div class="kpi-icon">📊</div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></div>
         <div class="kpi-value" id="invTotalUnidades">0</div>
         <div class="kpi-label">Unidades Totales</div>
         <div class="kpi-change up" id="invValorVenta">Valor catálogo: —</div>
       </div>
       <div class="kpi-card pink">
-        <div class="kpi-icon">🏬</div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg></div>
         <div class="kpi-value" id="invStockFisico">0</div>
         <div class="kpi-label">Stock en Tienda</div>
         <div class="kpi-change" style="color:var(--color-brand-pastel);">Colectivo · Camino de Oriente</div>
       </div>
       <div class="kpi-card green">
-        <div class="kpi-icon">🏠</div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
         <div class="kpi-value" id="invStockOnline">0</div>
         <div class="kpi-label">Stock en Casa</div>
         <div class="kpi-change up">Inventario en Casa / Bodega</div>
       </div>
       <div class="kpi-card gold">
-        <div class="kpi-icon">⚠️</div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg></div>
         <div class="kpi-value" id="invCriticos">0</div>
         <div class="kpi-label">Alertas Stock / Vencimiento</div>
         <div class="kpi-change down" id="invPorVencerLbl">0 próximos a vencer</div>
@@ -56,9 +56,9 @@
 
     <!-- Pestañas -->
     <div class="admin-tabs">
-      <div class="admin-tab active" id="tabBtnStock" onclick="switchInvTab('stock')">📦 Existencias por Ubicación</div>
-      <div class="admin-tab" id="tabBtnKardex" onclick="switchInvTab('kardex')">📜 Kardex de Movimientos</div>
-      <div class="admin-tab" id="tabBtnRotacion" onclick="switchInvTab('rotacion')">📈 Rotación y Vencimientos (HU-11)</div>
+      <div class="admin-tab active" id="tabBtnStock" onclick="switchInvTab('stock')">Existencias por Ubicación</div>
+      <div class="admin-tab" id="tabBtnKardex" onclick="switchInvTab('kardex')">Kardex de Movimientos</div>
+      <div class="admin-tab" id="tabBtnRotacion" onclick="switchInvTab('rotacion')">Rotación y Vencimientos (HU-11)</div>
     </div>
 
     <!-- TAB 1: Existencias -->
@@ -66,14 +66,14 @@
       <div class="actions-bar">
         <div class="actions-bar-left">
           <div class="search-wrapper">
-            <span class="search-icon">🔍</span>
+            <span class="search-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
             <input class="search-input-admin" type="text" id="invSearch" placeholder="Buscar producto o SKU..." oninput="renderStockTable()" />
           </div>
           <select class="admin-form-control" style="width:auto;padding:9px 14px;" id="invFilterState" onchange="renderStockTable()">
             <option value="all">Todos los niveles</option>
-            <option value="critical">⚠️ En alerta (≤ stock mínimo)</option>
-            <option value="out">❌ Agotados (0 uds.)</option>
-            <option value="expiring">⏳ Próximos a vencer (≤ 60 días)</option>
+            <option value="critical">En alerta (≤ stock mínimo)</option>
+            <option value="out">Agotados (0 uds.)</option>
+            <option value="expiring">Próximos a vencer (≤ 60 días)</option>
           </select>
         </div>
       </div>
@@ -84,8 +84,8 @@
             <thead>
               <tr>
                 <th>Producto / SKU</th>
-                <th>🏬 Tienda</th>
-                <th>🏠 Casa</th>
+                <th>Tienda</th>
+                <th>Casa</th>
                 <th>Total Disponible</th>
                 <th>Mínimo</th>
                 <th>Vencimiento</th>
@@ -104,12 +104,12 @@
         <div class="actions-bar-left">
           <select class="admin-form-control" style="width:auto;padding:9px 14px;" id="kardexTipo" onchange="loadMovimientos()">
             <option value="">Todos los movimientos</option>
-            <option value="entrada">📥 Entradas de lote</option>
-            <option value="venta">🛒 Ventas (Web / POS)</option>
-            <option value="salida">⚠️ Salidas / Mermas</option>
-            <option value="traslado">🔄 Traslados Tienda ↔ Casa</option>
-            <option value="anulacion">↩️ Devoluciones por anulación</option>
-            <option value="ajuste">⚖️ Ajustes de auditoría</option>
+            <option value="entrada">Entradas de lote</option>
+            <option value="venta">Ventas (Web / POS)</option>
+            <option value="salida">Salidas / Mermas</option>
+            <option value="traslado">Traslados Tienda / Casa</option>
+            <option value="anulacion">Devoluciones por anulación</option>
+            <option value="ajuste">Ajustes de auditoría</option>
           </select>
         </div>
       </div>
@@ -138,15 +138,15 @@
     <div id="tabRotacion" style="display:none;">
       <div class="grid-3" style="gap:18px;">
         <div class="admin-card">
-          <div class="admin-card-header"><div class="admin-card-title">🔥 Alta Rotación (Más vendidos)</div></div>
+          <div class="admin-card-header"><div class="admin-card-title">Alta Rotación (Más vendidos)</div></div>
           <div class="admin-card-body" id="rotAltaBox" style="padding:14px 18px;">Cargando...</div>
         </div>
         <div class="admin-card">
-          <div class="admin-card-header"><div class="admin-card-title">💤 Stock Estancado (Sin salidas)</div></div>
+          <div class="admin-card-header"><div class="admin-card-title">Stock Estancado (Sin salidas)</div></div>
           <div class="admin-card-body" id="rotEstancadoBox" style="padding:14px 18px;">Cargando...</div>
         </div>
         <div class="admin-card">
-          <div class="admin-card-header"><div class="admin-card-title">⏳ Próximos a Vencer (≤ 90 días)</div></div>
+          <div class="admin-card-header"><div class="admin-card-title">Próximos a Vencer (≤ 90 días)</div></div>
           <div class="admin-card-body" id="rotVencerBox" style="padding:14px 18px;">Cargando...</div>
         </div>
       </div>
@@ -171,7 +171,7 @@
       </div>
 
       <div class="admin-form-group" id="movTonoGroup" style="display:none;margin-bottom:14px;">
-        <label class="admin-form-label">🎨 Tono / Aroma *</label>
+        <label class="admin-form-label">Tono / Aroma *</label>
         <select class="admin-form-control" id="movTono" onchange="updateMovTonoInfo()"></select>
       </div>
 
@@ -179,16 +179,16 @@
         <div class="admin-form-group" id="ubicacionGroup">
           <label class="admin-form-label" id="ubicacionLabel">Ubicación destino *</label>
           <select class="admin-form-control" id="movUbicacion" onchange="updateMovProdInfo()">
-            <option value="fisico">🏬 Tienda (Colectivo)</option>
-            <option value="online">🏠 Casa</option>
+            <option value="fisico">Tienda (Colectivo)</option>
+            <option value="online">Casa</option>
           </select>
         </div>
 
         <div class="admin-form-group" id="origenGroup" style="display:none;">
           <label class="admin-form-label">Trasladar desde *</label>
           <select class="admin-form-control" id="movOrigen">
-            <option value="fisico_a_online">🏬 Tienda → 🏠 Casa</option>
-            <option value="online_a_fisico">🏠 Casa → 🏬 Tienda</option>
+            <option value="fisico_a_online">Tienda → Casa</option>
+            <option value="online_a_fisico">Casa → Tienda</option>
           </select>
         </div>
 
@@ -270,7 +270,7 @@ function updateMovProdInfo() {
       tonoGrp.style.display = 'block';
       tonoSel.innerHTML = stKeys.map(k => {
         const info = stMap[k] || {};
-        return `<option value="${escapeHtml(k)}">${escapeHtml(k)} — 🏬 ${info.fisico ?? 0} · 🏠 ${info.online ?? 0} (Total: ${info.stock ?? 0})</option>`;
+        return `<option value="${escapeHtml(k)}">${escapeHtml(k)} — Tienda: ${info.fisico ?? 0} · Casa: ${info.online ?? 0} (Total: ${info.stock ?? 0})</option>`;
       }).join('');
     } else {
       tonoGrp.style.display = 'none';
@@ -279,7 +279,7 @@ function updateMovProdInfo() {
   }
 
   if (p && hint) {
-    hint.textContent = `Actual → 🏬 Tienda: ${p.stock_fisico ?? p.stock} uds. | 🏠 Casa: ${p.stock_online ?? 0} uds. | Total: ${p.stock} uds.`;
+    hint.textContent = `Actual → Tienda: ${p.stock_fisico ?? p.stock} uds. | Casa: ${p.stock_online ?? 0} uds. | Total: ${p.stock} uds.`;
   }
   updateMovTonoInfo();
 }
@@ -324,7 +324,7 @@ function renderStockTable() {
     const cls = p.stock <= 0 || p.stock <= minS ? 'stock-critical' : (p.stock <= minS * 2 ? 'stock-warning' : 'stock-ok');
     const pct = Math.min(100, Math.round((p.stock / Math.max(minS * 4, 20)) * 100));
     const stSum = typeof getAvailableShadesSummary === 'function' ? getAvailableShadesSummary(p) : { tracked: false };
-    const stChip = stSum.tracked ? ` · 🎨 ${stSum.available}/${stSum.total} variantes con stock` : '';
+    const stChip = stSum.tracked ? ` · ${stSum.available}/${stSum.total} variantes con stock` : '';
     return `
       <tr>
         <td>
@@ -341,13 +341,13 @@ function renderStockTable() {
         </td>
         <td>${minS}</td>
         <td style="font-size:0.8rem;">
-          ${p.por_vencer ? `<span class="badge badge-warning">⏳ ${p.fecha_vencimiento}</span>` : (p.fecha_vencimiento || '—')}
+          ${p.por_vencer ? `<span class="badge badge-warning">${p.fecha_vencimiento}</span>` : (p.fecha_vencimiento || '—')}
         </td>
         <td>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button class="btn-table btn-table-edit" onclick="openMovModal('entrada', ${p.id})">+ Entrada</button>
-            <button class="btn-table btn-table-view" onclick="openMovModal('traslado', ${p.id})">🔄 Traslado</button>
-            <button class="btn-table btn-table-delete" style="color:#fbbf24;border-color:rgba(251,191,36,0.3);background:rgba(251,191,36,0.1);" onclick="openMovModal('ajuste', ${p.id})">⚖️ Ajuste</button>
+            <button class="btn-table btn-table-view" onclick="openMovModal('traslado', ${p.id})">Traslado</button>
+            <button class="btn-table btn-table-delete" style="color:#fbbf24;border-color:rgba(251,191,36,0.3);background:rgba(251,191,36,0.1);" onclick="openMovModal('ajuste', ${p.id})">Ajuste</button>
           </div>
         </td>
       </tr>`;
@@ -365,16 +365,16 @@ async function loadMovimientos() {
     }
     tbody.innerHTML = movs.map(m => {
       const delta = (m.stock_nuevo ?? 0) - (m.stock_anterior ?? 0);
-      let signHtml = `<span style="color:var(--color-brand-pastel);font-weight:700;">⇄ ${m.cantidad}</span>`;
+      let signHtml = `<span style="color:var(--color-brand-pastel);font-weight:700;">${m.cantidad}</span>`;
       if (m.tipo === 'entrada' || m.tipo === 'anulacion' || (m.tipo === 'ajuste' && delta > 0)) {
         signHtml = `<span style="color:#34d399;font-weight:700;">+${Math.abs(delta || m.cantidad)}</span>`;
       } else if (m.tipo === 'salida' || m.tipo === 'venta' || (m.tipo === 'ajuste' && delta < 0)) {
         signHtml = `<span style="color:#f87171;font-weight:700;">-${Math.abs(delta || m.cantidad)}</span>`;
       }
       const ubiRaw = String(m.ubicacion || 'general').toLowerCase();
-      const ubiLabel = ubiRaw === 'fisico' ? '🏬 Tienda'
-        : (ubiRaw === 'online' ? '🏠 Casa'
-        : (ubiRaw.includes('->') ? ubiRaw.replace('fisico', 'Tienda').replace('online', 'Casa') : '📦 General'));
+      const ubiLabel = ubiRaw === 'fisico' ? 'Tienda'
+        : (ubiRaw === 'online' ? 'Casa'
+        : (ubiRaw.includes('->') ? ubiRaw.replace('fisico', 'Tienda').replace('online', 'Casa') : 'General'));
       return `
         <tr>
           <td style="font-size:0.78rem;white-space:nowrap;">${formatDateTime(m.fecha)}</td>
@@ -409,7 +409,7 @@ async function loadRotacion() {
 
     document.getElementById('rotVencerBox').innerHTML = venc.length
       ? venc.map(x => `<div class="flex-between" style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.06);font-size:0.84rem;"><span>${x.nombre}</span><span class="badge badge-danger">${x.fecha_vencimiento} (${x.dias_para_vencer}d)</span></div>`).join('')
-      : '<p style="font-size:0.84rem;color:#34d399;">✅ Ningún lote vence en los próximos 90 días</p>';
+      : '<p style="font-size:0.84rem;color:#34d399;">Ningún lote vence en los próximos 90 días</p>';
   } catch {
     document.getElementById('rotAltaBox').innerHTML = '<p style="font-size:0.84rem;">Disponible con servidor activo</p>';
   }
@@ -431,10 +431,10 @@ function openMovModal(mode, prodId = null) {
   populateProductSelect(prodId);
 
   const titles = {
-    entrada: '📥 Registrar Entrada de Mercadería',
-    salida: '⚠️ Registrar Salida por Merma o Daño',
-    traslado: '🔄 Trasladar Stock entre Tienda y Casa',
-    ajuste: '⚖️ Ajuste Auditado de Existencias'
+    entrada: 'Registrar Entrada de Mercadería',
+    salida: 'Registrar Salida por Merma o Daño',
+    traslado: 'Trasladar Stock entre Tienda y Casa',
+    ajuste: 'Ajuste Auditado de Existencias'
   };
   document.getElementById('movModalTitle').textContent = titles[mode] || 'Operación';
 

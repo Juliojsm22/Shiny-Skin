@@ -15,7 +15,7 @@
 <body>
 
 <div class="top-notice-bar">
-  📍 <strong>Concept Store:</strong> Camino de Oriente, Managua · 🛵 Envíos a todo Nicaragua
+  <strong>Concept Store:</strong> Camino de Oriente, Managua · Envíos a todo Nicaragua
 </div>
 
 <!-- NAVBAR -->
@@ -35,14 +35,14 @@
       <a href="tienda.html?cat=makeup" class="nav-link" data-cat-nav="makeup">Makeup</a>
       <a href="tienda.html?cat=selfcare" class="nav-link" data-cat-nav="selfcare">Self-Care</a>
       <a href="tienda.html?nuevo=true" class="nav-link" data-cat-nav="nuevo">Lo Nuevo</a>
-      <a href="#" class="nav-link" onclick="event.preventDefault();openTrackingModal()">📦 Rastrear pedido</a>
+      <a href="#" class="nav-link" onclick="event.preventDefault();openTrackingModal()">Rastrear pedido</a>
     </nav>
     <div class="navbar-actions">
-      <button class="cart-btn" onclick="window.location='carrito.html'" title="Ver carrito">
-        🛒
+      <button class="cart-btn" onclick="window.location='carrito.html'" title="Ver carrito" aria-label="Ver carrito">
+        <svg class="ui-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
         <span class="cart-badge" id="cartBadge">0</span>
       </button>
-      <a href="login.html" class="btn btn-outline btn-sm" data-nav-auth>👤 Ingresar</a>
+      <a href="login.html" class="btn btn-outline btn-sm" data-nav-auth>Ingresar</a>
       <button class="mobile-menu-btn" onclick="toggleMobileNav()" aria-label="Abrir menú">☰</button>
     </div>
   </div>
@@ -62,7 +62,7 @@
         <p style="color:var(--color-text-muted);font-size:0.88rem;" id="pageSubtitle">Skincare, maquillaje y cuidado personal con stock sincronizado en tiempo real</p>
       </div>
       <div class="search-bar" style="max-width:360px;">
-        <span class="search-ico">🔍</span>
+        <span class="search-ico" style="display:inline-flex;align-items:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
         <input type="text" id="searchInput" placeholder="Buscar por nombre, marca, SKU o ingrediente..." aria-label="Buscar productos" oninput="filterProducts()" />
       </div>
     </div>
@@ -75,12 +75,12 @@
   <!-- SIDEBAR FILTROS -->
   <aside class="filtros-sidebar" aria-label="Filtros de productos">
     <button type="button" class="mobile-filter-toggle" id="mobileFilterToggle" onclick="toggleMobileFilters()" aria-expanded="false">
-      <span>🔍 Filtrar Catálogo <span id="activeFiltersBadge" class="mobile-filter-badge" style="display:none;">0</span></span>
+      <span>Filtrar Catálogo <span id="activeFiltersBadge" class="mobile-filter-badge" style="display:none;">0</span></span>
       <span id="mobileFilterArrow">▾</span>
     </button>
     <div class="filtros-card" id="filtrosCard">
       <div class="filtros-title">
-        <span>🔍 Filtrar Catálogo</span>
+        <span>Filtrar Catálogo</span>
         <span id="desktopActivePill" class="filtros-acc-pill" style="display:none;">0 activos</span>
       </div>
 
@@ -150,15 +150,15 @@
         <div class="filtros-acc-body">
           <label class="filtro-item" for="chkNuevo">
             <input type="checkbox" id="chkNuevo" onchange="filterProducts()" />
-            <span>🆕 Lo Nuevo</span>
+            <span>Lo Nuevo</span>
           </label>
           <label class="filtro-item" for="chkDescuento">
             <input type="checkbox" id="chkDescuento" onchange="filterProducts()" />
-            <span>🏷️ En promoción</span>
+            <span>En promoción</span>
           </label>
           <label class="filtro-item" for="chkDisponible">
             <input type="checkbox" id="chkDisponible" onchange="filterProducts()" />
-            <span>✅ Solo con stock disponible</span>
+            <span>Solo con stock disponible</span>
           </label>
         </div>
       </div>
@@ -217,33 +217,33 @@ const PAGE_SIZE = 12;
 
 const CATEGORY_TREE = [
   {
-    key: 'skincare', label: '✨ Skincare',
+    key: 'skincare', label: 'Skincare',
     subs: [
-      { key: 'limpiadores',  label: '💧 Limpiadores' },
-      { key: 'serums',       label: '🧪 Sueros & Esencias' },
-      { key: 'hidratantes',  label: '🧴 Hidratantes & Cremas' },
-      { key: 'protectores',  label: '☀️ Protectores Solares' },
-      { key: 'mascarillas',  label: '🌿 Mascarillas & Parches' },
-      { key: 'tonicos',      label: '💦 Tónicos' },
-      { key: 'sets',         label: '🎁 Sets & Kits' },
+      { key: 'limpiadores',  label: 'Limpiadores' },
+      { key: 'serums',       label: 'Sueros & Esencias' },
+      { key: 'hidratantes',  label: 'Hidratantes & Cremas' },
+      { key: 'protectores',  label: 'Protectores Solares' },
+      { key: 'mascarillas',  label: 'Mascarillas & Parches' },
+      { key: 'tonicos',      label: 'Tónicos' },
+      { key: 'sets',         label: 'Sets & Kits' },
     ]
   },
   {
-    key: 'makeup', label: '💄 Makeup',
+    key: 'makeup', label: 'Makeup',
     subs: [
-      { key: 'labios',       label: '💋 Labios' },
-      { key: 'rostro',       label: '🫧 Rostro' },
-      { key: 'ojos',         label: '👁️ Cejas & Ojos' },
-      { key: 'brochas',      label: '🖌️ Brochas & Accesorios' },
+      { key: 'labios',       label: 'Labios' },
+      { key: 'rostro',       label: 'Rostro' },
+      { key: 'ojos',         label: 'Cejas & Ojos' },
+      { key: 'brochas',      label: 'Brochas & Accesorios' },
     ]
   },
   {
-    key: 'selfcare', label: '🛁 Self-Care',
+    key: 'selfcare', label: 'Self-Care',
     subs: [
-      { key: 'capilar',      label: '💆‍♀️ Cuidado Capilar' },
-      { key: 'fragancias',   label: '🌸 Fragancias & Mists' },
-      { key: 'exfoliantes',  label: '🫧 Exfoliantes Corporales' },
-      { key: 'corporales',   label: '🥥 Cremas Corporales' },
+      { key: 'capilar',      label: 'Cuidado Capilar' },
+      { key: 'fragancias',   label: 'Fragancias & Mists' },
+      { key: 'exfoliantes',  label: 'Exfoliantes Corporales' },
+      { key: 'corporales',   label: 'Cremas Corporales' },
     ]
   }
 ];
@@ -309,7 +309,7 @@ function handleURLParams() {
   if (nuevo === 'true') {
     document.getElementById('chkNuevo').checked = true;
     toggleFilterSection('secExtra', true);
-    document.getElementById('pageTitle').textContent = 'Lo Nuevo ✨';
+    document.getElementById('pageTitle').textContent = 'Lo Nuevo';
     document.getElementById('breadcrumbCat').textContent = 'Lo Nuevo';
   }
 
@@ -499,7 +499,7 @@ function renderProducts() {
 
   if (page.length === 0) {
     grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">
-      <div class="empty-icon">🔍</div>
+      <div class="empty-icon">${uiIcon('search', 36)}</div>
       <div class="empty-title">No encontramos productos con esos criterios</div>
       <div class="empty-text">Prueba limpiando los filtros o buscando otro ingrediente o marca.</div>
       <button class="btn btn-primary" onclick="clearFilters()">Mostrar todo el catálogo</button>
@@ -595,13 +595,12 @@ function formatTonoMeta(p) {
   const isAroma = normalizeText(p.linea) === 'selfcare';
   if (n > 1) {
     const sum = typeof getAvailableShadesSummary === 'function' ? getAvailableShadesSummary(p) : { total: n, available: n, tracked: false };
-    const icon = isAroma ? '🌸' : '🎨';
     const word = isAroma ? 'aromas' : 'tonos';
     if (sum.tracked) {
-      if (sum.available === 0) return `${icon} ${n} ${word} (Agotado)`;
-      if (sum.available < n) return `${icon} ${sum.available} de ${n} ${word} con stock`;
+      if (sum.available === 0) return `${n} ${word} (Agotado)`;
+      if (sum.available < n) return `${sum.available} de ${n} ${word} con stock`;
     }
-    return `${icon} ${n} ${word} disponibles`;
+    return `${n} ${word} disponibles`;
   }
   return p.tono || '';
 }
@@ -610,9 +609,9 @@ function formatSizeGroupMeta(p) {
   const sv = Array.isArray(p._sizeVariants) ? p._sizeVariants : [];
   if (sv.length <= 1) return p.tamano || '';
   const labels = sv.map(getSizeVariantLabel).filter(Boolean);
-  if (!p._isSizeGroup) return `✨ ${labels.join(' · ')}`;
-  if (labels.length <= 3) return `📏 ${labels.join(' · ')}`;
-  return `📏 ${labels.length} tamaños (${labels[0]} – ${labels[labels.length - 1]})`;
+  if (!p._isSizeGroup) return labels.join(' · ');
+  if (labels.length <= 3) return labels.join(' · ');
+  return `${labels.length} tamaños (${labels[0]} – ${labels[labels.length - 1]})`;
 }
 
 function renderProductCard(p) {
@@ -628,10 +627,10 @@ function renderProductCard(p) {
   const metaText = [formatSizeGroupMeta(p), formatTonoMeta(p)].filter(Boolean).join(' · ');
   const showFromPrice = multiSize && Number(p._minPrice || 0) < Number(p._maxPrice || 0);
 
-  let ctaLabel = '🛒 Agregar al carrito';
-  if (multiSize && multiShade) ctaLabel = '📏 Elegir tamaño y tono';
-  else if (multiSize) ctaLabel = p._isSizeGroup ? '📏 Elegir tamaño' : '✨ Elegir versión';
-  else if (multiShade) ctaLabel = isAroma ? '🌸 Elegir aroma' : '🎨 Elegir tono';
+  let ctaLabel = 'Agregar al carrito';
+  if (multiSize && multiShade) ctaLabel = 'Elegir tamaño y tono';
+  else if (multiSize) ctaLabel = p._isSizeGroup ? 'Elegir tamaño' : 'Elegir versión';
+  else if (multiShade) ctaLabel = isAroma ? 'Elegir aroma' : 'Elegir tono';
 
   return `<article class="product-card fade-in" data-product-id="${p.id}">
     <div class="product-card-img">
@@ -657,7 +656,7 @@ function renderProductCard(p) {
       ${!agotado && (multiSize || multiShade)
         ? `<a href="producto.html?id=${p.id}" class="btn-add-cart" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">${ctaLabel}</a>`
         : `<button class="btn-add-cart" onclick="addToCart(${p.id})" ${agotado ? 'disabled' : ''}>
-            ${agotado ? 'Agotado temporalmente' : '🛒 Agregar al carrito'}
+            ${agotado ? 'Agotado temporalmente' : 'Agregar al carrito'}
           </button>`
       }
     </div>

@@ -15,13 +15,13 @@
 
 <div class="admin-main">
   <header class="admin-topbar">
-    <div class="topbar-title">📊 Resumen Ejecutivo</div>
+    <div class="topbar-title">Resumen Ejecutivo</div>
     <div class="topbar-actions" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
       <span style="font-size:0.8rem;color:rgba(188,210,233,0.7);margin-right:4px;" id="currentDate"></span>
-      <button type="button" class="btn-admin-secondary" onclick="openExecutiveReportModal()">📄 Cierre / Reporte PDF</button>
-      <button type="button" class="btn-admin-secondary" onclick="exportDashboardCSV()">📊 Exportar Excel</button>
-      <button type="button" class="btn-admin-secondary" data-admin-only onclick="openBackupModal()">🛡️ Respaldo BD</button>
-      <a href="facturacion.html#nueva" class="btn-admin-primary">🧾 Punto de Venta (POS)</a>
+      <button type="button" class="btn-admin-secondary" onclick="openExecutiveReportModal()">Cierre / Reporte PDF</button>
+      <button type="button" class="btn-admin-secondary" onclick="exportDashboardCSV()">Exportar Excel</button>
+      <button type="button" class="btn-admin-secondary" data-admin-only onclick="openBackupModal()">Respaldo BD</button>
+      <a href="facturacion.html#nueva" class="btn-admin-primary">Punto de Venta (POS)</a>
     </div>
   </header>
 
@@ -30,25 +30,25 @@
     <!-- KPI Cards -->
     <div class="kpi-grid">
       <div class="kpi-card pink fade-in">
-        <div class="kpi-icon">💰</div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
         <div class="kpi-value" id="kpiVentasHoy">—</div>
         <div class="kpi-label">Ventas de Hoy (Omnicanal)</div>
         <div class="kpi-change up" id="kpiPedidosHoy">Cargando...</div>
       </div>
       <div class="kpi-card gold fade-in-delay-1">
-        <div class="kpi-icon">📅</div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg></div>
         <div class="kpi-value" id="kpiVentasMes">—</div>
         <div class="kpi-label">Ingresos del Mes</div>
         <div class="kpi-change up" id="kpiBalanceMes">Balance neto: —</div>
       </div>
       <div class="kpi-card blue fade-in-delay-2">
-        <div class="kpi-icon">🛒</div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
         <div class="kpi-value" id="kpiPendientes">—</div>
         <div class="kpi-label">Pedidos Pendientes</div>
         <div class="kpi-change" style="color:var(--color-brand-pastel);" id="kpiClientesTotal">Cartera activa</div>
       </div>
       <div class="kpi-card green fade-in-delay-3">
-        <div class="kpi-icon">📦</div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></div>
         <div class="kpi-value" id="kpiStockCritico">—</div>
         <div class="kpi-label">Alertas Stock Mínimo</div>
         <div class="kpi-change down" id="kpiTotalProd">Verificando catálogo...</div>
@@ -58,16 +58,16 @@
     <!-- Acciones rápidas -->
     <div class="admin-card" style="margin-bottom:22px;">
       <div class="admin-card-body" style="padding:16px 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-        <div style="font-weight:700;font-size:0.88rem;color:var(--color-brand-pastel);">⚡ Operaciones rápidas:</div>
+        <div style="font-weight:700;font-size:0.88rem;color:var(--color-brand-pastel);">Operaciones rápidas:</div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
-          <a href="facturacion.html#nueva" class="btn-admin-primary">🧾 Cobrar en Tienda (POS)</a>
-          <a href="pedidos.html#manual" class="btn-admin-secondary">💬 Registrar Pedido WhatsApp</a>
-          <a href="inventario.html#entrada" class="btn-admin-secondary">📥 Entrada de Mercadería</a>
-          <a href="productos.html#nuevo" class="btn-admin-secondary">➕ Nuevo Producto</a>
-          <a href="compras.html#nueva" class="btn-admin-secondary">🛍️ Registrar Compra</a>
-          <a href="gastos.html#nuevo" class="btn-admin-secondary">💸 Registrar Gasto</a>
-          <button type="button" class="btn-admin-secondary" data-admin-only onclick="openStorePromoModal()">🏷️ Descuento Tienda <span id="dashPromoStatus" style="font-size:0.74rem;opacity:0.75;">(Inactivo)</span></button>
-          <button type="button" class="btn-admin-secondary" data-admin-only onclick="openLoyaltyAdminModal()">⭐ Club de Puntos <span id="dashLoyaltyStatus" style="font-size:0.74rem;opacity:0.85;">(250 pts = $10)</span></button>
+          <a href="facturacion.html#nueva" class="btn-admin-primary">Cobrar en Tienda (POS)</a>
+          <a href="pedidos.html#manual" class="btn-admin-secondary">Registrar Pedido WhatsApp</a>
+          <a href="inventario.html#entrada" class="btn-admin-secondary">Entrada de Mercadería</a>
+          <a href="productos.html#nuevo" class="btn-admin-secondary">+ Nuevo Producto</a>
+          <a href="compras.html#nueva" class="btn-admin-secondary">Registrar Compra</a>
+          <a href="gastos.html#nuevo" class="btn-admin-secondary">Registrar Gasto</a>
+          <button type="button" class="btn-admin-secondary" data-admin-only onclick="openStorePromoModal()">Descuento Tienda <span id="dashPromoStatus" style="font-size:0.74rem;opacity:0.75;">(Inactivo)</span></button>
+          <button type="button" class="btn-admin-secondary" data-admin-only onclick="openLoyaltyAdminModal()">Club de Puntos <span id="dashLoyaltyStatus" style="font-size:0.74rem;opacity:0.85;">(250 pts = $10)</span></button>
         </div>
       </div>
     </div>
@@ -76,7 +76,7 @@
     <div class="grid-2" style="gap:20px;margin-bottom:22px;">
       <div class="admin-card">
         <div class="admin-card-header">
-          <div class="admin-card-title">📈 Ventas últimos 7 días (Web + POS)</div>
+          <div class="admin-card-title">Ventas últimos 7 días (Web + POS)</div>
           <span class="badge badge-primary">C$ Córdobas</span>
         </div>
         <div class="admin-card-body">
@@ -91,7 +91,7 @@
 
       <div class="admin-card">
         <div class="admin-card-header">
-          <div class="admin-card-title">⭐ Top 5 Productos Más Vendidos</div>
+          <div class="admin-card-title">Top 5 Productos Más Vendidos</div>
           <a href="inventario.html" class="btn-admin-secondary" style="font-size:0.76rem;padding:6px 12px;">Ver rotación</a>
         </div>
         <div class="admin-card-body" style="padding:0;">
@@ -109,7 +109,7 @@
     <div class="grid-2" style="gap:20px;">
       <div class="admin-card">
         <div class="admin-card-header">
-          <div class="admin-card-title">🛒 Últimos Pedidos Recibidos</div>
+          <div class="admin-card-title">Últimos Pedidos Recibidos</div>
           <a href="pedidos.html" class="btn-admin-secondary" style="font-size:0.76rem;padding:6px 12px;">Ver todos</a>
         </div>
         <div class="admin-card-body" style="padding:0;">
@@ -124,7 +124,7 @@
 
       <div class="admin-card">
         <div class="admin-card-header">
-          <div class="admin-card-title">⚠️ Productos en Stock Crítico</div>
+          <div class="admin-card-title">Productos en Stock Crítico</div>
           <a href="inventario.html#entrada" class="btn-admin-secondary" style="font-size:0.76rem;padding:6px 12px;">Reabastecer</a>
         </div>
         <div class="admin-card-body" style="padding:0;">
@@ -228,13 +228,13 @@ async function loadCriticalStock() {
   catch { prods = (await fetchProductos()).filter(p => p.stock <= (p.stock_minimo || 5)); }
   const tbody = document.getElementById('stockCriticoBody');
   if (!prods.length) {
-    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:24px;color:#34d399;">✅ Todos los productos superan el stock mínimo</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:24px;color:#34d399;">Todos los productos superan el stock mínimo</td></tr>';
     return;
   }
   tbody.innerHTML = prods.map(p => `
     <tr>
       <td><div class="table-product-name">${p.nombre}</div><div class="table-product-sku">${p.sku || ''}</div></td>
-      <td style="font-size:0.8rem;" title="Tienda: ${p.stock_fisico ?? p.stock} · Casa: ${p.stock_online ?? 0}">🏬 ${p.stock_fisico ?? p.stock} · 🏠 ${p.stock_online ?? 0}</td>
+      <td style="font-size:0.8rem;" title="Tienda: ${p.stock_fisico ?? p.stock} · Casa: ${p.stock_online ?? 0}">T: ${p.stock_fisico ?? p.stock} · C: ${p.stock_online ?? 0}</td>
       <td><span style="color:#f87171;font-weight:700;">${p.stock}</span></td>
       <td>${p.stock_minimo ?? 5}</td>
     </tr>`).join('');

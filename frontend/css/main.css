@@ -325,9 +325,19 @@ select.form-control { cursor: pointer; }
   font-size: 1.25rem;
 }
 
+/* ---- Minimal UI SVG Icons ---- */
+.ui-icon {
+  display: inline-block;
+  vertical-align: -0.16em;
+  flex-shrink: 0;
+}
+
 /* ---- Cart Icon ---- */
 .cart-btn {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 9px 11px;
   border-radius: var(--radius-md);
   color: var(--color-primary-dark);

@@ -17,7 +17,7 @@
     <div class="login-logo">
       <img src="img/SHINY LOGO 1.jpg" alt="Shiny Skin Logo" />
       <div class="login-logo-text">Shiny Skin</div>
-      <div style="font-size:0.74rem;color:var(--color-primary);margin-top:2px;font-weight:700;text-transform:uppercase;letter-spacing:1.4px;">Mi Cuenta · Club Shiny Points ⭐</div>
+      <div style="font-size:0.74rem;color:var(--color-primary);margin-top:2px;font-weight:700;text-transform:uppercase;letter-spacing:1.4px;">Mi Cuenta · Club Shiny Points</div>
     </div>
 
     <div class="login-tabs" id="authTabs">
@@ -46,11 +46,11 @@
 
     <!-- Register Form -->
     <form id="registerForm" style="display:none;" onsubmit="doRegister(event)">
-      <p class="login-subtitle">Crea tu cuenta gratis y únete a <strong>Club Shiny Points</strong> ⭐</p>
+      <p class="login-subtitle">Crea tu cuenta gratis y únete a <strong>Club Shiny Points</strong></p>
       <div style="background:linear-gradient(135deg,rgba(37,99,153,0.1),rgba(245,158,11,0.14));border:1px solid rgba(37,99,153,0.22);border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:0.76rem;color:var(--color-primary-darker);line-height:1.55;">
-        🎉 <strong>¡Regalo de bienvenida: +100 puntos gratis</strong> al crear tu cuenta!<br>
-        ⭐ Además ganas <strong>1 punto por cada $1 (C$ 36.62)</strong> en compras web y en tienda física.<br>
-        🎁 Al juntar <strong>250 puntos</strong> recibes <strong>$10 (C$ 366) de descuento</strong>.
+        • <strong>Regalo de bienvenida: +100 puntos gratis</strong> al crear tu cuenta.<br>
+        • Además ganas <strong>1 punto por cada $1 (C$ 36.62)</strong> en compras web y en tienda física.<br>
+        • Al juntar <strong>250 puntos</strong> recibes <strong>$10 (C$ 366) de descuento</strong>.
       </div>
       <div class="form-group" style="margin-bottom:12px;">
         <label class="form-label" for="regNombre">Nombre completo *</label>
@@ -79,12 +79,12 @@
           <label class="form-label" for="recEmail">Correo electrónico registrado *</label>
           <input class="form-control" id="recEmail" type="email" placeholder="tucorreo@ejemplo.com" autocomplete="email" />
         </div>
-        <button type="button" class="btn btn-primary btn-lg" style="width:100%;" onclick="requestResetCode()" id="btnReqCode">📧 Enviar código a mi correo</button>
+        <button type="button" class="btn btn-primary btn-lg" style="width:100%;" onclick="requestResetCode()" id="btnReqCode">Enviar código a mi correo</button>
       </div>
 
       <div id="recoverStep2" style="display:none;">
         <div style="background:linear-gradient(135deg,rgba(37,99,153,0.1),rgba(56,189,248,0.12));border:1px solid rgba(37,99,153,0.28);border-radius:12px;padding:12px 14px;margin-bottom:16px;font-size:0.8rem;color:var(--color-primary-darker);line-height:1.5;" id="resetInfoBanner">
-          📬 Revisa tu correo (y tu carpeta de <strong>Spam</strong>). El código vence en 15 minutos.
+          Revisa tu correo (y tu carpeta de <strong>Spam</strong>). El código vence en 15 minutos.
         </div>
         <div class="form-group" style="margin-bottom:12px;">
           <label class="form-label" for="recToken">Código de 6 dígitos *</label>
@@ -98,7 +98,7 @@
           <label class="form-label" for="recNewPass2">Confirmar nueva contraseña *</label>
           <input class="form-control" id="recNewPass2" type="password" placeholder="Repite tu nueva contraseña" minlength="6" autocomplete="new-password" />
         </div>
-        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;" id="btnResetPass">✅ Cambiar mi contraseña</button>
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%;" id="btnResetPass">Cambiar mi contraseña</button>
         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:0.8rem;">
           <a onclick="resetRecoveryStep1()" style="color:var(--color-text-muted);cursor:pointer;font-weight:600;">← Cambiar correo</a>
           <a onclick="requestResetCode(true)" id="lnkResendCode" style="color:var(--color-primary-dark);cursor:pointer;font-weight:700;">Reenviar código</a>
@@ -195,8 +195,8 @@ async function doRegister(e) {
     const bono = Number(result.puntos_bienvenida ?? userObj?.puntos_saldo ?? 0);
     showToast(
       bono > 0
-        ? `🎉 ¡Cuenta creada! Recibiste +${bono} puntos de regalo en Club Shiny ⭐`
-        : '¡Cuenta creada exitosamente! Ya eres parte de Club Shiny Points ⭐',
+        ? `Cuenta creada. Recibiste +${bono} puntos de bienvenida en Club Shiny.`
+        : 'Cuenta creada exitosamente. Ya eres parte de Club Shiny Points.',
       'success'
     );
     const nextUrl = new URLSearchParams(window.location.search).get('next') || '';
@@ -258,7 +258,7 @@ async function requestResetCode(isResend = false) {
     document.getElementById('recoverStep2').style.display = 'block';
     const banner = document.getElementById('resetInfoBanner');
     if (banner) {
-      banner.innerHTML = `📬 Enviamos un código de 6 dígitos a <strong>${escapeHtml(email)}</strong> (revisa también tu carpeta de <strong>Spam</strong>). Vence en 15 minutos.`;
+      banner.innerHTML = `Enviamos un código de 6 dígitos a <strong>${escapeHtml(email)}</strong> (revisa también tu carpeta de <strong>Spam</strong>). Vence en 15 minutos.`;
     }
     showToast(res.message || 'Revisa tu correo para ver tu código de 6 dígitos.', 'success');
     startResendCooldown(45);
@@ -266,7 +266,7 @@ async function requestResetCode(isResend = false) {
   } catch (err) {
     showToast(err.message || 'No se pudo enviar el código. Intenta nuevamente.', 'error');
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '📧 Enviar código a mi correo'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Enviar código a mi correo'; }
   }
 }
 
@@ -303,7 +303,7 @@ async function doRecover(e) {
   } catch (err) {
     showToast(err.message || 'Código inválido o expirado.', 'error');
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '✅ Cambiar mi contraseña'; }
+    if (btn) { btn.disabled = false; btn.textContent = 'Cambiar mi contraseña'; }
   }
 }
 </script>

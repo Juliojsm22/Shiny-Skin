@@ -35,7 +35,7 @@
       gap: 10px;
       font-size: 0.82rem;
     }
-    .hero-badge-icon { font-size: 1.4rem; }
+    .hero-badge-icon { width: 36px; height: 36px; border-radius: 10px; background: var(--color-surface-2); color: var(--color-primary-dark); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .hero-badge-text { font-weight: 700; color: var(--color-primary-darker); }
     .hero-badge-sub { font-size: 0.72rem; color: var(--color-text-muted); }
     .badge-tl { top: 28px; left: -12px; }
@@ -71,7 +71,7 @@
 
     .features-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; }
     .feature-card { text-align: center; padding: 28px 20px; background: rgba(255,255,255,0.75); border-radius: var(--radius-lg); border: 1px solid rgba(255,255,255,0.9); }
-    .feature-icon { font-size: 2.2rem; margin-bottom: 12px; }
+    .feature-icon { width: 48px; height: 48px; margin: 0 auto 14px; border-radius: 14px; background: var(--color-surface-2); color: var(--color-primary-dark); display: flex; align-items: center; justify-content: center; }
     .feature-title { font-family: 'Poppins', sans-serif; font-size: 0.95rem; font-weight: 700; margin-bottom: 6px; color: var(--color-primary-darker); }
     .feature-desc { font-size: 0.83rem; color: var(--color-text-muted); }
 
@@ -84,7 +84,7 @@
       overflow: hidden;
       box-shadow: var(--shadow-lg);
     }
-    .newsletter::before { content: '✨'; position: absolute; font-size: 7rem; top: -18px; right: 10px; opacity: 0.1; }
+    .newsletter::before { content: ''; position: absolute; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, rgba(255,255,255,0.14), transparent 70%); top: -70px; right: -40px; pointer-events: none; }
     .newsletter-title { font-size: 1.75rem; font-weight: 800; color: #ffffff; margin-bottom: 10px; }
     .newsletter-sub { color: rgba(255,255,255,0.82); margin-bottom: 26px; font-size: 0.94rem; }
     .newsletter-form { display: flex; gap: 10px; max-width: 450px; margin: 0 auto; }
@@ -110,7 +110,7 @@
       .hero-cta .btn { width: 100%; }
       .features-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
       .feature-card { padding: 18px 12px; }
-      .feature-icon { font-size: 1.75rem; margin-bottom: 8px; }
+      .feature-icon { width: 40px; height: 40px; margin-bottom: 10px; }
       .feature-title { font-size: 0.85rem; }
       .feature-desc { font-size: 0.76rem; }
       .newsletter { padding: 34px 20px; border-radius: 22px; }
@@ -122,7 +122,7 @@
 <body>
 
 <div class="top-notice-bar">
-  📍 <strong>Concept Store:</strong> Camino de Oriente, Managua · 🛵 Envíos a todo Nicaragua · ✨ Skincare &amp; Makeup 100% Original
+  <strong>Concept Store:</strong> Camino de Oriente, Managua · Envíos a todo Nicaragua · Skincare &amp; Makeup 100% Original
 </div>
 
 <!-- ===== NAVBAR ===== -->
@@ -143,15 +143,15 @@
       <a href="tienda.html?cat=makeup" class="nav-link">Makeup</a>
       <a href="tienda.html?cat=selfcare" class="nav-link">Self-Care</a>
       <a href="tienda.html?nuevo=true" class="nav-link">Lo Nuevo</a>
-      <a href="#" class="nav-link" onclick="event.preventDefault();openTrackingModal()">📦 Rastrear pedido</a>
+      <a href="#" class="nav-link" onclick="event.preventDefault();openTrackingModal()">Rastrear pedido</a>
     </nav>
 
     <div class="navbar-actions">
-      <button class="cart-btn" id="cartBtn" onclick="window.location='carrito.html'" title="Ver carrito">
-        🛒
+      <button class="cart-btn" id="cartBtn" onclick="window.location='carrito.html'" title="Ver carrito" aria-label="Ver carrito">
+        <svg class="ui-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
         <span class="cart-badge" id="cartBadge">0</span>
       </button>
-      <a href="login.html" class="btn btn-outline btn-sm" data-nav-auth>👤 Ingresar</a>
+      <a href="login.html" class="btn btn-outline btn-sm" data-nav-auth>Ingresar</a>
       <button class="mobile-menu-btn" onclick="toggleMobileNav()" aria-label="Abrir menú">☰</button>
     </div>
   </div>
@@ -161,11 +161,11 @@
 <section class="hero" aria-label="Banner principal">
   <div class="hero-content">
     <div>
-      <div class="hero-eyebrow">✨ Concept Store · Camino de Oriente</div>
+      <div class="hero-eyebrow">Concept Store · Camino de Oriente</div>
       <h1 class="hero-title">Tu rutina auténtica de <span class="text-gradient">Skincare &amp; Makeup</span> en Nicaragua</h1>
       <div class="hero-cta">
         <a href="tienda.html" class="btn btn-primary btn-lg">Explorar catálogo</a>
-        <a href="#" onclick="event.preventDefault();openTrackingModal()" class="btn btn-outline btn-lg">📦 Consultar mi pedido</a>
+        <a href="#" onclick="event.preventDefault();openTrackingModal()" class="btn btn-outline btn-lg">Consultar mi pedido</a>
       </div>
       <div class="hero-stats">
         <div><div class="hero-stat-num" id="statProductos">149+</div><div class="hero-stat-label">Productos originales</div></div>
@@ -176,11 +176,11 @@
     <div class="hero-visual">
       <img class="hero-img-main" src="img/productos/p24_01_s1004_centella_ampoule.jpg" alt="Productos de Skincare y Makeup Shiny Skin" />
       <div class="hero-badge badge-tl">
-        <div class="hero-badge-icon">🇰🇷</div>
+        <div class="hero-badge-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
         <div><div class="hero-badge-text">100% Original</div><div class="hero-badge-sub">Importación directa</div></div>
       </div>
       <div class="hero-badge badge-br">
-        <div class="hero-badge-icon">🛵</div>
+        <div class="hero-badge-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg></div>
         <div><div class="hero-badge-text">Entrega Rápida</div><div class="hero-badge-sub">Domicilio o Retiro en tienda</div></div>
       </div>
     </div>
@@ -221,7 +221,7 @@
         <div class="cat-card-overlay"></div>
         <div class="cat-card-content">
           <div class="cat-card-tag">Línea Principal</div>
-          <div class="cat-card-name">Skincare ✨</div>
+          <div class="cat-card-name">Skincare</div>
           <div class="cat-card-count" id="homeCountSkincare">Ver colección completa</div>
         </div>
       </a>
@@ -246,7 +246,7 @@
         <div class="cat-card-overlay"></div>
         <div class="cat-card-content">
           <div class="cat-card-tag">Color &amp; Glow</div>
-          <div class="cat-card-name">Makeup 💄</div>
+          <div class="cat-card-name">Makeup</div>
         </div>
       </a>
       <a href="tienda.html?cat=selfcare" class="cat-card">
@@ -254,7 +254,7 @@
         <div class="cat-card-overlay"></div>
         <div class="cat-card-content">
           <div class="cat-card-tag">Cuerpo &amp; Cabello</div>
-          <div class="cat-card-name">Self-Care 🛁</div>
+          <div class="cat-card-name">Self-Care</div>
         </div>
       </a>
     </div>
@@ -265,7 +265,7 @@
 <section class="section" style="background: rgba(255,255,255,0.45);" aria-labelledby="featured-title">
   <div class="container">
     <div class="section-header">
-      <div class="section-tag">⭐ Más vendidos</div>
+      <div class="section-tag">Más vendidos</div>
       <h2 class="section-title" id="featured-title">Productos <span class="text-gradient">destacados</span></h2>
       <p class="section-subtitle">Fórmulas favoritas de nuestras clientas con disponibilidad inmediata.</p>
     </div>
@@ -282,7 +282,7 @@
 <section class="section" aria-labelledby="new-title">
   <div class="container">
     <div class="section-header">
-      <div class="section-tag">🆕 Recién llegados</div>
+      <div class="section-tag">Recién llegados</div>
       <h2 class="section-title" id="new-title">Lo <span class="text-gradient">Nuevo</span> en Shiny Skin</h2>
       <p class="section-subtitle">Últimos ingresos importados directamente a nuestro Concept Store.</p>
     </div>
@@ -300,22 +300,22 @@
     </div>
     <div class="features-grid">
       <div class="feature-card">
-        <div class="feature-icon">🇰🇷</div>
+        <div class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
         <div class="feature-title">100% Auténtico</div>
         <div class="feature-desc">Importación verificada de Corea del Sur y EE. UU. con control de lote y vencimiento.</div>
       </div>
       <div class="feature-card">
-        <div class="feature-icon">🏬</div>
+        <div class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/></svg></div>
         <div class="feature-title">Tienda Física + Online</div>
         <div class="feature-desc">Visítanos en Concept Store (Camino de Oriente) o pide desde cualquier departamento.</div>
       </div>
       <div class="feature-card">
-        <div class="feature-icon">🛵</div>
+        <div class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg></div>
         <div class="feature-title">Delivery &amp; Pago al Recibir</div>
         <div class="feature-desc">Paga en efectivo contra entrega (llevamos tu cambio exacto) o por transferencia.</div>
       </div>
       <div class="feature-card">
-        <div class="feature-icon">✨</div>
+        <div class="feature-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg></div>
         <div class="feature-title">Precios Claros</div>
         <div class="feature-desc">Precios finales en Córdobas sin recargos ocultos y atención personalizada en cada pedido.</div>
       </div>
@@ -327,7 +327,7 @@
 <section class="section" aria-labelledby="newsletter-title">
   <div class="container">
     <div class="newsletter">
-      <h2 class="newsletter-title" id="newsletter-title">Únete al Club Shiny Skin ✨</h2>
+      <h2 class="newsletter-title" id="newsletter-title">Únete al Club Shiny Skin</h2>
       <p class="newsletter-sub">Recibe lanzamientos de Skincare &amp; Makeup, reposiciones de stock y descuentos de temporada.</p>
       <form class="newsletter-form" id="newsletterForm" onsubmit="handleNewsletter(event)">
         <input class="newsletter-input" type="email" placeholder="tucorreo@ejemplo.com" required aria-label="Correo electrónico" id="nlEmail" />
@@ -360,7 +360,7 @@
       <div>
         <div class="footer-title">Atención al Cliente</div>
         <div class="footer-links">
-          <a href="#" onclick="event.preventDefault();openTrackingModal()" class="footer-link">📦 Rastrear mi pedido</a>
+          <a href="#" onclick="event.preventDefault();openTrackingModal()" class="footer-link">Rastrear mi pedido</a>
           <a href="carrito.html" class="footer-link">Mi carrito de compras</a>
           <a href="login.html" class="footer-link">Mi Cuenta · Club Shiny</a>
         </div>
@@ -368,10 +368,10 @@
       <div>
         <div class="footer-title">Contacto</div>
         <div class="footer-links">
-          <span class="footer-link">📍 Camino de Oriente, Managua</span>
-          <a id="footerWaLink" href="https://wa.me/50581679324" target="_blank" rel="noopener" class="footer-link">💬 WhatsApp: +505 8167-9324</a>
-          <span class="footer-link">⏰ L–V: 10:00 am – 6:00 pm</span>
-          <span class="footer-link">⏰ Sábados: 10:00 am – 4:00 pm</span>
+          <span class="footer-link">Camino de Oriente, Managua</span>
+          <a id="footerWaLink" href="https://wa.me/50581679324" target="_blank" rel="noopener" class="footer-link">WhatsApp: +505 8167-9324</a>
+          <span class="footer-link">L–V: 10:00 am – 6:00 pm</span>
+          <span class="footer-link">Sábados: 10:00 am – 4:00 pm</span>
         </div>
       </div>
     </div>
@@ -399,13 +399,12 @@ function formatTonoMeta(p) {
   const isAroma = normalizeText(p.linea) === 'selfcare';
   if (n > 1) {
     const sum = typeof getAvailableShadesSummary === 'function' ? getAvailableShadesSummary(p) : { total: n, available: n, tracked: false };
-    const icon = isAroma ? '🌸' : '🎨';
     const word = isAroma ? 'aromas' : 'tonos';
     if (sum.tracked) {
-      if (sum.available === 0) return `${icon} ${n} ${word} (Agotado)`;
-      if (sum.available < n) return `${icon} ${sum.available} de ${n} ${word} con stock`;
+      if (sum.available === 0) return `${n} ${word} (Agotado)`;
+      if (sum.available < n) return `${sum.available} de ${n} ${word} con stock`;
     }
-    return `${icon} ${n} ${word} disponibles`;
+    return `${n} ${word} disponibles`;
   }
   return p.tono || '';
 }
@@ -414,9 +413,9 @@ function formatSizeGroupMeta(p) {
   const sv = Array.isArray(p._sizeVariants) ? p._sizeVariants : [];
   if (sv.length <= 1) return p.tamano || '';
   const labels = sv.map(getSizeVariantLabel).filter(Boolean);
-  if (!p._isSizeGroup) return `✨ ${labels.join(' · ')}`;
-  if (labels.length <= 3) return `📏 ${labels.join(' · ')}`;
-  return `📏 ${labels.length} tamaños (${labels[0]} – ${labels[labels.length - 1]})`;
+  if (!p._isSizeGroup) return labels.join(' · ');
+  if (labels.length <= 3) return labels.join(' · ');
+  return `${labels.length} tamaños (${labels[0]} – ${labels[labels.length - 1]})`;
 }
 
 function renderProductCard(p) {
@@ -432,12 +431,12 @@ function renderProductCard(p) {
   const metaText = [formatSizeGroupMeta(p), formatTonoMeta(p)].filter(Boolean).join(' · ');
   const showFromPrice = multiSize && Number(p._minPrice || 0) < Number(p._maxPrice || 0);
 
-  let ctaLabel = '🛒 Agregar al carrito';
-  let quickIcon = '🛒';
+  let ctaLabel = 'Agregar al carrito';
+  let quickIcon = uiIcon('bag', 15);
   let quickTitle = 'Agregar al carrito';
-  if (multiSize && multiShade) { ctaLabel = '📏 Elegir tamaño y tono'; quickIcon = '📏'; quickTitle = 'Elegir tamaño y tono'; }
-  else if (multiSize) { ctaLabel = p._isSizeGroup ? '📏 Elegir tamaño' : '✨ Elegir versión'; quickIcon = p._isSizeGroup ? '📏' : '✨'; quickTitle = p._isSizeGroup ? 'Elegir tamaño' : 'Elegir versión'; }
-  else if (multiShade) { ctaLabel = isAroma ? '🌸 Elegir aroma' : '🎨 Elegir tono'; quickIcon = isAroma ? '🌸' : '🎨'; quickTitle = isAroma ? 'Elegir aroma' : 'Elegir tono'; }
+  if (multiSize && multiShade) { ctaLabel = 'Elegir tamaño y tono'; quickIcon = uiIcon('sliders', 15); quickTitle = 'Elegir tamaño y tono'; }
+  else if (multiSize) { ctaLabel = p._isSizeGroup ? 'Elegir tamaño' : 'Elegir versión'; quickIcon = uiIcon('sliders', 15); quickTitle = p._isSizeGroup ? 'Elegir tamaño' : 'Elegir versión'; }
+  else if (multiShade) { ctaLabel = isAroma ? 'Elegir aroma' : 'Elegir tono'; quickIcon = uiIcon('sliders', 15); quickTitle = isAroma ? 'Elegir aroma' : 'Elegir tono'; }
 
   return `
   <article class="product-card fade-in" data-product-id="${p.id}">
@@ -453,8 +452,8 @@ function renderProductCard(p) {
       <div class="product-card-actions">
         ${!agotado ? ((multiSize || multiShade)
           ? `<a href="producto.html?id=${p.id}" class="product-action-btn" title="${quickTitle}">${quickIcon}</a>`
-          : `<button class="product-action-btn" onclick="addToCart(${p.id}, event)" title="Agregar al carrito">🛒</button>`) : ''}
-        <a href="producto.html?id=${p.id}" class="product-action-btn" title="Ver detalles">👁</a>
+          : `<button class="product-action-btn" onclick="addToCart(${p.id}, event)" title="Agregar al carrito">${uiIcon('bag', 15)}</button>`) : ''}
+        <a href="producto.html?id=${p.id}" class="product-action-btn" title="Ver detalles">${uiIcon('eye', 15)}</a>
       </div>
     </div>
     <div class="product-card-body">
@@ -470,7 +469,7 @@ function renderProductCard(p) {
       ${!agotado && (multiSize || multiShade)
         ? `<a href="producto.html?id=${p.id}" class="btn-add-cart" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">${ctaLabel}</a>`
         : `<button class="btn-add-cart" onclick="addToCart(${p.id}, event)" ${agotado ? 'disabled' : ''}>
-            ${agotado ? 'Sin existencias' : '🛒 Agregar al carrito'}
+            ${agotado ? 'Sin existencias' : 'Agregar al carrito'}
           </button>`
       }
     </div>
@@ -542,7 +541,7 @@ initHome();
     const wa = getStoreWhatsApp();
     link.href = `https://wa.me/${wa}`;
     const pretty = wa.length === 11 && wa.startsWith('505') ? `+505 ${wa.slice(3, 7)}-${wa.slice(7)}` : `+${wa}`;
-    link.textContent = `💬 WhatsApp: ${pretty}`;
+    link.textContent = `WhatsApp: ${pretty}`;
   }
 })();
 </script>

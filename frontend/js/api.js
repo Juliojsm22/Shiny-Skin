@@ -103,6 +103,67 @@ function escapeHtml(val) {
     .replace(/'/g, '&#39;');
 }
 
+// ---- Íconos SVG minimalistas (monocromos, estilo editorial) ----
+const UI_ICON_PATHS = {
+  bag: '<path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>',
+  cart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+  search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  user: '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  volume: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
+  volumeOff: '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/>',
+  check: '<polyline points="20 6 9 17 4 12"/>',
+  checkCircle: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+  edit: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+  eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+  printer: '<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
+  lock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  unlock: '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/>',
+  shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+  key: '<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/>',
+  truck: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+  store: '<path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/>',
+  home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+  tag: '<path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/>',
+  star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+  award: '<circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/>',
+  fileText: '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/>',
+  chart: '<path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>',
+  barChart: '<line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/>',
+  receipt: '<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>',
+  package: '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+  layers: '<polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/>',
+  wallet: '<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>',
+  creditCard: '<rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/>',
+  dollar: '<line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  calendar: '<rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>',
+  mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+  message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+  sliders: '<line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+  plane: '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>',
+  droplet: '<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>',
+  database: '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>',
+  percent: '<line x1="19" x2="5" y1="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+  external: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>'
+};
+
+function uiIcon(name, size = 16) {
+  const path = UI_ICON_PATHS[name] || UI_ICON_PATHS.info;
+  return `<svg class="ui-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+}
+
 // ---- Normalización segura de números de WhatsApp (Nicaragua + Internacional) ----
 function formatWhatsAppPhone(rawPhone) {
   const raw = String(rawPhone || '').trim();
@@ -2451,10 +2512,14 @@ function showToast(msg, type = 'info') {
     container.className = 'toast-container';
     document.body.appendChild(container);
   }
-  const icons = { success: '✅', error: '⚠️', info: '✨' };
+  const icons = {
+    success: uiIcon('checkCircle', 16),
+    error: uiIcon('alert', 16),
+    info: uiIcon('info', 16)
+  };
   const toast = document.createElement('div');
   toast.className = `toast toast-${type}`;
-  toast.innerHTML = `<span>${icons[type] || '✨'}</span><span>${escapeHtml(msg)}</span>`;
+  toast.innerHTML = `<span style="display:inline-flex;align-items:center;flex-shrink:0;">${icons[type] || uiIcon('info', 16)}</span><span>${escapeHtml(msg)}</span>`;
   container.appendChild(toast);
   setTimeout(() => {
     toast.style.opacity = '0';
@@ -2648,7 +2713,7 @@ function applyPromoCoupon(rawCode) {
     label: activePromo.descripcion
   };
   localStorage.setItem('sisco_coupon', JSON.stringify(applied));
-  showToast(`🎉 Descuento ${applied.code} (-${applied.pct}%) aplicado`, 'success');
+  showToast(`Descuento ${applied.code} (-${applied.pct}%) aplicado`, 'success');
   return applied;
 }
 
@@ -2672,7 +2737,7 @@ async function openTrackingModal(prefill = '') {
     modal.innerHTML = `
       <div class="modal" style="max-width:520px;">
         <div class="modal-header">
-          <div class="modal-title">📦 Rastrear mi pedido</div>
+          <div class="modal-title">Rastrear mi pedido</div>
           <button class="modal-close" onclick="document.getElementById('globalTrackingModal').classList.remove('active')">✕</button>
         </div>
         <p style="font-size:0.86rem;color:var(--color-text-muted);margin-bottom:12px;">Ingresa tu código de pedido (ej: <strong>SS-000101</strong>) para ver el estado en tiempo real:</p>
@@ -2694,7 +2759,7 @@ async function openTrackingModal(prefill = '') {
   if (pillsBox) {
     if (myOrders.length) {
       pillsBox.innerHTML = `
-        <div style="font-size:0.75rem;color:var(--color-text-muted);margin-bottom:6px;font-weight:600;">📋 Tus pedidos recientes en este dispositivo:</div>
+        <div style="font-size:0.75rem;color:var(--color-text-muted);margin-bottom:6px;font-weight:600;">Tus pedidos recientes en este dispositivo:</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           ${myOrders.slice(0, 5).map(o => `
             <button type="button" class="badge badge-primary" style="cursor:pointer;border:none;padding:5px 10px;" onclick="document.getElementById('trackingCodeInput').value='${escapeHtml(o.numero_pedido)}';submitOrderTracking();">
@@ -2722,11 +2787,11 @@ async function submitOrderTracking(e) {
   try {
     const o = await api.pedidos.seguimiento(code);
     const labels = {
-      pendiente: '⏳ Pendiente de confirmación',
-      confirmado: '✅ Confirmado — En preparación',
-      en_camino: '🛵 En camino con motorizado',
-      entregado: '🎉 Entregado satisfactoriamente',
-      cancelado: '❌ Pedido cancelado'
+      pendiente: 'Pendiente de confirmación',
+      confirmado: 'Confirmado — En preparación',
+      en_camino: 'En camino con motorizado',
+      entregado: 'Entregado satisfactoriamente',
+      cancelado: 'Pedido cancelado'
     };
     const itemsHtml = (o.items || []).map(it => `<div style="font-size:0.78rem;color:var(--color-text-muted);">• ${it.cantidad}x ${escapeHtml(it.nombre_producto)} (${formatCurrency(it.subtotal)})</div>`).join('');
     box.innerHTML = `
@@ -2738,7 +2803,7 @@ async function submitOrderTracking(e) {
         <div style="font-size:0.84rem;color:var(--color-text-muted);line-height:1.7;">
           <div><strong>Cliente:</strong> ${escapeHtml(o.nombre_cliente)}</div>
           <div><strong>Modalidad:</strong> ${o.metodo_entrega === 'retiro' ? 'Retiro en Concept Store' : 'Envío a domicilio'}</div>
-          ${o.motorizado_nombre ? `<div><strong>Motorizado:</strong> 🛵 ${escapeHtml(o.motorizado_nombre)}</div>` : ''}
+          ${o.motorizado_nombre ? `<div><strong>Motorizado:</strong> ${escapeHtml(o.motorizado_nombre)}</div>` : ''}
           <div><strong>Total:</strong> <strong style="color:var(--color-primary-darker);">${formatCurrency(o.total)}</strong></div>
           <div><strong>Fecha:</strong> ${formatDateTime(o.fecha)}</div>
           ${itemsHtml ? `<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--color-surface-3);"><strong>Productos:</strong>${itemsHtml}</div>` : ''}
@@ -2763,7 +2828,7 @@ function openSkinQuizModal() {
     modal.innerHTML = `
       <div class="modal" style="max-width:580px;max-height:90vh;overflow-y:auto;">
         <div class="modal-header">
-          <div class="modal-title">✨ Asesor Skincare: Descubre tu Rutina Ideal</div>
+          <div class="modal-title">Asesor Skincare: Descubre tu Rutina Ideal</div>
           <button class="modal-close" onclick="document.getElementById('skinQuizModal').classList.remove('active')">✕</button>
         </div>
         <p style="font-size:0.86rem;color:var(--color-text-muted);margin-bottom:14px;">
@@ -2773,21 +2838,21 @@ function openSkinQuizModal() {
           <div class="form-group" style="margin-bottom:14px;">
             <label class="form-label">1. ¿Cómo sientes tu piel habitualmente?</label>
             <select id="quizSkinType" class="form-control">
-              <option value="sensible">🌿 Sensible, con rojeces o irritación fácil</option>
-              <option value="grasa">💧 Mixta a grasa, con brillo o poros visibles</option>
-              <option value="seca">✨ Seca, tirante o falta de elasticidad</option>
-              <option value="manchas">☀️ Opaca, con manchas o tono desigual</option>
+              <option value="sensible">Sensible, con rojeces o irritación fácil</option>
+              <option value="grasa">Mixta a grasa, con brillo o poros visibles</option>
+              <option value="seca">Seca, tirante o falta de elasticidad</option>
+              <option value="manchas">Opaca, con manchas o tono desigual</option>
             </select>
           </div>
           <div class="form-group" style="margin-bottom:16px;">
             <label class="form-label">2. ¿Qué objetivo deseas priorizar hoy?</label>
             <select id="quizGoal" class="form-control">
-              <option value="rutina">🧴 Rutina Coreana Completa (Limpieza + Tratamiento + SPF)</option>
-              <option value="hidratacion">💎 Efecto Glass Skin (Hidratación & Regeneración)</option>
-              <option value="makeup">💄 Protección Solar + Makeup Coreano Luminoso</option>
+              <option value="rutina">Rutina Coreana Completa (Limpieza + Tratamiento + SPF)</option>
+              <option value="hidratacion">Efecto Glass Skin (Hidratación & Regeneración)</option>
+              <option value="makeup">Protección Solar + Makeup Coreano Luminoso</option>
             </select>
           </div>
-          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">🔍 Obtener mi recomendación personalizada</button>
+          <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">Obtener mi recomendación personalizada</button>
         </form>
         <div id="quizResultsContainer" style="margin-top:18px;"></div>
       </div>`;
@@ -2825,7 +2890,7 @@ async function runSkinQuiz(e) {
   box.innerHTML = `
     <div style="background:var(--color-surface-2);border:1px solid var(--color-surface-3);border-radius:var(--radius-md);padding:14px;">
       <div class="flex-between" style="margin-bottom:10px;">
-        <strong style="color:var(--color-primary-darker);font-size:0.9rem;">🎯 Tu Rutina Recomendada (${lastQuizRecommendations.length} pasos)</strong>
+        <strong style="color:var(--color-primary-darker);font-size:0.9rem;">Tu Rutina Recomendada (${lastQuizRecommendations.length} pasos)</strong>
         <span class="badge badge-primary">Total: ${formatCurrency(totalPack)}</span>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px;">
@@ -2841,7 +2906,7 @@ async function runSkinQuiz(e) {
           </div>`).join('')}
       </div>
       <button type="button" class="btn btn-primary" style="width:100%;margin-top:12px;justify-content:center;" onclick="addAllQuizToCart()">
-        🛒 Agregar los ${lastQuizRecommendations.length} productos al carrito (${formatCurrency(totalPack)})
+        Agregar los ${lastQuizRecommendations.length} productos al carrito (${formatCurrency(totalPack)})
       </button>
     </div>`;
 }
@@ -2857,7 +2922,7 @@ function addQuizProdToCart(id) {
     cart.push({ id: p.id, nombre: p.nombre, marca: p.marca, precio: p.precio_final, imagen: resolveImageUrl(p.imagen_url), cantidad: 1, stock_max: p.stock });
   }
   saveCart(cart);
-  showToast(`${p.nombre} añadido a tu carrito ✨`, 'success');
+  showToast(`${p.nombre} añadido a tu carrito`, 'success');
 }
 
 function addAllQuizToCart() {
@@ -2866,7 +2931,7 @@ function addAllQuizToCart() {
   showToast('¡Rutina de Skincare completa añadida al carrito!', 'success');
 }
 
-// ---- Modal "⭐ Mis Puntos Club Shiny" para clientas con sesión iniciada ----
+// ---- Modal "Mis Puntos Club Shiny" para clientas con sesión iniciada ----
 async function openMyPointsModal() {
   let modal = document.getElementById('globalMyPointsModal');
   if (!modal) {
@@ -2884,7 +2949,7 @@ async function openMyPointsModal() {
     modal.innerHTML = `
       <div class="modal" style="max-width:480px;">
         <div class="modal-header">
-          <div class="modal-title">⭐ Club Shiny Points</div>
+          <div class="modal-title">Club Shiny Points</div>
           <button class="modal-close" onclick="document.getElementById('globalMyPointsModal').classList.remove('active')">✕</button>
         </div>
         <p style="font-size:0.9rem;color:var(--color-text-muted);margin-bottom:16px;">Inicia sesión o crea tu cuenta gratis para empezar a acumular puntos en cada compra web y en tienda física.</p>
@@ -2898,12 +2963,12 @@ async function openMyPointsModal() {
 
   const cfg = account.config || config || { cordobas_por_punto: 36.62, puntos_por_canje: 250, valor_canje_usd: 10, valor_canje_cordobas: 366.2 };
   const movs = account.movimientos || [];
-  const txIcons = { ganado: '⭐', canjeado: '🎁', reversion: '↩️', ajuste: '✨' };
+  const txIcons = { ganado: uiIcon('star', 13), canjeado: uiIcon('tag', 13), reversion: uiIcon('refresh', 13), ajuste: uiIcon('sliders', 13) };
 
   modal.innerHTML = `
     <div class="modal" style="max-width:540px;">
       <div class="modal-header">
-        <div class="modal-title">⭐ Mi Cuenta · Club Shiny Points</div>
+        <div class="modal-title">Mi Cuenta · Club Shiny Points</div>
         <button class="modal-close" onclick="document.getElementById('globalMyPointsModal').classList.remove('active')">✕</button>
       </div>
 
@@ -2911,15 +2976,15 @@ async function openMyPointsModal() {
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
           <div>
             <div style="font-size:0.75rem;opacity:0.8;text-transform:uppercase;letter-spacing:0.8px;">Saldo Disponible</div>
-            <div style="font-family:'Poppins',sans-serif;font-size:2.1rem;font-weight:800;line-height:1.1;margin-top:2px;">⭐ ${account.puntos_saldo} pts</div>
+            <div style="font-family:'Poppins',sans-serif;font-size:2.1rem;font-weight:800;line-height:1.1;margin-top:2px;">${account.puntos_saldo} pts</div>
             <div style="font-size:0.8rem;opacity:0.9;margin-top:4px;">${escapeHtml(account.nombre)} ${account.telefono ? `· ${escapeHtml(account.telefono)}` : ''}</div>
           </div>
           <div style="text-align:right;">
             ${account.bloques_disponibles >= 1
-              ? `<span style="display:inline-block;background:#10b981;color:#fff;padding:5px 12px;border-radius:99px;font-size:0.76rem;font-weight:800;">🎁 ${formatCurrency(account.descuento_disponible)} ($${account.descuento_disponible_usd}) listo para canjear</span>`
+              ? `<span style="display:inline-block;background:#10b981;color:#fff;padding:5px 12px;border-radius:99px;font-size:0.76rem;font-weight:800;">${formatCurrency(account.descuento_disponible)} ($${account.descuento_disponible_usd}) listo para canjear</span>`
               : `<span style="display:inline-block;background:rgba(255,255,255,0.18);color:#fff;padding:5px 12px;border-radius:99px;font-size:0.74rem;font-weight:700;">Faltan ${account.faltan_puntos} pts para tu canje</span>`}
             ${account.puntos_pendientes > 0
-              ? `<div style="font-size:0.74rem;color:#fde68a;margin-top:6px;">⏳ +${account.puntos_pendientes} pts por acreditar al entregar</div>`
+              ? `<div style="font-size:0.74rem;color:#fde68a;margin-top:6px;">+${account.puntos_pendientes} pts por acreditar al entregar</div>`
               : ''}
           </div>
         </div>
@@ -2947,7 +3012,7 @@ async function openMyPointsModal() {
         ${movs.length ? movs.map(m => `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--color-surface-2);font-size:0.8rem;">
             <div style="min-width:0;">
-              <div style="font-weight:600;color:var(--color-text);">${txIcons[m.tipo] || '⭐'} ${escapeHtml(m.descripcion || m.tipo)}</div>
+              <div style="font-weight:600;color:var(--color-text);display:flex;align-items:center;gap:6px;">${txIcons[m.tipo] || uiIcon('star', 13)} <span>${escapeHtml(m.descripcion || m.tipo)}</span></div>
               <div style="font-size:0.71rem;color:var(--color-text-light);">${formatDateTime(m.fecha)}</div>
             </div>
             <div style="font-weight:800;white-space:nowrap;color:${m.puntos >= 0 ? 'var(--color-success)' : 'var(--color-danger)'};">
@@ -2957,8 +3022,8 @@ async function openMyPointsModal() {
       </div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-ghost btn-sm" style="color:var(--color-danger);" onclick="clearActiveSession();showToast('Sesión cerrada correctamente','info');setTimeout(()=>window.location.reload(),450);">🚪 Cerrar sesión</button>
-        <a href="tienda.html" class="btn btn-primary btn-sm">🛍️ Seguir comprando</a>
+        <button type="button" class="btn btn-ghost btn-sm" style="color:var(--color-danger);" onclick="clearActiveSession();showToast('Sesión cerrada correctamente','info');setTimeout(()=>window.location.reload(),450);">${uiIcon('logout', 14)} Cerrar sesión</button>
+        <a href="tienda.html" class="btn btn-primary btn-sm">Seguir comprando</a>
       </div>
     </div>
   `;
@@ -2973,7 +3038,7 @@ function initPublicNavbar() {
     a.setAttribute('data-skin-quiz', '');
     a.className = 'nav-link';
     a.style.cssText = 'color:var(--color-primary-dark);font-weight:700;';
-    a.textContent = '✨ Test de Piel';
+    a.textContent = 'Test de Piel';
     a.onclick = (ev) => { ev.preventDefault(); openSkinQuizModal(); };
     nav.appendChild(a);
   }
@@ -2986,16 +3051,16 @@ function initPublicNavbar() {
   if (adminLink) {
     if (token && user && user.rol === 'admin') {
       adminLink.href = 'admin/dashboard.html';
-      adminLink.innerHTML = '⚙️ Panel SISCO';
+      adminLink.innerHTML = `${uiIcon('settings', 14)} Panel SISCO`;
       adminLink.className = 'btn btn-primary btn-sm';
     } else if (token && user && user.rol === 'vendedor') {
       adminLink.href = 'admin/pedidos.html';
-      adminLink.innerHTML = '🛍️ Panel Ventas';
+      adminLink.innerHTML = `${uiIcon('bag', 14)} Panel Ventas`;
       adminLink.className = 'btn btn-primary btn-sm';
     } else if (token && user) {
       const firstName = (user.nombre || 'Cuenta').split(' ')[0];
       adminLink.href = '#';
-      adminLink.textContent = `⭐ ${firstName}`;
+      adminLink.innerHTML = `${uiIcon('user', 14)} ${escapeHtml(firstName)}`;
       adminLink.title = 'Ver mis puntos Club Shiny y cuenta';
       adminLink.className = 'btn btn-outline btn-sm';
       adminLink.onclick = (ev) => {
@@ -3004,12 +3069,12 @@ function initPublicNavbar() {
       };
       fetchLoyaltyStatus().then(({ account }) => {
         if (account && adminLink) {
-          adminLink.textContent = `⭐ ${account.puntos_saldo} pts · ${firstName}`;
+          adminLink.innerHTML = `${uiIcon('award', 14)} ${account.puntos_saldo} pts · ${escapeHtml(firstName)}`;
         }
       }).catch(() => {});
     } else {
       adminLink.href = 'login.html';
-      adminLink.innerHTML = '👤 Ingresar';
+      adminLink.innerHTML = `${uiIcon('user', 14)} Ingresar`;
       adminLink.className = 'btn btn-outline btn-sm';
     }
   }
@@ -3020,7 +3085,7 @@ function initPublicNavbar() {
     if (!bar || !promo || !promo.activo || bar.querySelector('[data-promo-notice]')) return;
     const span = document.createElement('span');
     span.setAttribute('data-promo-notice', '1');
-    span.innerHTML = ` · 🎉 <strong>${escapeHtml(promo.porcentaje)}% OFF</strong> en toda la tienda con el código <strong>${escapeHtml(promo.codigo)}</strong>`;
+    span.innerHTML = ` · <strong>${escapeHtml(promo.porcentaje)}% OFF</strong> en toda la tienda con el código <strong>${escapeHtml(promo.codigo)}</strong>`;
     bar.appendChild(span);
   }).catch(() => {});
 }

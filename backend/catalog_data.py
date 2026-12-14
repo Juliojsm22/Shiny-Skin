@@ -27,30 +27,30 @@ DEFAULT_STOCK_MINIMO = 5
 
 CATEGORIES_DATA = [
     # Líneas principales (parent_id = None)
-    {'nombre': 'Skincare', 'linea': 'Skincare', 'parent': None, 'icono': '✨', 'descripcion': 'Rutina facial y dermocosmética'},
-    {'nombre': 'Makeup', 'linea': 'Makeup', 'parent': None, 'icono': '💄', 'descripcion': 'Maquillaje de rostro, labios, ojos y herramientas'},
-    {'nombre': 'Selfcare', 'linea': 'Selfcare', 'parent': None, 'icono': '🛁', 'descripcion': 'Cuidado capilar, body mists, exfoliantes y lociones corporales'},
+    {'nombre': 'Skincare', 'linea': 'Skincare', 'parent': None, 'icono': '', 'descripcion': 'Rutina facial y dermocosmética'},
+    {'nombre': 'Makeup', 'linea': 'Makeup', 'parent': None, 'icono': '', 'descripcion': 'Maquillaje de rostro, labios, ojos y herramientas'},
+    {'nombre': 'Selfcare', 'linea': 'Selfcare', 'parent': None, 'icono': '', 'descripcion': 'Cuidado capilar, body mists, exfoliantes y lociones corporales'},
 
     # Subcategorías Skincare
-    {'nombre': 'Limpiadores', 'linea': 'Skincare', 'parent': 'Skincare', 'icono': '💧', 'descripcion': 'Geles, espumas, aceites limpiadores y agua micelar'},
-    {'nombre': 'Sueros & Esencias', 'linea': 'Skincare', 'parent': 'Skincare', 'icono': '🧪', 'descripcion': 'Sérums, ampoules, retinol y tratamientos concentrados'},
-    {'nombre': 'Hidratantes & Cremas', 'linea': 'Skincare', 'parent': 'Skincare', 'icono': '🧴', 'descripcion': 'Cremas faciales, lociones, contornos de ojos y bálsamos'},
-    {'nombre': 'Protectores Solares', 'linea': 'Skincare', 'parent': 'Skincare', 'icono': '☀️', 'descripcion': 'Protectores solares fluidos, en barra y con color'},
-    {'nombre': 'Mascarillas & Parches', 'linea': 'Skincare', 'parent': 'Skincare', 'icono': '🌿', 'descripcion': 'Sheet masks, mascarillas de arcilla y parches hidrocoloides'},
-    {'nombre': 'Tónicos', 'linea': 'Skincare', 'parent': 'Skincare', 'icono': '💦', 'descripcion': 'Tónicos exfoliantes, iluminadores y calmantes'},
-    {'nombre': 'Sets & Kits', 'linea': 'Skincare', 'parent': 'Skincare', 'icono': '🎁', 'descripcion': 'Sets, dúos y travel kits de rutina facial'},
+    {'nombre': 'Limpiadores', 'linea': 'Skincare', 'parent': 'Skincare', 'icono': '', 'descripcion': 'Geles, espumas, aceites limpiadores y agua micelar'},
+    {'nombre': 'Sueros & Esencias', 'linea': 'Skincare', 'parent': 'Skincare', 'icono': '', 'descripcion': 'Sérums, ampoules, retinol y tratamientos concentrados'},
+    {'nombre': 'Hidratantes & Cremas', 'linea': 'Skincare', 'parent': 'Skincare', 'icono': '', 'descripcion': 'Cremas faciales, lociones, contornos de ojos y bálsamos'},
+    {'nombre': 'Protectores Solares', 'linea': 'Skincare', 'parent': 'Skincare', 'icono': '', 'descripcion': 'Protectores solares fluidos, en barra y con color'},
+    {'nombre': 'Mascarillas & Parches', 'linea': 'Skincare', 'parent': 'Skincare', 'icono': '', 'descripcion': 'Sheet masks, mascarillas de arcilla y parches hidrocoloides'},
+    {'nombre': 'Tónicos', 'linea': 'Skincare', 'parent': 'Skincare', 'icono': '', 'descripcion': 'Tónicos exfoliantes, iluminadores y calmantes'},
+    {'nombre': 'Sets & Kits', 'linea': 'Skincare', 'parent': 'Skincare', 'icono': '', 'descripcion': 'Sets, dúos y travel kits de rutina facial'},
 
     # Subcategorías Makeup
-    {'nombre': 'Labios', 'linea': 'Makeup', 'parent': 'Makeup', 'icono': '💋', 'descripcion': 'Lip oils, tintas, glosses, labiales, delineadores y bálsamos'},
-    {'nombre': 'Rostro', 'linea': 'Makeup', 'parent': 'Makeup', 'icono': '🫧', 'descripcion': 'Bases, BB creams, cushions, correctores, rubores, polvos y fijadores'},
-    {'nombre': 'Cejas & Ojos', 'linea': 'Makeup', 'parent': 'Makeup', 'icono': '👁️', 'descripcion': 'Delineadores, máscaras de pestañas y geles/lápices de cejas'},
-    {'nombre': 'Brochas & Accesorios', 'linea': 'Makeup', 'parent': 'Makeup', 'icono': '🖌️', 'descripcion': 'Sets de brochas y herramientas profesionales'},
+    {'nombre': 'Labios', 'linea': 'Makeup', 'parent': 'Makeup', 'icono': '', 'descripcion': 'Lip oils, tintas, glosses, labiales, delineadores y bálsamos'},
+    {'nombre': 'Rostro', 'linea': 'Makeup', 'parent': 'Makeup', 'icono': '', 'descripcion': 'Bases, BB creams, cushions, correctores, rubores, polvos y fijadores'},
+    {'nombre': 'Cejas & Ojos', 'linea': 'Makeup', 'parent': 'Makeup', 'icono': '', 'descripcion': 'Delineadores, máscaras de pestañas y geles/lápices de cejas'},
+    {'nombre': 'Brochas & Accesorios', 'linea': 'Makeup', 'parent': 'Makeup', 'icono': '', 'descripcion': 'Sets de brochas y herramientas profesionales'},
 
     # Subcategorías Selfcare
-    {'nombre': 'Cuidado Capilar', 'linea': 'Selfcare', 'parent': 'Selfcare', 'icono': '💆‍♀️', 'descripcion': 'Aceites fortalecedores y tratamientos proteicos capilares'},
-    {'nombre': 'Fragancias & Mists', 'linea': 'Selfcare', 'parent': 'Selfcare', 'icono': '🌸', 'descripcion': 'Perfume mists y brumas corporales'},
-    {'nombre': 'Exfoliantes Corporales', 'linea': 'Selfcare', 'parent': 'Selfcare', 'icono': '🫧', 'descripcion': 'Exfoliantes corporales de azúcar y manteca de karité'},
-    {'nombre': 'Cremas Corporales', 'linea': 'Selfcare', 'parent': 'Selfcare', 'icono': '🥥', 'descripcion': 'Lociones hidratantes corporales de larga duración'},
+    {'nombre': 'Cuidado Capilar', 'linea': 'Selfcare', 'parent': 'Selfcare', 'icono': '', 'descripcion': 'Aceites fortalecedores y tratamientos proteicos capilares'},
+    {'nombre': 'Fragancias & Mists', 'linea': 'Selfcare', 'parent': 'Selfcare', 'icono': '', 'descripcion': 'Perfume mists y brumas corporales'},
+    {'nombre': 'Exfoliantes Corporales', 'linea': 'Selfcare', 'parent': 'Selfcare', 'icono': '', 'descripcion': 'Exfoliantes corporales de azúcar y manteca de karité'},
+    {'nombre': 'Cremas Corporales', 'linea': 'Selfcare', 'parent': 'Selfcare', 'icono': '', 'descripcion': 'Lociones hidratantes corporales de larga duración'},
 ]
 
 BRANDS_DATA = [

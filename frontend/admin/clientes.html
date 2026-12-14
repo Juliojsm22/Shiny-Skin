@@ -15,10 +15,10 @@
 
 <div class="admin-main">
   <header class="admin-topbar">
-    <div class="topbar-title">👥 Cartera de Clientes e Historial (HU-05)</div>
+    <div class="topbar-title">Cartera de Clientes e Historial (HU-05)</div>
     <div class="topbar-actions">
-      <button type="button" class="btn-admin-secondary" data-admin-only onclick="exportClientsCSV()">📊 Exportar Excel</button>
-      <button class="btn-admin-primary" onclick="openClientModal()">➕ Registrar Cliente</button>
+      <button type="button" class="btn-admin-secondary" data-admin-only onclick="exportClientsCSV()">Exportar Excel</button>
+      <button class="btn-admin-primary" onclick="openClientModal()">+ Registrar Cliente</button>
     </div>
   </header>
 
@@ -26,22 +26,22 @@
 
     <div class="kpi-grid">
       <div class="kpi-card blue">
-        <div class="kpi-icon">👥</div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
         <div class="kpi-value" id="cliTotal">0</div>
         <div class="kpi-label">Clientes Registrados</div>
       </div>
       <div class="kpi-card green">
-        <div class="kpi-icon">🔁</div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></div>
         <div class="kpi-value" id="cliRecurrentes">0</div>
         <div class="kpi-label">Clientes con Compras</div>
       </div>
       <div class="kpi-card gold" data-admin-only>
-        <div class="kpi-icon">💎</div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
         <div class="kpi-value" id="cliVolumen">C$ 0.00</div>
         <div class="kpi-label">Compras Acumuladas</div>
       </div>
       <div class="kpi-card pink" data-admin-only>
-        <div class="kpi-icon">🧾</div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/></svg></div>
         <div class="kpi-value" id="cliTicket">C$ 0.00</div>
         <div class="kpi-label">Valor Promedio por Cliente</div>
       </div>
@@ -50,7 +50,7 @@
     <div class="actions-bar">
       <div class="actions-bar-left">
         <div class="search-wrapper">
-          <span class="search-icon">🔍</span>
+          <span class="search-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
           <input class="search-input-admin" type="text" id="cliSearch" placeholder="Buscar por nombre, teléfono o dirección..." oninput="loadClients()" />
         </div>
       </div>
@@ -113,7 +113,7 @@
       </div>
       <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
         <button type="button" class="btn-admin-secondary" onclick="document.getElementById('clientModal').classList.remove('active')">Cancelar</button>
-        <button type="submit" class="btn-admin-primary">💾 Guardar Cliente</button>
+        <button type="submit" class="btn-admin-primary">Guardar Cliente</button>
       </div>
     </form>
   </div>
@@ -170,10 +170,10 @@ function renderClients() {
       <tr>
         <td>
           <div class="table-product-name">${c.nombre}</div>
-          ${c.notas ? `<div class="table-product-sku">✨ ${c.notas}</div>` : ''}
+          ${c.notas ? `<div class="table-product-sku">${c.notas}</div>` : ''}
         </td>
         <td>
-          ${c.telefono ? `<a href="${waUrl}" target="_blank" style="color:#34d399;font-weight:600;">💬 ${c.telefono}</a>` : '—'}
+          ${c.telefono ? `<a href="${waUrl}" target="_blank" style="color:#34d399;font-weight:600;">${c.telefono}</a>` : '—'}
         </td>
         <td style="font-size:0.82rem;">${c.email || '—'}</td>
         <td style="font-size:0.8rem;max-width:220px;">${c.direccion || '—'}</td>
@@ -181,9 +181,9 @@ function renderClients() {
         <td style="font-weight:700;color:#34d399;">${formatCurrency(c.total_compras || 0)}</td>
         <td>
           <div style="display:flex;gap:6px;">
-            <button class="btn-table btn-table-view" onclick="viewClientHistory(${c.id})">📜 Pedidos</button>
-            <button class="btn-table btn-table-edit" onclick="editClient(${c.id})">✏️</button>
-            ${window.IS_ADMIN ? `<button class="btn-table btn-table-delete" onclick="deleteClient(${c.id})" title="Eliminar cliente">🗑</button>` : ''}
+            <button class="btn-table btn-table-view" onclick="viewClientHistory(${c.id})">Pedidos</button>
+            <button class="btn-table btn-table-edit" onclick="editClient(${c.id})" title="Editar cliente">${uiIcon('edit', 13)}</button>
+            ${window.IS_ADMIN ? `<button class="btn-table btn-table-delete" onclick="deleteClient(${c.id})" title="Eliminar cliente">${uiIcon('trash', 13)}</button>` : ''}
           </div>
         </td>
       </tr>`;
@@ -192,7 +192,7 @@ function renderClients() {
 
 function openClientModal(c = null) {
   document.getElementById('cliId').value = c ? c.id : '';
-  document.getElementById('cliModalTitle').textContent = c ? '✏️ Editar Cliente' : '➕ Registrar Cliente';
+  document.getElementById('cliModalTitle').textContent = c ? 'Editar Cliente' : 'Registrar Cliente';
   document.getElementById('cNombre').value = c ? c.nombre : '';
   document.getElementById('cTel').value = c ? (c.telefono || '') : '';
   document.getElementById('cEmail').value = c ? (c.email || '') : '';

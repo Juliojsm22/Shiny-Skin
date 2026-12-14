@@ -134,12 +134,12 @@
 
 <div class="admin-main">
   <header class="admin-topbar">
-    <div class="topbar-title">🛍️ Compras &amp; Control de Pagos (Cuentas por Pagar)</div>
+    <div class="topbar-title">Compras &amp; Control de Pagos (Cuentas por Pagar)</div>
     <div class="topbar-actions">
-      <a href="gastos.html" class="btn-admin-secondary" style="text-decoration:none;">💸 Gastos Operativos</a>
-      <a href="cierre-mes.html" class="btn-admin-secondary" style="text-decoration:none;">📑 Cierre de Mes</a>
-      <button type="button" class="btn-admin-secondary" onclick="exportComprasCSV()">📊 Exportar CSV</button>
-      <button type="button" class="btn-admin-primary" onclick="openPurchaseModal()">➕ Registrar Compra</button>
+      <a href="gastos.html" class="btn-admin-secondary" style="text-decoration:none;">Gastos Operativos</a>
+      <a href="cierre-mes.html" class="btn-admin-secondary" style="text-decoration:none;">Cierre de Mes</a>
+      <button type="button" class="btn-admin-secondary" onclick="exportComprasCSV()">Exportar CSV</button>
+      <button type="button" class="btn-admin-primary" onclick="openPurchaseModal()">+ Registrar Compra</button>
     </div>
   </header>
 
@@ -148,25 +148,25 @@
     <!-- 4 KPIs Contables -->
     <div class="kpi-grid">
       <div class="kpi-card blue">
-        <div class="kpi-icon">🛍️</div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
         <div class="kpi-value" id="kpiComprasMesUsd">$0.00</div>
         <div class="kpi-label">Comprado en el Mes</div>
         <div class="kpi-change" style="color:#7dd3fc;" id="kpiComprasMesSub">C$ 0.00 · 0 compras (por fecha de compra)</div>
       </div>
       <div class="kpi-card green">
-        <div class="kpi-icon">💳</div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg></div>
         <div class="kpi-value" id="kpiPagadoMesUsd">$0.00</div>
         <div class="kpi-label">Pagado en el Mes (Caja)</div>
         <div class="kpi-change up" id="kpiPagadoMesSub">C$ 0.00 · 0 desembolsos (por fecha de pago)</div>
       </div>
       <div class="kpi-card pink">
-        <div class="kpi-icon">⏳</div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
         <div class="kpi-value" id="kpiPendienteUsd">$0.00</div>
         <div class="kpi-label">Cuentas por Pagar (Pasivo)</div>
         <div class="kpi-change down" id="kpiPendienteSub">C$ 0.00 · 0 compras abiertas</div>
       </div>
       <div class="kpi-card gold">
-        <div class="kpi-icon">✈️</div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></svg></div>
         <div class="kpi-value" id="kpiTransitoUsd">$0.00</div>
         <div class="kpi-label">Mercadería en Tránsito (Activo)</div>
         <div class="kpi-change" style="color:#fcd34d;" id="kpiTransitoSub">C$ 0.00 · 0 paquetes por recibir</div>
@@ -176,24 +176,24 @@
     <!-- Referencia contable compacta -->
     <div class="acct-guide">
       <div class="acct-chip">
-        <strong>📦 Compra de Mercadería = Activo (NO doble gasto)</strong>
+        <strong>Compra de Mercadería = Activo (NO doble gasto)</strong>
         Entra como <em>Mercadería en Tránsito</em> hasta marcarla recibida. No se resta en Gastos Operativos porque su costo se descuenta automáticamente en el <em>Costo de Ventas</em> al vender.
       </div>
       <div class="acct-chip">
-        <strong>📅 Fecha de Compra vs 💳 Fecha de Pago</strong>
+        <strong>Fecha de Compra vs Fecha de Pago</strong>
         Si compras hoy (ej. con tarjeta o crédito) y pagas el próximo mes, queda en <em>Cuentas por Pagar (Pasivo)</em> y sale de tu <em>Flujo de Caja</em> en la fecha exacta que registras el pago.
       </div>
       <div class="acct-chip">
-        <strong>📑 Sincronizado con Cierre de Mes y Excel</strong>
+        <strong>Sincronizado con Cierre de Mes y Excel</strong>
         Tu Balance de Capital suma automáticamente <em>Mercadería en Tránsito</em> y resta <em>Cuentas por Pagar</em>, y genera la hoja <em>Compras y Pagos</em> en tu Excel mensual.
       </div>
     </div>
 
     <!-- Pestañas -->
     <div class="cmp-tabs">
-      <button type="button" class="cmp-tab-btn active" data-tab="compras" onclick="switchCmpTab('compras')">📋 Registro de Compras <span class="tab-cnt" id="cntTabCompras">0</span></button>
-      <button type="button" class="cmp-tab-btn" data-tab="pagos" onclick="switchCmpTab('pagos')">💳 Pagos del Mes (Flujo de Caja) <span class="tab-cnt" id="cntTabPagos">0</span></button>
-      <button type="button" class="cmp-tab-btn" data-tab="cxp" onclick="switchCmpTab('cxp')">⏳ Cuentas por Pagar Globales <span class="tab-cnt" id="cntTabCxp">0</span></button>
+      <button type="button" class="cmp-tab-btn active" data-tab="compras" onclick="switchCmpTab('compras')">Registro de Compras <span class="tab-cnt" id="cntTabCompras">0</span></button>
+      <button type="button" class="cmp-tab-btn" data-tab="pagos" onclick="switchCmpTab('pagos')">Pagos del Mes (Flujo de Caja) <span class="tab-cnt" id="cntTabPagos">0</span></button>
+      <button type="button" class="cmp-tab-btn" data-tab="cxp" onclick="switchCmpTab('cxp')">Cuentas por Pagar Globales <span class="tab-cnt" id="cntTabCxp">0</span></button>
     </div>
 
     <!-- TAB 1: REGISTRO DE COMPRAS -->
@@ -202,31 +202,31 @@
         <div class="actions-bar-left" style="flex-wrap:wrap;">
           <input type="month" class="admin-form-control" style="width:auto;padding:8px 14px;" id="filterMesCmp" onchange="loadCompras()" />
           <select class="admin-form-control" style="width:auto;padding:9px 14px;" id="filterBaseCmp" onchange="loadCompras()">
-            <option value="compra">📅 Por fecha de compra</option>
-            <option value="pago">💳 Por fecha de pago</option>
-            <option value="todos">🌐 Todos los meses (Histórico)</option>
+            <option value="compra">Por fecha de compra</option>
+            <option value="pago">Por fecha de pago</option>
+            <option value="todos">Todos los meses (Histórico)</option>
           </select>
           <select class="admin-form-control" style="width:auto;padding:9px 14px;" id="filterTipoCmp" onchange="loadCompras()">
             <option value="">Todos los tipos</option>
-            <option value="MERCADERIA">📦 Mercadería / Inventario</option>
-            <option value="EQUIPO">🖥️ Equipo / Activo Fijo</option>
-            <option value="OPERATIVO">🧾 Compra Operativa / Insumos</option>
+            <option value="MERCADERIA">Mercadería / Inventario</option>
+            <option value="EQUIPO">Equipo / Activo Fijo</option>
+            <option value="OPERATIVO">Compra Operativa / Insumos</option>
           </select>
           <select class="admin-form-control" style="width:auto;padding:9px 14px;" id="filterEstadoCmp" onchange="loadCompras()">
             <option value="">Todos los estados pago</option>
-            <option value="abiertas">⏳ Pendientes + Parciales</option>
-            <option value="pendiente">🔴 Solo Pendientes</option>
-            <option value="parcial">🟡 Solo Pagos Parciales</option>
-            <option value="pagado">✅ Solo Pagadas</option>
-            <option value="vencidas">🚨 Vencidas</option>
+            <option value="abiertas">Pendientes + Parciales</option>
+            <option value="pendiente">Solo Pendientes</option>
+            <option value="parcial">Solo Pagos Parciales</option>
+            <option value="pagado">Solo Pagadas</option>
+            <option value="vencidas">Vencidas</option>
           </select>
           <select class="admin-form-control" style="width:auto;padding:9px 14px;" id="filterRecCmp" onchange="loadCompras()">
             <option value="">Toda recepción</option>
-            <option value="en_transito">✈️ En tránsito</option>
-            <option value="recibido">📦 Recibidas</option>
+            <option value="en_transito">En tránsito</option>
+            <option value="recibido">Recibidas</option>
           </select>
           <div class="search-wrapper">
-            <span class="search-icon">🔍</span>
+            <span class="search-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
             <input class="search-input-admin" type="text" id="searchCmp" placeholder="Buscar proveedor, concepto o código..." oninput="renderComprasTable()" />
           </div>
         </div>
@@ -239,8 +239,8 @@
               <tr>
                 <th>Código / Tipo</th>
                 <th>Proveedor &amp; Concepto</th>
-                <th>📅 Fecha Compra</th>
-                <th>💳 Fecha de Pago</th>
+                <th>Fecha Compra</th>
+                <th>Fecha de Pago</th>
                 <th class="num">Total ($ / C$)</th>
                 <th class="num">Pagado / Saldo</th>
                 <th>Estado / Entrega</th>
@@ -260,7 +260,7 @@
       <div class="admin-card">
         <div class="admin-card-header">
           <div>
-            <div class="admin-card-title" id="lblPagosMesTitle">💳 Pagos y Abonos Desembolsados en el Mes</div>
+            <div class="admin-card-title" id="lblPagosMesTitle">Pagos y Abonos Desembolsados en el Mes</div>
             <div style="font-size:0.78rem;color:rgba(188,210,233,0.7);margin-top:2px;">
               Salidas reales de efectivo/banco durante el mes seleccionado (incluye pagos de compras realizadas en meses anteriores)
             </div>
@@ -295,7 +295,7 @@
       <div class="admin-card">
         <div class="admin-card-header">
           <div>
-            <div class="admin-card-title">⏳ Cartera Global de Cuentas por Pagar (Pasivo Vigente)</div>
+            <div class="admin-card-title">Cartera Global de Cuentas por Pagar (Pasivo Vigente)</div>
             <div style="font-size:0.78rem;color:rgba(188,210,233,0.7);margin-top:2px;">
               Todas las compras con saldo pendiente de pago sin importar el mes en que se compraron · Ordenadas por vencimiento
             </div>
@@ -331,7 +331,7 @@
 <div class="modal-overlay" id="purchaseModal" onclick="if(event.target===this)this.classList.remove('active')">
   <div class="admin-modal" style="max-width:640px;max-height:92vh;overflow-y:auto;">
     <div class="modal-header">
-      <div class="modal-title" id="cmpModalTitle">🛍️ Registrar Compra</div>
+      <div class="modal-title" id="cmpModalTitle">Registrar Compra</div>
       <button class="modal-close" onclick="document.getElementById('purchaseModal').classList.remove('active')">✕</button>
     </div>
     <form onsubmit="savePurchase(event)">
@@ -343,27 +343,27 @@
         <div class="admin-form-group">
           <label class="admin-form-label">Tipo Contable de Compra *</label>
           <select class="admin-form-control" id="cTipo" onchange="onPurchaseTypeChange()">
-            <option value="MERCADERIA">📦 Mercadería / Inventario (Activo)</option>
-            <option value="EQUIPO">🖥️ Equipo / Mobiliario (Activo Fijo)</option>
-            <option value="OPERATIVO">🧾 Compra Operativa / Insumos (Gasto)</option>
+            <option value="MERCADERIA">Mercadería / Inventario (Activo)</option>
+            <option value="EQUIPO">Equipo / Mobiliario (Activo Fijo)</option>
+            <option value="OPERATIVO">Compra Operativa / Insumos (Gasto)</option>
           </select>
         </div>
         <div class="admin-form-group" id="grpCatOper" style="display:none;">
           <label class="admin-form-label">Categoría Operativa</label>
           <select class="admin-form-control" id="cCatOper">
-            <option value="IMPORTACION">✈️ Flete / Courier / Aduana</option>
-            <option value="EMPAQUE">🎁 Empaque / Bolsas</option>
-            <option value="ENVIO">🛵 Logística / Envío</option>
-            <option value="PUBLICIDAD">📣 Publicidad</option>
-            <option value="SERVICIOS">🧾 Servicios / Impuestos</option>
-            <option value="OTRO">📌 Otros</option>
+            <option value="IMPORTACION">Flete / Courier / Aduana</option>
+            <option value="EMPAQUE">Empaque / Bolsas</option>
+            <option value="ENVIO">Logística / Envío</option>
+            <option value="PUBLICIDAD">Publicidad</option>
+            <option value="SERVICIOS">Servicios / Impuestos</option>
+            <option value="OTRO">Otros</option>
           </select>
         </div>
         <div class="admin-form-group" id="grpRecepcion">
           <label class="admin-form-label">Estado de Recepción *</label>
           <select class="admin-form-control" id="cRecepcion">
-            <option value="en_transito">✈️ En tránsito / Por llegar</option>
-            <option value="recibido">📦 Ya recibida en inventario</option>
+            <option value="en_transito">En tránsito / Por llegar</option>
+            <option value="recibido">Ya recibida en inventario</option>
           </select>
         </div>
 
@@ -396,8 +396,8 @@
         <div class="admin-form-group admin-form-full">
           <label class="admin-form-label">Moneda de la Compra *</label>
           <div class="curr-toggle">
-            <button type="button" class="curr-btn active-usd" id="btnCmpUSD" onclick="setPurchaseCurrency('USD')">💵 Dólares ($ USD)</button>
-            <button type="button" class="curr-btn" id="btnCmpNIO" onclick="setPurchaseCurrency('NIO')">🇳🇮 Córdobas (C$)</button>
+            <button type="button" class="curr-btn active-usd" id="btnCmpUSD" onclick="setPurchaseCurrency('USD')">Dólares ($ USD)</button>
+            <button type="button" class="curr-btn" id="btnCmpNIO" onclick="setPurchaseCurrency('NIO')">Córdobas (C$)</button>
           </div>
         </div>
 
@@ -413,34 +413,34 @@
         <div class="admin-form-group admin-form-full">
           <div class="conv-box">
             <span>Equivalencia contable:</span>
-            <strong id="cConvPreview">$0.00 USD  ⇄  C$ 0.00</strong>
+            <strong id="cConvPreview">$0.00 USD = C$ 0.00</strong>
           </div>
         </div>
 
         <!-- Fecha de Compra -->
         <div class="admin-form-group">
-          <label class="admin-form-label">📅 ¿Cuándo hiciste la compra? *</label>
+          <label class="admin-form-label">¿Cuándo hiciste la compra? *</label>
           <input class="admin-form-control" type="date" id="cFechaCompra" required onchange="syncCmpPayDate()" />
         </div>
         <div class="admin-form-group">
           <label class="admin-form-label">Método de Compra / Pago</label>
           <select class="admin-form-control" id="cMetodo">
-            <option value="tarjeta_credito">💳 Tarjeta de Crédito</option>
-            <option value="transferencia">🏦 Transferencia Bancaria</option>
-            <option value="tarjeta_debito">💳 Tarjeta de Débito</option>
-            <option value="efectivo">💵 Efectivo</option>
-            <option value="credito_proveedor">🧾 Crédito Proveedor</option>
-            <option value="otro">📌 Otro</option>
+            <option value="tarjeta_credito">Tarjeta de Crédito</option>
+            <option value="transferencia">Transferencia Bancaria</option>
+            <option value="tarjeta_debito">Tarjeta de Débito</option>
+            <option value="efectivo">Efectivo</option>
+            <option value="credito_proveedor">Crédito Proveedor</option>
+            <option value="otro">Otro</option>
           </select>
         </div>
 
         <!-- Control de Pago (Cuando se pagó / Si sigue pendiente) -->
         <div class="admin-form-group admin-form-full" id="grpModoPagoSection" style="background:rgba(11,25,41,0.55);border:1px solid rgba(148,197,255,0.18);border-radius:12px;padding:13px;">
-          <label class="admin-form-label" style="margin-bottom:8px;">💳 ¿Cuándo la pagaste / Estado de pago?</label>
+          <label class="admin-form-label" style="margin-bottom:8px;">¿Cuándo la pagaste / Estado de pago?</label>
           <div class="pay-mode-group" style="margin-bottom:12px;">
-            <button type="button" class="pay-mode-btn active" id="pmPendiente" onclick="setPurchasePayMode('pendiente')">⏳ Aún no pagada (CxP)</button>
-            <button type="button" class="pay-mode-btn" id="pmPagado" onclick="setPurchasePayMode('pagado')">✅ Ya pagada total</button>
-            <button type="button" class="pay-mode-btn" id="pmParcial" onclick="setPurchasePayMode('parcial')">🌓 Abono parcial</button>
+            <button type="button" class="pay-mode-btn active" id="pmPendiente" onclick="setPurchasePayMode('pendiente')">Aún no pagada (CxP)</button>
+            <button type="button" class="pay-mode-btn" id="pmPagado" onclick="setPurchasePayMode('pagado')">Ya pagada total</button>
+            <button type="button" class="pay-mode-btn" id="pmParcial" onclick="setPurchasePayMode('parcial')">Abono parcial</button>
           </div>
 
           <div class="admin-form-grid" id="subPayFields">
@@ -449,22 +449,22 @@
               <input class="admin-form-control" type="date" id="cFechaVenc" />
             </div>
             <div class="admin-form-group" id="grpFechaPagoInit" style="display:none;">
-              <label class="admin-form-label">💵 Fecha en que la pagaste *</label>
+              <label class="admin-form-label">Fecha en que la pagaste *</label>
               <input class="admin-form-control" type="date" id="cFechaPagoInit" />
             </div>
             <div class="admin-form-group" id="grpCuentaOrigen" style="display:none;">
               <label class="admin-form-label">Cuenta / Banco desde donde pagaste</label>
               <select class="admin-form-control" id="cCuentaOrigen">
-                <option value="BAC $">🏦 BAC $</option>
-                <option value="BAC C$">🏦 BAC C$</option>
-                <option value="LAFISE $">🏦 LAFISE $</option>
-                <option value="LAFISE C$">🏦 LAFISE C$</option>
-                <option value="BANPRO C$">🏦 BANPRO C$</option>
-                <option value="FICOHSA C$">🏦 FICOHSA C$</option>
-                <option value="Efectivo $">💵 Efectivo $</option>
-                <option value="Efectivo C$">💵 Efectivo C$</option>
-                <option value="Tarjeta Crédito">💳 Tarjeta Crédito</option>
-                <option value="Otro">📌 Otro</option>
+                <option value="BAC $">BAC $</option>
+                <option value="BAC C$">BAC C$</option>
+                <option value="LAFISE $">LAFISE $</option>
+                <option value="LAFISE C$">LAFISE C$</option>
+                <option value="BANPRO C$">BANPRO C$</option>
+                <option value="FICOHSA C$">FICOHSA C$</option>
+                <option value="Efectivo $">Efectivo $</option>
+                <option value="Efectivo C$">Efectivo C$</option>
+                <option value="Tarjeta Crédito">Tarjeta Crédito</option>
+                <option value="Otro">Otro</option>
               </select>
             </div>
             <div class="admin-form-group" id="grpAbonoInit" style="display:none;">
@@ -473,7 +473,7 @@
             </div>
           </div>
           <div id="multiPayEditNote" style="display:none;font-size:0.77rem;color:#fcd34d;margin-top:6px;">
-            ℹ️ Esta compra ya tiene varios pagos registrados. Para agregar o eliminar abonos usa el botón <strong>“💳 Pagar / Abonos”</strong> en la tabla.
+            Esta compra ya tiene varios pagos registrados. Para agregar o eliminar abonos usa el botón <strong>“Pagar”</strong> en la tabla.
           </div>
         </div>
 
@@ -485,7 +485,7 @@
 
       <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;">
         <button type="button" class="btn-admin-secondary" onclick="document.getElementById('purchaseModal').classList.remove('active')">Cancelar</button>
-        <button type="submit" class="btn-admin-primary">💾 Guardar Compra</button>
+        <button type="submit" class="btn-admin-primary">Guardar Compra</button>
       </div>
     </form>
   </div>
@@ -495,7 +495,7 @@
 <div class="modal-overlay" id="payPurchaseModal" onclick="if(event.target===this)this.classList.remove('active')">
   <div class="admin-modal" style="max-width:520px;">
     <div class="modal-header">
-      <div class="modal-title">💳 Registrar Pago / Abono de Compra</div>
+      <div class="modal-title">Registrar Pago / Abono de Compra</div>
       <button class="modal-close" onclick="document.getElementById('payPurchaseModal').classList.remove('active')">✕</button>
     </div>
     <form onsubmit="submitPurchasePayment(event)">
@@ -507,8 +507,8 @@
         <div class="admin-form-group admin-form-full">
           <label class="admin-form-label">Moneda del Pago *</label>
           <div class="curr-toggle">
-            <button type="button" class="curr-btn active-usd" id="btnPpUSD" onclick="setPayCurrency('USD')">💵 Dólares ($ USD)</button>
-            <button type="button" class="curr-btn" id="btnPpNIO" onclick="setPayCurrency('NIO')">🇳🇮 Córdobas (C$)</button>
+            <button type="button" class="curr-btn active-usd" id="btnPpUSD" onclick="setPayCurrency('USD')">Dólares ($ USD)</button>
+            <button type="button" class="curr-btn" id="btnPpNIO" onclick="setPayCurrency('NIO')">Córdobas (C$)</button>
           </div>
         </div>
 
@@ -524,38 +524,38 @@
         <div class="admin-form-group admin-form-full">
           <div class="conv-box">
             <span>Equivalente del desembolso:</span>
-            <strong id="ppConvPreview">$0.00 USD  ⇄  C$ 0.00</strong>
+            <strong id="ppConvPreview">$0.00 USD = C$ 0.00</strong>
           </div>
         </div>
 
         <div class="admin-form-group">
-          <label class="admin-form-label">📅 Fecha en que pagaste *</label>
+          <label class="admin-form-label">Fecha en que pagaste *</label>
           <input class="admin-form-control" type="date" id="ppFecha" required />
         </div>
         <div class="admin-form-group">
           <label class="admin-form-label">Cuenta / Banco origen *</label>
           <select class="admin-form-control" id="ppCuenta">
-            <option value="BAC $">🏦 BAC $</option>
-            <option value="BAC C$">🏦 BAC C$</option>
-            <option value="LAFISE $">🏦 LAFISE $</option>
-            <option value="LAFISE C$">🏦 LAFISE C$</option>
-            <option value="BANPRO C$">🏦 BANPRO C$</option>
-            <option value="FICOHSA C$">🏦 FICOHSA C$</option>
-            <option value="Efectivo $">💵 Efectivo $</option>
-            <option value="Efectivo C$">💵 Efectivo C$</option>
-            <option value="Tarjeta Crédito">💳 Tarjeta Crédito</option>
-            <option value="Otro">📌 Otro</option>
+            <option value="BAC $">BAC $</option>
+            <option value="BAC C$">BAC C$</option>
+            <option value="LAFISE $">LAFISE $</option>
+            <option value="LAFISE C$">LAFISE C$</option>
+            <option value="BANPRO C$">BANPRO C$</option>
+            <option value="FICOHSA C$">FICOHSA C$</option>
+            <option value="Efectivo $">Efectivo $</option>
+            <option value="Efectivo C$">Efectivo C$</option>
+            <option value="Tarjeta Crédito">Tarjeta Crédito</option>
+            <option value="Otro">Otro</option>
           </select>
         </div>
 
         <div class="admin-form-group">
           <label class="admin-form-label">Método de Pago</label>
           <select class="admin-form-control" id="ppMetodo">
-            <option value="transferencia">🏦 Transferencia</option>
-            <option value="efectivo">💵 Efectivo</option>
-            <option value="tarjeta_debito">💳 Tarjeta Débito</option>
-            <option value="tarjeta_credito">💳 Pago Tarjeta Crédito</option>
-            <option value="otro">📌 Otro</option>
+            <option value="transferencia">Transferencia</option>
+            <option value="efectivo">Efectivo</option>
+            <option value="tarjeta_debito">Tarjeta Débito</option>
+            <option value="tarjeta_credito">Pago Tarjeta Crédito</option>
+            <option value="otro">Otro</option>
           </select>
         </div>
         <div class="admin-form-group">
@@ -570,10 +570,10 @@
       </div>
 
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:18px;flex-wrap:wrap;">
-        <button type="button" class="btn-table btn-table-view" onclick="fillFullBalance()">⚡ Pagar Saldo Completo</button>
+        <button type="button" class="btn-table btn-table-view" onclick="fillFullBalance()">Pagar Saldo Completo</button>
         <div style="display:flex;gap:8px;">
           <button type="button" class="btn-admin-secondary" onclick="document.getElementById('payPurchaseModal').classList.remove('active')">Cancelar</button>
-          <button type="submit" class="btn-admin-primary">✅ Registrar Pago</button>
+          <button type="submit" class="btn-admin-primary">Registrar Pago</button>
         </div>
       </div>
     </form>
@@ -584,7 +584,7 @@
 <div class="modal-overlay" id="detailPurchaseModal" onclick="if(event.target===this)this.classList.remove('active')">
   <div class="admin-modal" style="max-width:620px;max-height:90vh;overflow-y:auto;">
     <div class="modal-header">
-      <div class="modal-title" id="detModalTitle">📜 Cronología de Compra y Pagos</div>
+      <div class="modal-title" id="detModalTitle">Cronología de Compra y Pagos</div>
       <button class="modal-close" onclick="document.getElementById('detailPurchaseModal').classList.remove('active')">✕</button>
     </div>
     <div id="detModalBody"></div>
@@ -603,9 +603,9 @@ let refTC = 37.0;
 let activePayTarget = null;
 
 const TIPO_BADGES = {
-  MERCADERIA: { lbl: '📦 Mercadería', cls: 'badge-merc' },
-  EQUIPO:     { lbl: '🖥️ Equipo', cls: 'badge-equip' },
-  OPERATIVO:  { lbl: '🧾 Operativo', cls: 'badge-oper' }
+  MERCADERIA: { lbl: 'Mercadería', cls: 'badge-merc' },
+  EQUIPO:     { lbl: 'Equipo', cls: 'badge-equip' },
+  OPERATIVO:  { lbl: 'Operativo', cls: 'badge-oper' }
 };
 
 document.getElementById('filterMesCmp').value = typeof getLocalMonthYM === 'function' ? getLocalMonthYM() : new Date().toISOString().slice(0, 7);
@@ -649,7 +649,7 @@ function renderKPIs() {
   document.getElementById('kpiPagadoMesSub').textContent = `${formatCurrency(s.pagado_mes_c || 0)} · ${s.cantidad_pagos_mes || 0} pago(s) en caja`;
 
   document.getElementById('kpiPendienteUsd').textContent = formatUSD(s.pendiente_total_usd || 0);
-  const vencTxt = (s.vencidas_count || 0) > 0 ? ` · 🚨 ${s.vencidas_count} vencida(s)` : '';
+  const vencTxt = (s.vencidas_count || 0) > 0 ? ` · ${s.vencidas_count} vencida(s)` : '';
   document.getElementById('kpiPendienteSub').textContent = `${formatCurrency(s.pendiente_total_c || 0)} · ${s.cantidad_pendientes || 0} abiertas${vencTxt}`;
 
   document.getElementById('kpiTransitoUsd').textContent = formatUSD(s.en_transito_usd || 0);
@@ -669,7 +669,7 @@ function renderComprasTable() {
 
   const tbody = document.getElementById('comprasBody');
   if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:38px;color:rgba(255,255,255,0.45);">No hay compras registradas para este filtro. Usa <strong>“➕ Registrar Compra”</strong> para empezar.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:38px;color:rgba(255,255,255,0.45);">No hay compras registradas para este filtro. Usa <strong>“+ Registrar Compra”</strong> para empezar.</td></tr>';
     return;
   }
 
@@ -688,16 +688,16 @@ function renderComprasTable() {
       pagoDateHtml = `<div style="font-weight:700;color:#fde68a;">Últ. abono: ${escapeHtml(p.fecha_pago || '—')}</div><span class="dual-sub">${p.cantidad_pagos} abono(s) · Falta ${formatUSD(p.saldo_pendiente_usd)}</span>`;
     } else {
       let dueHtml = '<span class="dual-sub">Sin pagos aún</span>';
-      if (p.vencida) dueHtml = `<span class="badge badge-due" style="font-size:0.68rem;margin-top:3px;">🚨 Vencida hace ${Math.abs(p.dias_vencimiento)}d</span>`;
-      else if (p.dias_vencimiento !== null && p.dias_vencimiento <= 7) dueHtml = `<span class="badge badge-soon" style="font-size:0.68rem;margin-top:3px;">⏳ Vence en ${p.dias_vencimiento}d</span>`;
+      if (p.vencida) dueHtml = `<span class="badge badge-due" style="font-size:0.68rem;margin-top:3px;">Vencida hace ${Math.abs(p.dias_vencimiento)}d</span>`;
+      else if (p.dias_vencimiento !== null && p.dias_vencimiento <= 7) dueHtml = `<span class="badge badge-soon" style="font-size:0.68rem;margin-top:3px;">Vence en ${p.dias_vencimiento}d</span>`;
       else if (p.fecha_vencimiento) dueHtml = `<span class="dual-sub">Vence: ${escapeHtml(p.fecha_vencimiento)}</span>`;
-      pagoDateHtml = `<div style="color:#fda4af;font-weight:700;">⏳ Pendiente</div>${dueHtml}`;
+      pagoDateHtml = `<div style="color:#fda4af;font-weight:700;">Pendiente</div>${dueHtml}`;
     }
 
     const recHtml = p.tipo_compra === 'MERCADERIA'
       ? (p.estado_recepcion === 'en_transito'
-          ? `<span class="badge badge-transit" style="font-size:0.68rem;margin-top:4px;display:inline-block;">✈️ En tránsito</span>`
-          : `<span class="badge badge-success" style="font-size:0.68rem;margin-top:4px;display:inline-block;">📦 Recibida${p.fecha_recepcion ? ' ' + escapeHtml(p.fecha_recepcion) : ''}</span>`)
+          ? `<span class="badge badge-transit" style="font-size:0.68rem;margin-top:4px;display:inline-block;">En tránsito</span>`
+          : `<span class="badge badge-success" style="font-size:0.68rem;margin-top:4px;display:inline-block;">Recibida${p.fecha_recepcion ? ' ' + escapeHtml(p.fecha_recepcion) : ''}</span>`)
       : '';
 
     const payStatusCls = isPaid ? 'status-pagada' : (isPartial ? 'status-confirmado' : 'status-pendiente');
@@ -734,11 +734,11 @@ function renderComprasTable() {
         </td>
         <td>
           <div style="display:flex;gap:5px;flex-wrap:wrap;">
-            ${!isPaid ? `<button type="button" class="btn-table btn-table-view" style="color:#6ee7b7;border-color:rgba(52,211,153,0.4);" onclick="openPayPurchaseModal(${p.id})" title="Registrar pago o abono">💳 Pagar</button>` : ''}
-            ${p.tipo_compra === 'MERCADERIA' && p.estado_recepcion === 'en_transito' ? `<button type="button" class="btn-table btn-table-view" onclick="toggleReception(${p.id}, 'recibido')" title="Marcar mercadería como recibida">📦 Recibir</button>` : ''}
-            <button type="button" class="btn-table btn-table-view" onclick="openDetailModal(${p.id})" title="Ver cronología y pagos">📜</button>
-            <button type="button" class="btn-table btn-table-edit" onclick="editPurchase(${p.id})" title="Editar compra">✏️</button>
-            <button type="button" class="btn-table btn-table-delete" onclick="deletePurchase(${p.id})" title="Eliminar compra">🗑</button>
+            ${!isPaid ? `<button type="button" class="btn-table btn-table-view" style="color:#6ee7b7;border-color:rgba(52,211,153,0.4);" onclick="openPayPurchaseModal(${p.id})" title="Registrar pago o abono">Pagar</button>` : ''}
+            ${p.tipo_compra === 'MERCADERIA' && p.estado_recepcion === 'en_transito' ? `<button type="button" class="btn-table btn-table-view" onclick="toggleReception(${p.id}, 'recibido')" title="Marcar mercadería como recibida">Recibir</button>` : ''}
+            <button type="button" class="btn-table btn-table-view" onclick="openDetailModal(${p.id})" title="Ver cronología y pagos">${uiIcon('fileText', 13)}</button>
+            <button type="button" class="btn-table btn-table-edit" onclick="editPurchase(${p.id})" title="Editar compra">${uiIcon('edit', 13)}</button>
+            <button type="button" class="btn-table btn-table-delete" onclick="deletePurchase(${p.id})" title="Eliminar compra">${uiIcon('trash', 13)}</button>
           </div>
         </td>
       </tr>`;
@@ -748,7 +748,7 @@ function renderComprasTable() {
 function renderPagosMesTable() {
   const s = summaryData || {};
   const list = s.pagos_mes_detalle || [];
-  document.getElementById('lblPagosMesTitle').textContent = `💳 Pagos y Abonos Realizados en ${s.mes || ''}`;
+  document.getElementById('lblPagosMesTitle').textContent = `Pagos y Abonos Realizados en ${s.mes || ''}`;
   document.getElementById('badgePagosMesTot').textContent = `${formatUSD(s.pagado_mes_usd || 0)} · ${formatCurrency(s.pagado_mes_c || 0)}`;
 
   const tbody = document.getElementById('pagosMesBody');
@@ -772,8 +772,8 @@ function renderPagosMesTable() {
       <td class="num">${formatCurrency(pay.monto_c)}</td>
       <td>
         <div style="display:flex;gap:5px;">
-          <button type="button" class="btn-table btn-table-view" onclick="openDetailModal(${pay.purchase_id})">👁</button>
-          <button type="button" class="btn-table btn-table-delete" onclick="deletePayment(${pay.purchase_id}, ${pay.id})" title="Eliminar pago">🗑</button>
+          <button type="button" class="btn-table btn-table-view" onclick="openDetailModal(${pay.purchase_id})" title="Ver detalle">${uiIcon('eye', 13)}</button>
+          <button type="button" class="btn-table btn-table-delete" onclick="deletePayment(${pay.purchase_id}, ${pay.id})" title="Eliminar pago">${uiIcon('trash', 13)}</button>
         </div>
       </td>
     </tr>`).join('');
@@ -786,13 +786,13 @@ function renderCxpGlobalTable() {
 
   const tbody = document.getElementById('cxpGlobalBody');
   if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:34px;color:#6ee7b7;">✅ ¡Excelente! No tienes ninguna compra pendiente de pago.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:34px;color:#6ee7b7;">No tienes ninguna compra pendiente de pago.</td></tr>';
     return;
   }
 
   tbody.innerHTML = list.map(p => {
     let vencCell = '<span style="color:#94a3b8;">Sin fecha límite</span>';
-    if (p.vencida) vencCell = `<span class="badge badge-due">🚨 ${escapeHtml(p.fecha_vencimiento)} (Vencida ${Math.abs(p.dias_vencimiento)}d)</span>`;
+    if (p.vencida) vencCell = `<span class="badge badge-due">${escapeHtml(p.fecha_vencimiento)} (Vencida ${Math.abs(p.dias_vencimiento)}d)</span>`;
     else if (p.fecha_vencimiento) vencCell = `<span class="badge ${p.dias_vencimiento <= 7 ? 'badge-soon' : 'badge-muted'}">${escapeHtml(p.fecha_vencimiento)} (${p.dias_vencimiento}d)</span>`;
 
     return `
@@ -809,8 +809,8 @@ function renderCxpGlobalTable() {
         <td class="num" style="font-weight:800;color:#fda4af;">${formatUSD(p.saldo_pendiente_usd)}<span class="dual-sub">${formatCurrency(p.saldo_pendiente_c)}</span></td>
         <td>
           <div style="display:flex;gap:5px;">
-            <button type="button" class="btn-table btn-table-view" style="color:#6ee7b7;border-color:rgba(52,211,153,0.4);" onclick="openPayPurchaseModal(${p.id})">💳 Pagar</button>
-            <button type="button" class="btn-table btn-table-view" onclick="openDetailModal(${p.id})">📜</button>
+            <button type="button" class="btn-table btn-table-view" style="color:#6ee7b7;border-color:rgba(52,211,153,0.4);" onclick="openPayPurchaseModal(${p.id})">Pagar</button>
+            <button type="button" class="btn-table btn-table-view" onclick="openDetailModal(${p.id})" title="Ver cronología">${uiIcon('fileText', 13)}</button>
           </div>
         </td>
       </tr>`;
@@ -840,7 +840,7 @@ function updatePurchasePreview() {
   const tc = parseFloat(document.getElementById('cTipoCambio').value) || refTC || 37.0;
   const usd = m === 'USD' ? amt : (tc > 0 ? amt / tc : 0);
   const nio = m === 'USD' ? amt * tc : amt;
-  document.getElementById('cConvPreview').textContent = `${formatUSD(usd)} USD  ⇄  ${formatCurrency(nio)}`;
+  document.getElementById('cConvPreview').textContent = `${formatUSD(usd)} USD = ${formatCurrency(nio)}`;
 }
 
 function setPurchasePayMode(mode) {
@@ -875,7 +875,7 @@ function syncCmpPayDate() {
 function openPurchaseModal(p = null) {
   const today = typeof getLocalDateYMD === 'function' ? getLocalDateYMD() : new Date().toISOString().slice(0, 10);
   document.getElementById('cmpId').value = p ? p.id : '';
-  document.getElementById('cmpModalTitle').textContent = p ? `✏️ Editar Compra ${p.codigo}` : '🛍️ Registrar Compra';
+  document.getElementById('cmpModalTitle').textContent = p ? `Editar Compra ${p.codigo}` : 'Registrar Compra';
   document.getElementById('cTipo').value = p ? p.tipo_compra : 'MERCADERIA';
   document.getElementById('cCatOper').value = p?.categoria_gasto || 'IMPORTACION';
   document.getElementById('cRecepcion').value = p ? (p.estado_recepcion === 'recibido' ? 'recibido' : 'en_transito') : 'en_transito';
@@ -1014,7 +1014,7 @@ function updatePayPreview() {
   const tc = parseFloat(document.getElementById('ppTipoCambio').value) || refTC;
   const usd = mon === 'USD' ? amt : (tc > 0 ? amt / tc : 0);
   const nio = mon === 'USD' ? amt * tc : amt;
-  document.getElementById('ppConvPreview').textContent = `${formatUSD(usd)} USD  ⇄  ${formatCurrency(nio)}`;
+  document.getElementById('ppConvPreview').textContent = `${formatUSD(usd)} USD = ${formatCurrency(nio)}`;
 }
 
 async function submitPurchasePayment(e) {
@@ -1044,12 +1044,12 @@ async function openDetailModal(id) {
   try {
     const p = await api.compras.get(id);
     const tb = TIPO_BADGES[p.tipo_compra] || TIPO_BADGES.MERCADERIA;
-    document.getElementById('detModalTitle').textContent = `📜 ${p.codigo} — ${p.proveedor}`;
+    document.getElementById('detModalTitle').textContent = `${p.codigo} — ${p.proveedor}`;
     const pagosHtml = (p.pagos || []).length
       ? p.pagos.map((pay, idx) => `
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(16,185,129,0.08);border:1px solid rgba(52,211,153,0.22);margin-bottom:8px;">
             <div>
-              <div style="font-weight:700;color:#6ee7b7;font-size:0.84rem;">Pago #${idx + 1} · 📅 ${escapeHtml(pay.fecha_pago)}</div>
+              <div style="font-weight:700;color:#6ee7b7;font-size:0.84rem;">Pago #${idx + 1} · ${escapeHtml(pay.fecha_pago)}</div>
               <div style="font-size:0.76rem;color:#cbd5e1;">${escapeHtml(pay.cuenta_origen || pay.metodo_pago || 'Transferencia')}${pay.referencia ? ' · Ref: ' + escapeHtml(pay.referencia) : ''}${pay.notas ? ' · ' + escapeHtml(pay.notas) : ''}</div>
             </div>
             <div style="text-align:right;display:flex;align-items:center;gap:10px;">
@@ -1057,10 +1057,10 @@ async function openDetailModal(id) {
                 <div style="font-weight:800;color:#ffffff;">${formatUSD(pay.monto_usd)}</div>
                 <div style="font-size:0.72rem;color:#94a3b8;">${formatCurrency(pay.monto_c)}</div>
               </div>
-              <button type="button" class="btn-table btn-table-delete" onclick="deletePayment(${p.id}, ${pay.id}, true)" title="Eliminar este pago">🗑</button>
+              <button type="button" class="btn-table btn-table-delete" onclick="deletePayment(${p.id}, ${pay.id}, true)" title="Eliminar este pago">${uiIcon('trash', 13)}</button>
             </div>
           </div>`).join('')
-      : '<div style="text-align:center;padding:18px;color:#fda4af;font-size:0.84rem;background:rgba(239,68,68,0.08);border-radius:10px;">⏳ Aún no se ha registrado ningún pago para esta compra.</div>';
+      : '<div style="text-align:center;padding:18px;color:#fda4af;font-size:0.84rem;background:rgba(239,68,68,0.08);border-radius:10px;">Aún no se ha registrado ningún pago para esta compra.</div>';
 
     document.getElementById('detModalBody').innerHTML = `
       <div style="padding:14px;border-radius:12px;background:rgba(11,25,41,0.7);border:1px solid rgba(148,197,255,0.18);margin-bottom:16px;font-size:0.84rem;line-height:1.6;">
@@ -1069,9 +1069,9 @@ async function openDetailModal(id) {
           <span class="status-badge ${p.estado_pago === 'pagado' ? 'status-pagada' : (p.estado_pago === 'parcial' ? 'status-confirmado' : 'status-pendiente')}">${escapeHtml(p.estado_pago)}</span>
         </div>
         <div><strong>Concepto:</strong> ${escapeHtml(p.concepto)}</div>
-        <div><strong>📅 Fecha de Compra:</strong> ${escapeHtml(p.fecha_compra)} ${p.fecha_vencimiento ? `· <strong>Límite pago:</strong> ${escapeHtml(p.fecha_vencimiento)}` : ''}</div>
-        <div><strong>💵 Fecha Último Pago:</strong> ${escapeHtml(p.fecha_pago || 'Pendiente')}${p.dias_hasta_pago !== null ? ` (${p.dias_hasta_pago === 0 ? 'Contado' : p.dias_hasta_pago + ' días después'})` : ''}</div>
-        ${p.tipo_compra === 'MERCADERIA' ? `<div><strong>📦 Recepción:</strong> ${p.estado_recepcion === 'en_transito' ? '✈️ En tránsito (Activo en tránsito)' : `✅ Recibida el ${escapeHtml(p.fecha_recepcion || p.fecha_compra)}`}</div>` : ''}
+        <div><strong>Fecha de Compra:</strong> ${escapeHtml(p.fecha_compra)} ${p.fecha_vencimiento ? `· <strong>Límite pago:</strong> ${escapeHtml(p.fecha_vencimiento)}` : ''}</div>
+        <div><strong>Fecha Último Pago:</strong> ${escapeHtml(p.fecha_pago || 'Pendiente')}${p.dias_hasta_pago !== null ? ` (${p.dias_hasta_pago === 0 ? 'Contado' : p.dias_hasta_pago + ' días después'})` : ''}</div>
+        ${p.tipo_compra === 'MERCADERIA' ? `<div><strong>Recepción:</strong> ${p.estado_recepcion === 'en_transito' ? 'En tránsito (Activo en tránsito)' : `Recibida el ${escapeHtml(p.fecha_recepcion || p.fecha_compra)}`}</div>` : ''}
         ${p.referencia ? `<div><strong>Referencia:</strong> ${escapeHtml(p.referencia)}</div>` : ''}
         ${p.notas ? `<div><strong>Notas:</strong> ${escapeHtml(p.notas)}</div>` : ''}
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;padding-top:10px;border-top:1px dashed rgba(148,197,255,0.2);text-align:center;">
@@ -1083,15 +1083,15 @@ async function openDetailModal(id) {
 
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
         <div style="font-size:0.78rem;font-weight:800;text-transform:uppercase;color:#93c5fd;letter-spacing:0.6px;">Historial de Pagos / Abonos (${(p.pagos || []).length})</div>
-        ${p.estado_pago !== 'pagado' ? `<button type="button" class="btn-admin-primary" style="padding:6px 12px;font-size:0.78rem;" onclick="document.getElementById('detailPurchaseModal').classList.remove('active');openPayPurchaseModal(${p.id});">➕ Registrar Pago</button>` : ''}
+        ${p.estado_pago !== 'pagado' ? `<button type="button" class="btn-admin-primary" style="padding:6px 12px;font-size:0.78rem;" onclick="document.getElementById('detailPurchaseModal').classList.remove('active');openPayPurchaseModal(${p.id});">+ Registrar Pago</button>` : ''}
       </div>
       ${pagosHtml}
 
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:16px;flex-wrap:wrap;">
         ${p.tipo_compra === 'MERCADERIA'
           ? (p.estado_recepcion === 'en_transito'
-              ? `<button type="button" class="btn-admin-secondary" onclick="toggleReception(${p.id}, 'recibido', true)">📦 Marcar Recibida en Inventario</button>`
-              : `<button type="button" class="btn-admin-secondary" onclick="toggleReception(${p.id}, 'en_transito', true)">✈️ Volver a En Tránsito</button>`)
+              ? `<button type="button" class="btn-admin-secondary" onclick="toggleReception(${p.id}, 'recibido', true)">Marcar Recibida en Inventario</button>`
+              : `<button type="button" class="btn-admin-secondary" onclick="toggleReception(${p.id}, 'en_transito', true)">Volver a En Tránsito</button>`)
           : '<span></span>'}
         <button type="button" class="btn-admin-secondary" onclick="document.getElementById('detailPurchaseModal').classList.remove('active')">Cerrar</button>
       </div>`;

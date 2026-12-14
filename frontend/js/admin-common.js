@@ -66,30 +66,30 @@ function renderAdminSidebar(activePage) {
 
   const itemsPrincipal = isAdmin
     ? [
-        { id: 'dashboard',   href: 'dashboard.html',   icon: '📊', label: 'Dashboard' },
-        { id: 'facturacion', href: 'facturacion.html', icon: '🧾', label: 'POS / Facturación' },
-        { id: 'pedidos',     href: 'pedidos.html',     icon: '🛒', label: 'Pedidos & Envíos', badgeId: 'pendingBadge' },
+        { id: 'dashboard',   href: 'dashboard.html',   icon: uiIcon('barChart', 16), label: 'Dashboard' },
+        { id: 'facturacion', href: 'facturacion.html', icon: uiIcon('receipt', 16),  label: 'POS / Facturación' },
+        { id: 'pedidos',     href: 'pedidos.html',     icon: uiIcon('bag', 16),      label: 'Pedidos & Envíos', badgeId: 'pendingBadge' },
       ]
     : [
-        { id: 'pedidos',     href: 'pedidos.html',     icon: '🛒', label: 'Pedidos & Envíos', badgeId: 'pendingBadge' },
-        { id: 'facturacion', href: 'facturacion.html', icon: '🧾', label: 'POS / Caja Ventas' },
-        { id: 'clientes',    href: 'clientes.html',    icon: '👥', label: 'Clientes' },
+        { id: 'pedidos',     href: 'pedidos.html',     icon: uiIcon('bag', 16),      label: 'Pedidos & Envíos', badgeId: 'pendingBadge' },
+        { id: 'facturacion', href: 'facturacion.html', icon: uiIcon('receipt', 16),  label: 'POS / Caja Ventas' },
+        { id: 'clientes',    href: 'clientes.html',    icon: uiIcon('users', 16),    label: 'Clientes' },
       ];
 
   const itemsCatalogo = isAdmin
     ? [
-        { id: 'productos',   href: 'productos.html',   icon: '🧴', label: 'Productos' },
-        { id: 'inventario',  href: 'inventario.html',  icon: '📦', label: 'Inventario (Tienda/Casa)' },
-        { id: 'clientes',    href: 'clientes.html',    icon: '👥', label: 'Cartera Clientes' },
+        { id: 'productos',   href: 'productos.html',   icon: uiIcon('layers', 16),   label: 'Productos' },
+        { id: 'inventario',  href: 'inventario.html',  icon: uiIcon('package', 16),  label: 'Inventario (Tienda/Casa)' },
+        { id: 'clientes',    href: 'clientes.html',    icon: uiIcon('users', 16),    label: 'Cartera Clientes' },
       ]
     : [];
 
   const itemsGestion = isAdmin
     ? [
-        { id: 'compras',     href: 'compras.html',     icon: '🛍️', label: 'Compras & Pagos' },
-        { id: 'gastos',      href: 'gastos.html',      icon: '💸', label: 'Gastos Operativos' },
-        { id: 'cierre',      href: 'cierre-mes.html',  icon: '📑', label: 'Cierre de Mes' },
-        { id: 'usuarios',    href: 'usuarios.html',    icon: '🔐', label: 'Usuarios & Roles' },
+        { id: 'compras',     href: 'compras.html',     icon: uiIcon('creditCard', 16), label: 'Compras & Pagos' },
+        { id: 'gastos',      href: 'gastos.html',      icon: uiIcon('wallet', 16),     label: 'Gastos Operativos' },
+        { id: 'cierre',      href: 'cierre-mes.html',  icon: uiIcon('fileText', 16),   label: 'Cierre de Mes' },
+        { id: 'usuarios',    href: 'usuarios.html',    icon: uiIcon('lock', 16),       label: 'Usuarios & Roles' },
       ]
     : [];
 
@@ -117,25 +117,25 @@ function renderAdminSidebar(activePage) {
       <div class="sidebar-section">Finanzas &amp; Acceso</div>
       ${renderGroup(itemsGestion)}
       <button type="button" class="sidebar-item" onclick="openStorePromoModal()" style="width:100%;text-align:left;">
-        <span class="sidebar-icon">🏷️</span> Descuento Tienda
+        <span class="sidebar-icon">${uiIcon('tag', 16)}</span> Descuento Tienda
         <span class="sidebar-badge" id="promoSidebarBadge" style="display:none;background:#10b981;">ON</span>
       </button>
       <button type="button" class="sidebar-item" onclick="openLoyaltyAdminModal()" style="width:100%;text-align:left;">
-        <span class="sidebar-icon">⭐</span> Club de Puntos
+        <span class="sidebar-icon">${uiIcon('award', 16)}</span> Club de Puntos
         <span class="sidebar-badge" id="loyaltySidebarBadge" style="display:none;background:#f59e0b;color:#0f172a;">ON</span>
       </button>
       <button type="button" class="sidebar-item" onclick="openExecutiveReportModal()" style="width:100%;text-align:left;">
-        <span class="sidebar-icon">📄</span> Reporte Rápido PDF
+        <span class="sidebar-icon">${uiIcon('printer', 16)}</span> Reporte Rápido PDF
       </button>
       <button type="button" class="sidebar-item" onclick="openBackupModal()" style="width:100%;text-align:left;">
-        <span class="sidebar-icon">🛡️</span> Respaldo BD (NFR-0016)
+        <span class="sidebar-icon">${uiIcon('shield', 16)}</span> Respaldo BD (NFR-0016)
       </button>` : ''}
       ${!isAdmin ? `
       <div class="sidebar-section">Tienda Pública</div>
-      <a href="../index.html" class="sidebar-item"><span class="sidebar-icon">🏠</span> Inicio Web</a>
-      <a href="../tienda.html" class="sidebar-item"><span class="sidebar-icon">🛍️</span> Ver E-Commerce</a>` : `<div class="sidebar-section">Cuenta</div>`}
+      <a href="../index.html" class="sidebar-item"><span class="sidebar-icon">${uiIcon('home', 16)}</span> Inicio Web</a>
+      <a href="../tienda.html" class="sidebar-item"><span class="sidebar-icon">${uiIcon('store', 16)}</span> Ver E-Commerce</a>` : `<div class="sidebar-section">Cuenta</div>`}
       <button type="button" class="sidebar-item" onclick="logout()" style="width:100%;text-align:left;color:#f87171;">
-        <span class="sidebar-icon">🚪</span> Cerrar sesión
+        <span class="sidebar-icon">${uiIcon('logout', 16)}</span> Cerrar sesión
       </button>
     </nav>
     <div class="sidebar-footer">
@@ -160,15 +160,15 @@ function renderAdminSidebar(activePage) {
   }
   const bottomItems = isAdmin
     ? [
-        { id: 'dashboard',   href: 'dashboard.html',   icon: '📊', label: 'Inicio' },
-        { id: 'pedidos',     href: 'pedidos.html',     icon: '🛒', label: 'Pedidos', badge: true },
-        { id: 'facturacion', href: 'facturacion.html', icon: '🧾', label: 'POS' },
-        { id: 'productos',   href: 'productos.html',   icon: '🧴', label: 'Catálogo' },
+        { id: 'dashboard',   href: 'dashboard.html',   icon: uiIcon('barChart', 18), label: 'Inicio' },
+        { id: 'pedidos',     href: 'pedidos.html',     icon: uiIcon('bag', 18),      label: 'Pedidos', badge: true },
+        { id: 'facturacion', href: 'facturacion.html', icon: uiIcon('receipt', 18),  label: 'POS' },
+        { id: 'productos',   href: 'productos.html',   icon: uiIcon('layers', 18),   label: 'Catálogo' },
       ]
     : [
-        { id: 'pedidos',     href: 'pedidos.html',     icon: '🛒', label: 'Pedidos', badge: true },
-        { id: 'facturacion', href: 'facturacion.html', icon: '🧾', label: 'Vender POS' },
-        { id: 'clientes',    href: 'clientes.html',    icon: '👥', label: 'Clientes' },
+        { id: 'pedidos',     href: 'pedidos.html',     icon: uiIcon('bag', 18),      label: 'Pedidos', badge: true },
+        { id: 'facturacion', href: 'facturacion.html', icon: uiIcon('receipt', 18),  label: 'Vender POS' },
+        { id: 'clientes',    href: 'clientes.html',    icon: uiIcon('users', 18),    label: 'Clientes' },
       ];
   bottomNav.innerHTML = bottomItems.map(it => `
     <a href="${it.href}" class="bottom-nav-item ${activePage === it.id ? 'active' : ''}">
@@ -245,7 +245,7 @@ function renderAdminSidebar(activePage) {
     notifBtn.style.cssText = 'position:relative;padding:7px 12px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;font-size:0.88rem;';
     notifBtn.title = 'Centro de Alertas y Notificaciones SISCO';
     notifBtn.onclick = openNotificationsModal;
-    notifBtn.innerHTML = `🔔 <span id="adminNotifBadge" style="display:none;background:#ef4444;color:#fff;font-size:0.7rem;font-weight:800;padding:1px 6px;border-radius:99px;line-height:1.3;">0</span>`;
+    notifBtn.innerHTML = `${uiIcon('bell', 16)} <span id="adminNotifBadge" style="display:none;background:#ef4444;color:#fff;font-size:0.7rem;font-weight:800;padding:1px 6px;border-radius:99px;line-height:1.3;">0</span>`;
 
     actionsEl.insertBefore(notifBtn, actionsEl.firstChild);
     actionsEl.insertBefore(soundBtn, notifBtn);
@@ -289,7 +289,7 @@ function updateSoundButtonUI() {
   const btn = document.getElementById('adminSoundBtn');
   if (!btn) return;
   const on = isSoundEnabled();
-  btn.textContent = on ? '🔊' : '🔇';
+  btn.innerHTML = on ? uiIcon('volume', 16) : uiIcon('volumeOff', 16);
   btn.title = on ? 'Sonido de nuevos pedidos ACTIVADO (clic para silenciar)' : 'Sonido SILENCIADO (clic para activar)';
   btn.style.opacity = on ? '1' : '0.6';
 }
@@ -318,9 +318,9 @@ function toggleAdminSound() {
   if (next) {
     unlockSiscoAudio();
     playNewOrderChime(true);
-    showToast('🔊 Sonido de alerta de pedidos activado', 'success');
+    showToast('Sonido de alerta de pedidos activado', 'success');
   } else {
-    showToast('🔇 Sonido de alertas silenciado', 'info');
+    showToast('Sonido de alertas silenciado', 'info');
   }
 }
 
@@ -608,14 +608,14 @@ function updatePendingVisuals(pendingCount, pendingOrders = [], enCaminoCount = 
         : '';
       banner.innerHTML = `
         <div class="sisco-pending-banner-left">
-          <span class="sisco-alert-bell-shake" style="font-size:1.15rem;">🚨</span>
+          <span class="sisco-alert-bell-shake" style="display:inline-flex;align-items:center;">${uiIcon('bell', 17)}</span>
           <span>
             <strong>ATENCIÓN:</strong> Tienes <strong>${pendingCount}</strong> pedido${pendingCount !== 1 ? 's' : ''} <u>PENDIENTE${pendingCount !== 1 ? 'S' : ''}</u> de confirmar${latestTxt}
           </span>
         </div>
         <div class="sisco-pending-banner-actions">
-          ${latest ? `<button type="button" class="sisco-pending-cta" style="background:#10b981;color:#fff;" onclick="confirmOrderFromAlert(${latest.id})">✅ Confirmar ${escapeHtml(latest.numero_pedido)}</button>` : ''}
-          <a href="pedidos.html${latest ? `?highlight=${latest.id}` : ''}" class="sisco-pending-cta">🛒 Atender Pedidos →</a>
+          ${latest ? `<button type="button" class="sisco-pending-cta" style="background:#10b981;color:#fff;" onclick="confirmOrderFromAlert(${latest.id})">Confirmar ${escapeHtml(latest.numero_pedido)}</button>` : ''}
+          <a href="pedidos.html${latest ? `?highlight=${latest.id}` : ''}" class="sisco-pending-cta">Atender Pedidos →</a>
         </div>`;
       banner.classList.add('active');
     } else {
@@ -673,10 +673,10 @@ function renderOrderAlertStack() {
   }
 
   const canalLabels = {
-    web: '🌐 WEB E-COMMERCE',
-    whatsapp: '💬 WHATSAPP',
-    instagram: '📸 INSTAGRAM',
-    tienda_fisica: '🏬 TIENDA FÍSICA'
+    web: 'WEB E-COMMERCE',
+    whatsapp: 'WHATSAPP',
+    instagram: 'INSTAGRAM',
+    tienda_fisica: 'TIENDA FÍSICA'
   };
 
   const cardsHtml = [..._activeAlertOrders.values()].slice(0, 4).map(o => {
@@ -699,12 +699,12 @@ function renderOrderAlertStack() {
         <div class="sisco-alert-top">
           <div>
             <div class="sisco-alert-badge">
-              <span class="sisco-alert-bell-shake">🔔</span>
-              ${isTest ? 'PRUEBA DE ALERTA' : '¡NUEVO PEDIDO RECIBIDO!'}
+              <span class="sisco-alert-bell-shake" style="display:inline-flex;align-items:center;">${uiIcon('bell', 14)}</span>
+              ${isTest ? 'PRUEBA DE ALERTA' : 'NUEVO PEDIDO RECIBIDO'}
             </div>
             <div class="sisco-alert-code">
               <span>${escapeHtml(o.numero_pedido)}</span>
-              <span class="badge" style="background:rgba(56,189,248,0.22);color:#7dd3fc;font-size:0.66rem;">${canalLabels[o.canal] || '🌐 WEB'}</span>
+              <span class="badge" style="background:rgba(56,189,248,0.22);color:#7dd3fc;font-size:0.66rem;">${canalLabels[o.canal] || 'WEB'}</span>
             </div>
           </div>
           <div style="text-align:right;">
@@ -714,26 +714,26 @@ function renderOrderAlertStack() {
         </div>
 
         <div class="sisco-alert-body">
-          <div>👤 <strong>${escapeHtml(o.nombre_cliente)}</strong> ${o.telefono_cliente ? `· 📞 <strong>${escapeHtml(o.telefono_cliente)}</strong>` : ''}</div>
-          <div>${o.metodo_entrega === 'retiro' ? '🏬 <strong>Retiro en Concept Store</strong>' : `🛵 <strong>Domicilio:</strong> ${escapeHtml(o.direccion_entrega || 'Por confirmar')}`}</div>
-          <div>💳 Pago: <strong>${escapeHtml(o.metodo_pago || 'efectivo')}</strong>${o.monto_pago_cliente ? ` · Paga con ${formatCurrency(o.monto_pago_cliente)} (Vuelto: <strong style="color:#fbbf24;">${formatCurrency(o.cambio_entregar)}</strong>)` : ''}</div>
+          <div><strong>${escapeHtml(o.nombre_cliente)}</strong> ${o.telefono_cliente ? `· Tel: <strong>${escapeHtml(o.telefono_cliente)}</strong>` : ''}</div>
+          <div>${o.metodo_entrega === 'retiro' ? '<strong>Retiro en Concept Store</strong>' : `<strong>Domicilio:</strong> ${escapeHtml(o.direccion_entrega || 'Por confirmar')}`}</div>
+          <div>Pago: <strong>${escapeHtml(o.metodo_pago || 'efectivo')}</strong>${o.monto_pago_cliente ? ` · Paga con ${formatCurrency(o.monto_pago_cliente)} (Vuelto: <strong style="color:#fbbf24;">${formatCurrency(o.cambio_entregar)}</strong>)` : ''}</div>
           ${itemsPreview ? `<div class="sisco-alert-items">${itemsPreview}</div>` : ''}
         </div>
 
         ${_siscoAudioBlocked ? `
           <button type="button" onclick="unlockSiscoAudio();playNewOrderChime(true);renderOrderAlertStack();" style="width:100%;margin-bottom:8px;padding:6px 10px;border-radius:8px;background:rgba(251,191,36,0.22);color:#fde68a;border:1px solid rgba(251,191,36,0.45);font-size:0.76rem;font-weight:700;cursor:pointer;">
-            🔊 Haz clic aquí para activar el sonido de alertas
+            ${uiIcon('volume', 14)} Haz clic aquí para activar el sonido de alertas
           </button>` : ''}
 
         <div class="sisco-alert-actions">
           ${!isTest && o.estado === 'pendiente'
-            ? `<button type="button" class="sisco-alert-btn-confirm" onclick="confirmOrderFromAlert(${o.id})">✅ Confirmar Pedido Ahora</button>`
+            ? `<button type="button" class="sisco-alert-btn-confirm" onclick="confirmOrderFromAlert(${o.id})">Confirmar Pedido Ahora</button>`
             : ''}
           ${!isTest
-            ? `<a href="pedidos.html?highlight=${o.id}" class="sisco-alert-btn-sec" onclick="dismissOrderAlertCard('${escapeHtml(o.id)}')">👁 Ver / Gestionar</a>`
-            : `<button type="button" class="sisco-alert-btn-sec" onclick="playNewOrderChime(false)">🔊 Repetir Sonido</button>`}
+            ? `<a href="pedidos.html?highlight=${o.id}" class="sisco-alert-btn-sec" onclick="dismissOrderAlertCard('${escapeHtml(o.id)}')">${uiIcon('eye', 14)} Ver / Gestionar</a>`
+            : `<button type="button" class="sisco-alert-btn-sec" onclick="playNewOrderChime(false)">${uiIcon('volume', 14)} Repetir Sonido</button>`}
           ${waHref
-            ? `<a href="${waHref}" target="_blank" rel="noopener" class="sisco-alert-btn-sec" style="color:#6ee7b7;border-color:rgba(52,211,153,0.4);">💬 WhatsApp</a>`
+            ? `<a href="${waHref}" target="_blank" rel="noopener" class="sisco-alert-btn-sec" style="color:#6ee7b7;border-color:rgba(52,211,153,0.4);">WhatsApp</a>`
             : `<button type="button" class="sisco-alert-btn-sec" onclick="dismissOrderAlertCard('${escapeHtml(o.id)}')">✓ Entendido</button>`}
           ${waHref
             ? `<button type="button" class="sisco-alert-btn-sec" style="grid-column:1/-1;opacity:0.85;" onclick="dismissOrderAlertCard('${escapeHtml(o.id)}')">✓ Entendido / Silenciar esta alerta</button>`
@@ -751,7 +751,7 @@ async function confirmOrderFromAlert(orderId) {
       observacion: 'Pedido confirmado de inmediato desde alerta en vivo SISCO'
     });
     dismissOrderAlertCard(orderId, true);
-    showToast('✅ ¡Pedido confirmado! El inventario y el panel ya están actualizados.', 'success');
+    showToast('Pedido confirmado. El inventario y el panel ya están actualizados.', 'success');
     await pollOrderAlerts({ initial: false, skipNewTrigger: true });
     await refreshAdminNotifications();
     window.dispatchEvent(new CustomEvent('sisco:orders-changed', { detail: { type: 'order_confirmed', orderId } }));
@@ -802,8 +802,8 @@ function startTitleFlash() {
     const first = [..._activeAlertOrders.values()][0];
     toggle = !toggle;
     document.title = toggle
-      ? `🚨 (${_activeAlertOrders.size}) ¡NUEVO PEDIDO! — Shiny Skin`
-      : `🔔 ${first.numero_pedido} · ${formatCurrency(first.total)}`;
+      ? `(${_activeAlertOrders.size}) NUEVO PEDIDO — Shiny Skin`
+      : `${first.numero_pedido} · ${formatCurrency(first.total)}`;
   }, 1100);
 }
 
@@ -819,7 +819,7 @@ function sendDesktopOrderNotification(order) {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
   try {
     const itemsTxt = (order.items || []).map(i => `${i.cantidad}x ${i.nombre_producto}`).join(', ');
-    const n = new Notification(`🚨 ¡Nuevo Pedido ${order.numero_pedido}! (${formatCurrency(order.total)})`, {
+    const n = new Notification(`Nuevo Pedido ${order.numero_pedido} (${formatCurrency(order.total)})`, {
       body: `${order.nombre_cliente} · ${order.metodo_entrega === 'retiro' ? 'Retiro en tienda' : 'Domicilio'}\n${itemsTxt}`,
       icon: '../img/SHINY LOGO 1.jpg',
       tag: `sisco-order-${order.id}`,
@@ -842,7 +842,7 @@ async function requestDesktopNotifPermission() {
   }
   const perm = await Notification.requestPermission();
   if (perm === 'granted') {
-    showToast('✅ ¡Notificaciones de escritorio activadas! Recibirás avisos incluso en otras pestañas.', 'success');
+    showToast('Notificaciones de escritorio activadas. Recibirás avisos incluso en otras pestañas.', 'success');
   } else {
     showToast('Permiso de notificaciones de escritorio denegado en el navegador.', 'error');
   }
@@ -892,31 +892,31 @@ function openRealtimeConfigModal() {
   modal.innerHTML = `
     <div class="admin-modal" style="max-width:580px;">
       <div class="modal-header">
-        <div class="modal-title">📡 Estado Multi-Dispositivo y Alertas en Tiempo Real</div>
+        <div class="modal-title">Estado Multi-Dispositivo y Alertas en Tiempo Real</div>
         <button class="modal-close" onclick="document.getElementById('siscoConnModal').classList.remove('active')">✕</button>
       </div>
 
       <div style="padding:14px 16px;border-radius:12px;margin-bottom:16px;background:${isLive ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.12)'};border:1px solid ${isLive ? 'rgba(52,211,153,0.4)' : 'rgba(251,191,36,0.45)'};">
         <div style="font-weight:800;font-size:0.95rem;color:${isLive ? '#6ee7b7' : '#fcd34d'};margin-bottom:4px;">
-          ${isLive ? '🟢 Conectado al Servidor Real SISCO (Multi-Dispositivo Activo)' : '🟠 Modo Demo Local (Solo este navegador)'}
+          ${isLive ? 'Conectado al Servidor Real SISCO (Multi-Dispositivo Activo)' : 'Modo Demo Local (Solo este navegador)'}
         </div>
         <div style="font-size:0.8rem;color:rgba(255,255,255,0.78);line-height:1.55;">
           ${isLive
-            ? `Cualquier pedido hecho desde celulares, tablets u otras PCs caerá al instante aquí.<br>Base de datos: <strong>${escapeHtml(dbEngine.toUpperCase())}</strong> · Canal en vivo: <strong>${_sseConnected ? 'SSE Tiempo Real ⚡' : 'Polling automático cada 5s'}</strong>`
+            ? `Cualquier pedido hecho desde celulares, tablets u otras PCs caerá al instante aquí.<br>Base de datos: <strong>${escapeHtml(dbEngine.toUpperCase())}</strong> · Canal en vivo: <strong>${_sseConnected ? 'SSE Tiempo Real' : 'Polling automático cada 5s'}</strong>`
             : `Actualmente estás en un hosting estático o sin servidor backend conectado. En este modo los pedidos hechos en otros celulares NO llegan aquí. Despliega el backend en <strong>Render</strong> o ejecuta <code>iniciar_servidor.bat</code> y conecta su URL abajo.`}
         </div>
       </div>
 
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;">
-        <button type="button" class="btn-admin-primary" onclick="triggerTestOrderAlert()">🔔 Probar Alerta Llamativa + Sonido</button>
+        <button type="button" class="btn-admin-primary" onclick="triggerTestOrderAlert()">${uiIcon('bell', 15)} Probar Alerta + Sonido</button>
         ${notifPerm !== 'granted' && notifPerm !== 'unsupported'
-          ? `<button type="button" class="btn-admin-secondary" onclick="requestDesktopNotifPermission()">🖥️ Activar Alertas de Escritorio (Windows/Móvil)</button>`
-          : (notifPerm === 'granted' ? `<span class="badge badge-success" style="padding:8px 12px;">🖥️ Notificaciones de escritorio: ACTIVAS</span>` : '')}
+          ? `<button type="button" class="btn-admin-secondary" onclick="requestDesktopNotifPermission()">Activar Alertas de Escritorio (Windows/Móvil)</button>`
+          : (notifPerm === 'granted' ? `<span class="badge badge-success" style="padding:8px 12px;">Notificaciones de escritorio: ACTIVAS</span>` : '')}
       </div>
 
       ${window.IS_ADMIN ? `
       <div style="padding:14px;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);border-radius:12px;margin-bottom:16px;">
-        <div class="admin-form-label" style="margin-bottom:6px;">🌐 Conectar URL de Servidor Backend (opcional, útil para GitHub Pages)</div>
+        <div class="admin-form-label" style="margin-bottom:6px;">Conectar URL de Servidor Backend (opcional, útil para GitHub Pages)</div>
         <div style="font-size:0.75rem;color:rgba(188,210,233,0.68);margin-bottom:8px;">
           Si abres el panel desde GitHub Pages pero tu servidor Python está en Render o en tu red local, ingresa la URL del servidor (ej: <code>https://sisco-shinyskin.onrender.com</code>):
         </div>
@@ -1023,37 +1023,37 @@ async function openNotificationsModal() {
     ? data.lowStock.map(p => `
       <div class="flex-between" style="padding:10px 12px;background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.22);border-radius:10px;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
         <div>
-          <div style="font-weight:700;font-size:0.84rem;color:#fca5a5;">⚠️ ${escapeHtml(p.nombre)}</div>
-          <div style="font-size:0.75rem;color:rgba(188,210,233,0.7);">Stock disponible: <strong>${p.stock ?? 0} uds.</strong> (🏬 Tienda: ${p.stock_fisico ?? p.stock} / 🏠 Casa: ${p.stock_online ?? 0})</div>
+          <div style="font-weight:700;font-size:0.84rem;color:#fca5a5;">${escapeHtml(p.nombre)}</div>
+          <div style="font-size:0.75rem;color:rgba(188,210,233,0.7);">Stock disponible: <strong>${p.stock ?? 0} uds.</strong> (Tienda: ${p.stock_fisico ?? p.stock} / Casa: ${p.stock_online ?? 0})</div>
         </div>
         ${window.IS_ADMIN ? `<a href="inventario.html" class="btn-table btn-table-edit" style="text-decoration:none;">Reabastecer</a>` : `<span class="badge badge-danger">Avisar a Admin</span>`}
       </div>`).join('')
-    : `<div style="font-size:0.82rem;color:#34d399;padding:8px 0;">✅ Ningún producto en stock crítico.</div>`;
+    : `<div style="font-size:0.82rem;color:#34d399;padding:8px 0;">Ningún producto en stock crítico.</div>`;
 
   const expiringHtml = data.expiring.length
     ? data.expiring.map(p => `
       <div class="flex-between" style="padding:10px 12px;background:rgba(251,191,36,0.08);border:1px solid rgba(251,191,36,0.24);border-radius:10px;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
         <div>
-          <div style="font-weight:700;font-size:0.84rem;color:#fcd34d;">⏳ ${escapeHtml(p.nombre)}</div>
+          <div style="font-weight:700;font-size:0.84rem;color:#fcd34d;">${escapeHtml(p.nombre)}</div>
           <div style="font-size:0.75rem;color:rgba(188,210,233,0.7);">Vencimiento: <strong>${escapeHtml(p.fecha_vencimiento || '—')}</strong> (${p.vencido ? 'VENCIDO' : `Faltan ${p.dias_para_vencer}d`})</div>
         </div>
         ${window.IS_ADMIN ? `<a href="productos.html" class="btn-table btn-table-view" style="text-decoration:none;">Ver Lote</a>` : ''}
       </div>`).join('')
-    : `<div style="font-size:0.82rem;color:#34d399;padding:8px 0;">✅ Sin lotes próximos a vencer (≤ 60 días).</div>`;
+    : `<div style="font-size:0.82rem;color:#34d399;padding:8px 0;">Sin lotes próximos a vencer (≤ 60 días).</div>`;
 
   modal.innerHTML = `
     <div class="admin-modal" style="max-width:560px;">
       <div class="modal-header">
-        <div class="modal-title">🔔 Centro de Alertas Operativas SISCO (${data.totalAlerts})</div>
+        <div class="modal-title">Centro de Alertas Operativas SISCO (${data.totalAlerts})</div>
         <button class="modal-close" onclick="document.getElementById('siscoNotifModal').classList.remove('active')">✕</button>
       </div>
 
       <div style="margin-bottom:16px;">
-        <div style="font-size:0.76rem;text-transform:uppercase;letter-spacing:0.06em;color:rgba(188,210,233,0.6);font-weight:700;margin-bottom:8px;">🛒 Pedidos Omnicanal</div>
+        <div style="font-size:0.76rem;text-transform:uppercase;letter-spacing:0.06em;color:rgba(188,210,233,0.6);font-weight:700;margin-bottom:8px;">Pedidos Omnicanal</div>
         <div class="flex-between" style="padding:12px 14px;background:${data.pendingCount > 0 ? 'rgba(245,158,11,0.14)' : 'rgba(56,189,248,0.08)'};border:1px solid ${data.pendingCount > 0 ? 'rgba(251,191,36,0.45)' : 'rgba(56,189,248,0.22)'};border-radius:10px;gap:10px;">
           <div>
             <div style="font-weight:700;font-size:0.88rem;color:#e2f1ff;">
-              ${data.pendingCount > 0 ? `🚨 Tienes ${data.pendingCount} pedido(s) pendiente(s) de atención` : '✅ Todos los pedidos están atendidos'}
+              ${data.pendingCount > 0 ? `Tienes ${data.pendingCount} pedido(s) pendiente(s) de atención` : 'Todos los pedidos están atendidos'}
             </div>
             <div style="font-size:0.76rem;color:rgba(188,210,233,0.7);margin-top:2px;">
               Pedidos en ruta con motorizado: <strong>${data.enCaminoCount}</strong>
@@ -1064,17 +1064,17 @@ async function openNotificationsModal() {
       </div>
 
       <div style="margin-bottom:16px;">
-        <div style="font-size:0.76rem;text-transform:uppercase;letter-spacing:0.06em;color:rgba(188,210,233,0.6);font-weight:700;margin-bottom:8px;">📦 Alertas de Stock Crítico (${data.lowStock.length})</div>
+        <div style="font-size:0.76rem;text-transform:uppercase;letter-spacing:0.06em;color:rgba(188,210,233,0.6);font-weight:700;margin-bottom:8px;">Alertas de Stock Crítico (${data.lowStock.length})</div>
         ${lowStockHtml}
       </div>
 
       <div style="margin-bottom:18px;">
-        <div style="font-size:0.76rem;text-transform:uppercase;letter-spacing:0.06em;color:rgba(188,210,233,0.6);font-weight:700;margin-bottom:8px;">⏳ Control de Vencimientos Cosméticos (${data.expiring.length})</div>
+        <div style="font-size:0.76rem;text-transform:uppercase;letter-spacing:0.06em;color:rgba(188,210,233,0.6);font-weight:700;margin-bottom:8px;">Control de Vencimientos Cosméticos (${data.expiring.length})</div>
         ${expiringHtml}
       </div>
 
       <div class="flex-between" style="flex-wrap:wrap;gap:8px;">
-        <button type="button" class="btn-admin-secondary" onclick="document.getElementById('siscoNotifModal').classList.remove('active');triggerTestOrderAlert();">🔔 Probar Alerta de Nuevo Pedido</button>
+        <button type="button" class="btn-admin-secondary" onclick="document.getElementById('siscoNotifModal').classList.remove('active');triggerTestOrderAlert();">${uiIcon('bell', 14)} Probar Alerta de Nuevo Pedido</button>
         <button type="button" class="btn-admin-secondary" onclick="document.getElementById('siscoNotifModal').classList.remove('active')">Cerrar</button>
       </div>
     </div>
@@ -1154,7 +1154,7 @@ async function openBackupModal() {
   modal.innerHTML = `
     <div class="admin-modal" style="max-width:560px;">
       <div class="modal-header">
-        <div class="modal-title">🛡️ Respaldo y Restauración de Base de Datos (NFR-0016)</div>
+        <div class="modal-title">Respaldo y Restauración de Base de Datos (NFR-0016)</div>
         <button class="modal-close" onclick="document.getElementById('siscoBackupModal').classList.remove('active')">✕</button>
       </div>
       <p style="font-size:0.84rem;color:rgba(188,210,233,0.75);line-height:1.6;margin-bottom:14px;">
@@ -1171,19 +1171,19 @@ async function openBackupModal() {
       <div style="display:flex;flex-direction:column;gap:12px;">
         <div style="background:rgba(255,255,255,0.03);border:1px solid var(--admin-border);border-radius:12px;padding:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
           <div>
-            <div style="font-weight:700;font-size:0.9rem;color:#fff;">💾 1. Exportar Copia de Seguridad (JSON)</div>
+            <div style="font-weight:700;font-size:0.9rem;color:#fff;">1. Exportar Copia de Seguridad (JSON)</div>
             <div style="font-size:0.76rem;color:rgba(255,255,255,0.5);">Descarga todos los registros reales actuales en un archivo portable.</div>
           </div>
-          <button type="button" class="btn-admin-primary" onclick="exportFullBackupJSON()" style="white-space:nowrap;">⬇️ Descargar Respaldo</button>
+          <button type="button" class="btn-admin-primary" onclick="exportFullBackupJSON()" style="white-space:nowrap;">${uiIcon('download', 14)} Descargar Respaldo</button>
         </div>
 
         <div style="background:rgba(255,255,255,0.03);border:1px solid var(--admin-border);border-radius:12px;padding:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
           <div>
-            <div style="font-weight:700;font-size:0.9rem;color:#fff;">📂 2. Restaurar desde Archivo de Respaldo</div>
+            <div style="font-weight:700;font-size:0.9rem;color:#fff;">2. Restaurar desde Archivo de Respaldo</div>
             <div style="font-size:0.76rem;color:rgba(255,255,255,0.5);">Carga un archivo .json previamente exportado.</div>
           </div>
           <label class="btn-admin-secondary" style="cursor:pointer;white-space:nowrap;margin:0;">
-            📤 Subir JSON
+            Subir JSON
             <input type="file" accept=".json" style="display:none;" onchange="handleRestoreBackupFile(event)" />
           </label>
         </div>
@@ -1191,7 +1191,7 @@ async function openBackupModal() {
         ${isLocal ? `
         <div style="background:rgba(248,113,113,0.06);border:1px solid rgba(248,113,113,0.25);border-radius:12px;padding:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;">
           <div>
-            <div style="font-weight:700;font-size:0.9rem;color:#fca5a5;">🔄 3. Restaurar Datos Limpios de Demostración Local</div>
+            <div style="font-weight:700;font-size:0.9rem;color:#fca5a5;">3. Restaurar Datos Limpios de Demostración Local</div>
             <div style="font-size:0.76rem;color:rgba(255,255,255,0.55);">Reinicia los datos de demostración en este navegador.</div>
           </div>
           <button type="button" class="btn-table btn-table-delete" onclick="resetFactoryDemoDB()" style="white-space:nowrap;padding:8px 14px;">Restablecer Demo</button>
@@ -1304,7 +1304,7 @@ async function openExecutiveReportModal() {
   modal.innerHTML = `
     <div class="admin-modal" style="max-width:800px;max-height:92vh;overflow-y:auto;">
       <div class="modal-header no-print">
-        <div class="modal-title">📄 Reporte Ejecutivo de Cierre y Estado de Resultados</div>
+        <div class="modal-title">Reporte Ejecutivo de Cierre y Estado de Resultados</div>
         <button class="modal-close" onclick="document.getElementById('siscoExecReportModal').classList.remove('active')">✕</button>
       </div>
 
@@ -1364,10 +1364,10 @@ async function openExecutiveReportModal() {
           <div style="border:1px solid #e2e8f0;border-radius:10px;padding:12px;">
             <div style="font-weight:700;color:#1a4973;margin-bottom:8px;font-size:0.8rem;">2. Ventas por Canal de Atención</div>
             <table style="width:100%;border-collapse:collapse;font-size:0.8rem;">
-              <tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:4px 0;">🌐 Tienda Web E-Commerce</td><td style="text-align:right;font-weight:700;">${formatCurrency(ventasWeb)}</td></tr>
-              <tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:4px 0;">💬 WhatsApp Business</td><td style="text-align:right;font-weight:700;">${formatCurrency(ventasWA)}</td></tr>
-              <tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:4px 0;">📸 Instagram Direct</td><td style="text-align:right;font-weight:700;">${formatCurrency(ventasIG)}</td></tr>
-              <tr><td style="padding:4px 0;">🏬 Concept Store (Caja POS)</td><td style="text-align:right;font-weight:700;">${formatCurrency(ventasPOS)}</td></tr>
+              <tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:4px 0;">Tienda Web E-Commerce</td><td style="text-align:right;font-weight:700;">${formatCurrency(ventasWeb)}</td></tr>
+              <tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:4px 0;">WhatsApp Business</td><td style="text-align:right;font-weight:700;">${formatCurrency(ventasWA)}</td></tr>
+              <tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:4px 0;">Instagram Direct</td><td style="text-align:right;font-weight:700;">${formatCurrency(ventasIG)}</td></tr>
+              <tr><td style="padding:4px 0;">Concept Store (Caja POS)</td><td style="text-align:right;font-weight:700;">${formatCurrency(ventasPOS)}</td></tr>
             </table>
           </div>
 
@@ -1409,7 +1409,7 @@ async function openExecutiveReportModal() {
 
       <div class="no-print" style="display:flex;justify-content:flex-end;gap:10px;margin-top:16px;">
         <button type="button" class="btn-admin-secondary" onclick="document.getElementById('siscoExecReportModal').classList.remove('active')">Cerrar</button>
-        <button type="button" class="btn-admin-primary" onclick="window.print()">🖨️ Imprimir / Guardar en PDF</button>
+        <button type="button" class="btn-admin-primary" onclick="window.print()">${uiIcon('printer', 15)} Imprimir / Guardar en PDF</button>
       </div>
     </div>
   `;
@@ -1489,13 +1489,13 @@ async function openStorePromoModal() {
   modal.innerHTML = `
     <div class="admin-modal" style="max-width:560px;">
       <div class="modal-header">
-        <div class="modal-title">🏷️ Descuento General de la Tienda</div>
+        <div class="modal-title">Descuento General de la Tienda</div>
         <button class="modal-close" onclick="document.getElementById('siscoStorePromoModal').classList.remove('active')">✕</button>
       </div>
 
       <div id="promoStatusBanner" style="padding:12px 14px;border-radius:12px;margin-bottom:16px;font-size:0.84rem;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:${isOn ? 'rgba(16,185,129,0.16)' : 'rgba(148,163,184,0.12)'};border:1px solid ${isOn ? 'rgba(52,211,153,0.45)' : 'rgba(148,163,184,0.3)'};">
         <div>
-          <strong style="color:${isOn ? '#34d399' : '#cbd5e1'};">${isOn ? '🟢 DESCUENTO ACTIVO EN TODA LA TIENDA' : '⚪ DESCUENTO DESACTIVADO'}</strong>
+          <strong style="color:${isOn ? '#34d399' : '#cbd5e1'};">${isOn ? 'DESCUENTO ACTIVO EN TODA LA TIENDA' : 'DESCUENTO DESACTIVADO'}</strong>
           <div style="font-size:0.76rem;color:rgba(255,255,255,0.72);margin-top:2px;">
             ${isOn ? `Los clientes ven y pueden seleccionar el código <strong>${codeVal} (-${pctVal}%)</strong> en el carrito y checkout.` : 'Actualmente ningún cliente ve la opción de código de descuento en la tienda.'}
           </div>
@@ -1535,10 +1535,10 @@ async function openStorePromoModal() {
         <div id="promoClientPreview" style="padding:12px 14px;background:rgba(188,210,233,0.08);border:1px dashed rgba(188,210,233,0.35);border-radius:12px;margin-bottom:18px;font-size:0.8rem;"></div>
 
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
-          ${isOn ? `<button type="button" class="btn-table btn-table-delete" style="padding:9px 14px;" onclick="disableStorePromoQuick()">⛔ Desactivar ahora</button>` : '<span></span>'}
+          ${isOn ? `<button type="button" class="btn-table btn-table-delete" style="padding:9px 14px;" onclick="disableStorePromoQuick()">Desactivar ahora</button>` : '<span></span>'}
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn-admin-secondary" onclick="document.getElementById('siscoStorePromoModal').classList.remove('active')">Cancelar</button>
-            <button type="submit" class="btn-admin-primary" id="btnSaveStorePromo">💾 Guardar Configuración</button>
+            <button type="submit" class="btn-admin-primary" id="btnSaveStorePromo">Guardar Configuración</button>
           </div>
         </div>
       </form>
@@ -1564,13 +1564,13 @@ function updatePromoLivePreview() {
   const desc = (document.getElementById('promoDescInp')?.value || '').trim();
 
   if (!activo) {
-    box.innerHTML = `<div style="color:rgba(255,255,255,0.65);">👁️ <strong>Vista del cliente:</strong> El apartado de código de descuento permanecerá <strong>oculto</strong> en el carrito y en el checkout.</div>`;
+    box.innerHTML = `<div style="color:rgba(255,255,255,0.65);"><strong>Vista del cliente:</strong> El apartado de código de descuento permanecerá <strong>oculto</strong> en el carrito y en el checkout.</div>`;
   } else {
     box.innerHTML = `
-      <div style="color:var(--color-brand-pastel);font-weight:700;margin-bottom:6px;">👁️ Vista previa en Carrito y Checkout del cliente:</div>
+      <div style="color:var(--color-brand-pastel);font-weight:700;margin-bottom:6px;">Vista previa en Carrito y Checkout del cliente:</div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
         <span style="color:rgba(255,255,255,0.8);">Seleccionar código:</span>
-        <span style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:99px;background:#256399;color:#ffffff;font-weight:700;font-size:0.76rem;">🏷️ ${escapeHtml(code)} (-${pct}%)</span>
+        <span style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:99px;background:#256399;color:#ffffff;font-weight:700;font-size:0.76rem;">${escapeHtml(code)} (-${pct}%)</span>
       </div>
       ${desc ? `<div style="font-size:0.74rem;color:rgba(255,255,255,0.65);margin-top:6px;">${escapeHtml(desc)}</div>` : ''}`;
   }
@@ -1591,7 +1591,7 @@ async function saveStorePromo(e) {
     updateAdminPromoIndicators(saved);
     showToast(
       saved.activo
-        ? `🎉 Descuento general activado: ${saved.codigo} (-${saved.porcentaje}%)`
+        ? `Descuento general activado: ${saved.codigo} (-${saved.porcentaje}%)`
         : 'Descuento general desactivado en toda la tienda',
       saved.activo ? 'success' : 'info'
     );
@@ -1669,13 +1669,13 @@ async function openLoyaltyAdminModal() {
   modal.innerHTML = `
     <div class="admin-modal" style="max-width:660px;">
       <div class="modal-header">
-        <div class="modal-title">⭐ Club Shiny Points (Programa de Fidelidad)</div>
+        <div class="modal-title">Club Shiny Points (Programa de Fidelidad)</div>
         <button class="modal-close" onclick="document.getElementById('siscoLoyaltyAdminModal').classList.remove('active')">✕</button>
       </div>
 
       <div class="admin-tabs" style="margin-bottom:16px;">
-        <div class="admin-tab active" id="tabLoyCfg" onclick="switchLoyaltyAdminTab('cfg')">⚙️ Reglas del Programa</div>
-        <div class="admin-tab" id="tabLoyMem" onclick="switchLoyaltyAdminTab('mem')">👥 Miembros (${data.total_miembros || 0}) · ${data.total_puntos_circulacion || 0} pts</div>
+        <div class="admin-tab active" id="tabLoyCfg" onclick="switchLoyaltyAdminTab('cfg')">Reglas del Programa</div>
+        <div class="admin-tab" id="tabLoyMem" onclick="switchLoyaltyAdminTab('mem')">Miembros (${data.total_miembros || 0}) · ${data.total_puntos_circulacion || 0} pts</div>
       </div>
 
       <!-- TAB 1: REGLAS -->
@@ -1712,7 +1712,7 @@ async function openLoyaltyAdminModal() {
 
           <div style="display:flex;justify-content:flex-end;gap:10px;">
             <button type="button" class="btn-admin-secondary" onclick="document.getElementById('siscoLoyaltyAdminModal').classList.remove('active')">Cerrar</button>
-            <button type="submit" class="btn-admin-primary" id="btnSaveLoyCfg">💾 Guardar Reglas</button>
+            <button type="submit" class="btn-admin-primary" id="btnSaveLoyCfg">Guardar Reglas</button>
           </div>
         </form>
       </div>
@@ -1721,7 +1721,7 @@ async function openLoyaltyAdminModal() {
       <div id="loyPaneMem" style="display:none;">
         ${members.length ? `
         <form onsubmit="submitManualPointsAdjust(event)" style="padding:12px;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);border-radius:12px;margin-bottom:14px;">
-          <div style="font-size:0.74rem;font-weight:700;color:var(--color-brand-pastel);margin-bottom:8px;text-transform:uppercase;">🎁 Ajuste / Bono Manual de Puntos</div>
+          <div style="font-size:0.74rem;font-weight:700;color:var(--color-brand-pastel);margin-bottom:8px;text-transform:uppercase;">Ajuste / Bono Manual de Puntos</div>
           <div class="admin-form-grid" style="gap:10px;margin-bottom:10px;">
             <select class="admin-form-control" id="loyAdjUser" required>
               ${members.map(m => `<option value="${m.id}">${escapeHtml(m.nombre)} (${m.telefono || m.email}) — ${m.puntos_saldo} pts</option>`).join('')}
@@ -1729,7 +1729,7 @@ async function openLoyaltyAdminModal() {
             <input class="admin-form-control" type="number" id="loyAdjPts" placeholder="Ej. 50 o -50" required />
             <input class="admin-form-control admin-form-full" id="loyAdjMotivo" placeholder="Motivo (ej. Bono de cumpleaños Shiny Skin)" />
           </div>
-          <button type="submit" class="btn-admin-primary" style="width:100%;justify-content:center;">✨ Aplicar Ajuste de Puntos</button>
+          <button type="submit" class="btn-admin-primary" style="width:100%;justify-content:center;">Aplicar Ajuste de Puntos</button>
         </form>
         <div style="max-height:240px;overflow-y:auto;">
           <table class="admin-table" style="font-size:0.8rem;">
@@ -1739,7 +1739,7 @@ async function openLoyaltyAdminModal() {
                 <tr>
                   <td><strong>${escapeHtml(m.nombre)}</strong><div style="font-size:0.7rem;color:rgba(188,210,233,0.6);">${escapeHtml(m.email)}</div></td>
                   <td>${escapeHtml(m.telefono || '—')}</td>
-                  <td><strong style="color:#fbbf24;">⭐ ${m.puntos_saldo}</strong><div style="font-size:0.68rem;color:rgba(255,255,255,0.5);">Hist: ${m.puntos_acumulados}</div></td>
+                  <td><strong style="color:#fbbf24;">${m.puntos_saldo} pts</strong><div style="font-size:0.68rem;color:rgba(255,255,255,0.5);">Hist: ${m.puntos_acumulados}</div></td>
                   <td>${m.bloques_disponibles >= 1 ? `<span class="badge badge-success">${m.bloques_disponibles} (${formatCurrency(m.valor_disponible)})</span>` : '<span style="opacity:0.5;">En progreso</span>'}</td>
                 </tr>`).join('')}
             </tbody>
@@ -1772,10 +1772,10 @@ function updateLoyaltyAdminPreview() {
   const cashbackPct = meta > 0 ? ((valUsd / meta) * 100).toFixed(1) : '0';
 
   if (!on) {
-    box.innerHTML = '⚪ <strong>Programa pausado:</strong> No se mostrarán ni acumularán puntos nuevos en la tienda hasta volver a activarlo.';
+    box.innerHTML = '<strong>Programa pausado:</strong> No se mostrarán ni acumularán puntos nuevos en la tienda hasta volver a activarlo.';
   } else {
     box.innerHTML = `
-      <strong style="color:#fde68a;">⭐ Resumen de la regla vigente:</strong><br>
+      <strong style="color:#fde68a;">Resumen de la regla vigente:</strong><br>
       • Al crear cuenta nueva: <strong>+${bienvenida} puntos gratis de bienvenida</strong>.<br>
       • Cliente gana <strong>1 punto por cada $1 (${formatCurrency(tasa)})</strong> en productos.<br>
       • Al llegar a <strong>${meta} puntos</strong>, desbloquea <strong>$${valUsd} (${formatCurrency(valC)}) OFF</strong> en web o tienda física.<br>
@@ -1798,7 +1798,7 @@ async function saveLoyaltyAdminConfig(e) {
       puntos_bienvenida: parseInt(document.getElementById('loyBienvenidaInp').value) || 0,
     });
     updateAdminLoyaltyIndicators(saved);
-    showToast(saved.activo ? '⭐ Reglas de Club Shiny Points guardadas' : 'Programa de puntos pausado', 'success');
+    showToast(saved.activo ? 'Reglas de Club Shiny Points guardadas' : 'Programa de puntos pausado', 'success');
     document.getElementById('siscoLoyaltyAdminModal').classList.remove('active');
   } catch (err) {
     showToast(err.message || 'No se pudo guardar la configuración', 'error');

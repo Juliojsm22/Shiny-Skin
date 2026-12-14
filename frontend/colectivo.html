@@ -897,7 +897,7 @@
     </div>
 
     <div id="posClosedNotice" style="display:none;padding:16px;background:#fef3c7;border:1px solid #f59e0b;border-radius:14px;color:#92400e;font-size:0.86rem;font-weight:600;line-height:1.5;margin-bottom:14px;">
-      🔒 El Punto de Venta del Colectivo está cerrado temporalmente por Administración.
+      El Punto de Venta del Colectivo está cerrado temporalmente por Administración.
     </div>
 
     <div id="pinPadContainer">
@@ -953,10 +953,10 @@
       </div>
     </div>
     <div class="pos-topbar-right">
-      <span class="pos-seller-pill">👩‍💼 <span id="activeSellerName">Vendedora</span></span>
-      <button type="button" class="pos-btn-ghost" id="btnMisVentasHoy" style="display:none;" onclick="openTodaySalesModal()">📋 Ventas hoy</button>
-      <button type="button" class="pos-btn-ghost" onclick="loadCatalog(true)" title="Actualizar existencias">🔄</button>
-      <button type="button" class="pos-btn-lock" onclick="lockPos()">🔒 Bloquear</button>
+      <span class="pos-seller-pill" style="display:inline-flex;align-items:center;gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> <span id="activeSellerName">Vendedora</span></span>
+      <button type="button" class="pos-btn-ghost" id="btnMisVentasHoy" style="display:none;" onclick="openTodaySalesModal()">Ventas hoy</button>
+      <button type="button" class="pos-btn-ghost" onclick="loadCatalog(true)" title="Actualizar existencias" aria-label="Actualizar existencias" style="display:inline-flex;align-items:center;justify-content:center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
+      <button type="button" class="pos-btn-lock" onclick="lockPos()" style="display:inline-flex;align-items:center;gap:5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Bloquear</button>
     </div>
   </header>
 
@@ -965,16 +965,16 @@
     <section class="pos-catalog-panel">
       <div class="pos-toolbar">
         <div class="pos-search-wrap">
-          <span class="pos-search-ico">🔍</span>
+          <span class="pos-search-ico" style="display:inline-flex;align-items:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
           <input type="text" class="pos-search-input" id="posSearch" placeholder="Buscar producto, marca, tono o SKU..." oninput="onSearchInput()" autocomplete="off"/>
           <button type="button" class="pos-search-clear" id="posSearchClear" onclick="clearSearch()">✕</button>
         </div>
         <div class="pos-filters">
           <div class="pos-cat-pills" id="posCatPills">
             <button type="button" class="pos-pill active" data-cat="all" onclick="setPosCat('all')">Todo</button>
-            <button type="button" class="pos-pill" data-cat="skincare" onclick="setPosCat('skincare')">✨ Skincare</button>
-            <button type="button" class="pos-pill" data-cat="makeup" onclick="setPosCat('makeup')">💄 Makeup</button>
-            <button type="button" class="pos-pill" data-cat="selfcare" onclick="setPosCat('selfcare')">🛁 Self-Care</button>
+            <button type="button" class="pos-pill" data-cat="skincare" onclick="setPosCat('skincare')">Skincare</button>
+            <button type="button" class="pos-pill" data-cat="makeup" onclick="setPosCat('makeup')">Makeup</button>
+            <button type="button" class="pos-pill" data-cat="selfcare" onclick="setPosCat('selfcare')">Self-Care</button>
           </div>
           <label class="pos-stock-toggle">
             <input type="checkbox" id="chkOnlyInStock" checked onchange="renderCatalogGrid()"/>
@@ -993,9 +993,9 @@
       <div class="ticket-header">
         <div style="display:flex;align-items:center;gap:8px;">
           <button type="button" class="pos-modal-close" id="btnCloseMobileTicket" style="display:none;width:30px;height:30px;" onclick="toggleMobileTicket(false)">←</button>
-          <div class="ticket-title">🛍️ Venta Actual (<span id="ticketCount">0</span>)</div>
+          <div class="ticket-title">Venta Actual (<span id="ticketCount">0</span>)</div>
         </div>
-        <button type="button" class="ticket-clear" onclick="clearCart()">🗑 Limpiar</button>
+        <button type="button" class="ticket-clear" onclick="clearCart()" style="display:inline-flex;align-items:center;gap:4px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg> Limpiar</button>
       </div>
 
       <div class="ticket-items" id="ticketItems">
@@ -1017,9 +1017,9 @@
         <div>
           <div style="font-size:0.74rem;font-weight:700;color:var(--pos-muted);margin-bottom:5px;">Método de pago</div>
           <div class="pay-methods">
-            <button type="button" class="pay-btn active" data-pay="efectivo" onclick="setPayMethod('efectivo')">💵 Efectivo</button>
-            <button type="button" class="pay-btn" data-pay="transferencia" onclick="setPayMethod('transferencia')">🏦 Transf.</button>
-            <button type="button" class="pay-btn" data-pay="tarjeta" onclick="setPayMethod('tarjeta')">💳 Tarjeta</button>
+            <button type="button" class="pay-btn active" data-pay="efectivo" onclick="setPayMethod('efectivo')">Efectivo</button>
+            <button type="button" class="pay-btn" data-pay="transferencia" onclick="setPayMethod('transferencia')">Transf.</button>
+            <button type="button" class="pay-btn" data-pay="tarjeta" onclick="setPayMethod('tarjeta')">Tarjeta</button>
           </div>
         </div>
 
@@ -1045,14 +1045,14 @@
         <div class="vuelto-pill" id="vueltoPill"></div>
 
         <button type="button" class="btn-cobrar" id="btnCobrar" onclick="submitColectivoSale()" disabled>
-          🧾 Cobrar C$ 0.00
+          Cobrar C$ 0.00
         </button>
       </div>
     </aside>
   </main>
 
   <div class="mobile-cart-bar" id="mobileCartBar" onclick="toggleMobileTicket(true)">
-    <span id="mobileCartSummary">🛍️ 0 productos</span>
+    <span id="mobileCartSummary">0 productos</span>
     <span id="mobileCartTotal">Cobrar C$ 0.00 →</span>
   </div>
 </div>
@@ -1078,12 +1078,12 @@
     </div>
 
     <div id="vmSizeSection" style="display:none;">
-      <div style="font-size:0.75rem;font-weight:800;color:var(--pos-navy);text-transform:uppercase;margin-bottom:7px;">📏 Selecciona tamaño / presentación</div>
+      <div style="font-size:0.75rem;font-weight:800;color:var(--pos-navy);text-transform:uppercase;margin-bottom:7px;">Selecciona tamaño / presentación</div>
       <div class="var-pills" id="vmSizePills"></div>
     </div>
 
     <div id="vmShadeSection" style="display:none;">
-      <div style="font-size:0.75rem;font-weight:800;color:var(--pos-navy);text-transform:uppercase;margin-bottom:7px;" id="vmShadeHeading">🎨 Selecciona tono / variante</div>
+      <div style="font-size:0.75rem;font-weight:800;color:var(--pos-navy);text-transform:uppercase;margin-bottom:7px;" id="vmShadeHeading">Selecciona tono / variante</div>
       <div class="var-pills" id="vmShadePills"></div>
     </div>
 
@@ -1104,18 +1104,18 @@
 <div class="pos-modal-backdrop" id="receiptModal">
   <div class="pos-modal" style="max-width:440px;">
     <div class="pos-modal-head">
-      <div style="font-size:1.05rem;font-weight:800;color:#059669;">✅ ¡Venta registrada!</div>
+      <div style="font-size:1.05rem;font-weight:800;color:#059669;">Venta registrada</div>
       <button type="button" class="pos-modal-close" onclick="closeReceiptAndNewSale()">✕</button>
     </div>
 
     <div class="receipt-box" id="receiptPrintArea"></div>
 
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px;">
-      <button type="button" class="pay-btn" style="padding:11px;" onclick="window.print()">🖨️ Imprimir</button>
-      <button type="button" class="pay-btn" style="padding:11px;color:#059669;border-color:#10b981;" onclick="shareReceiptWhatsApp()">💬 WhatsApp</button>
+      <button type="button" class="pay-btn" style="padding:11px;display:inline-flex;align-items:center;justify-content:center;gap:6px;" onclick="window.print()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg> Imprimir</button>
+      <button type="button" class="pay-btn" style="padding:11px;color:#059669;border-color:#10b981;" onclick="shareReceiptWhatsApp()">WhatsApp</button>
     </div>
     <button type="button" class="btn-cobrar" style="margin-top:10px;background:linear-gradient(135deg,var(--pos-navy),var(--pos-accent));box-shadow:none;" onclick="closeReceiptAndNewSale()">
-      ✨ Nueva Venta
+      Nueva Venta
     </button>
   </div>
 </div>
@@ -1124,7 +1124,7 @@
 <div class="pos-modal-backdrop" id="todaySalesModal" onclick="if(event.target===this)this.classList.remove('open')">
   <div class="pos-modal" style="max-width:560px;">
     <div class="pos-modal-head">
-      <div style="font-size:1rem;font-weight:800;color:var(--pos-navy);">📋 Mis ventas de hoy (Colectivo)</div>
+      <div style="font-size:1rem;font-weight:800;color:var(--pos-navy);">Mis ventas de hoy (Colectivo)</div>
       <button type="button" class="pos-modal-close" onclick="document.getElementById('todaySalesModal').classList.remove('open')">✕</button>
     </div>
     <div id="todaySalesBody" style="font-size:0.84rem;">Cargando...</div>
@@ -1364,7 +1364,7 @@ async function loadCatalog(showNotice = false) {
   groupedProducts = groupProductsForStorefront(rawProducts);
   const totUnits = rawProducts.reduce((s, p) => s + Number(p.stock || 0), 0);
   const totDisp = rawProducts.filter(p => Number(p.stock || 0) > 0).length;
-  document.getElementById('posStockBanner').textContent = `📦 ${totUnits} uds disponibles · ${totDisp} productos con stock`;
+  document.getElementById('posStockBanner').textContent = `${totUnits} uds disponibles · ${totDisp} productos con stock`;
   renderCatalogGrid();
   if (showNotice) showToast('Inventario actualizado', 'info');
 }
@@ -1413,7 +1413,7 @@ function renderCatalogGrid() {
   const grid = document.getElementById('posCatalogGrid');
   if (!list.length) {
     grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:44px 16px;color:var(--pos-muted);">
-      <div style="font-size:2rem;margin-bottom:6px;">🔍</div>
+      <div style="margin-bottom:8px;color:var(--pos-muted);">${uiIcon('search', 30)}</div>
       <div style="font-weight:700;color:var(--pos-navy);">No se encontraron productos</div>
       <div style="font-size:0.82rem;margin-top:4px;">Prueba otro nombre, marca o desmarca "Solo disponibles".</div>
     </div>`;
@@ -1434,9 +1434,9 @@ function renderCatalogGrid() {
     const multiShade = shadeSum.total > 1;
     const isAroma = normalizeText(g.linea) === 'selfcare';
     let metaParts = [];
-    if (multiSize) metaParts.push(`📏 ${sv.length} tamaños`);
+    if (multiSize) metaParts.push(`${sv.length} tamaños`);
     else if (g.tamano) metaParts.push(g.tamano);
-    if (multiShade) metaParts.push(`${isAroma ? '🌸' : '🎨'} ${shadeSum.tracked ? `${shadeSum.available}/${shadeSum.total}` : shadeSum.total} ${isAroma ? 'aromas' : 'tonos'}`);
+    if (multiShade) metaParts.push(`${shadeSum.tracked ? `${shadeSum.available}/${shadeSum.total}` : shadeSum.total} ${isAroma ? 'aromas' : 'tonos'}`);
 
     const priceTxt = (multiSize && g._minPrice < g._maxPrice)
       ? `Desde ${formatCurrency(g._minPrice)}`
@@ -1455,7 +1455,7 @@ function renderCatalogGrid() {
           ${metaParts.length ? `<div class="pos-card-meta">${escapeHtml(metaParts.join(' · '))}</div>` : ''}
           <div class="pos-card-foot">
             <div class="pos-card-price">${priceTxt}</div>
-            ${!isOut ? `<span class="pos-card-add-ico">${(multiSize || multiShade) ? '🎨' : '+'}</span>` : ''}
+            ${!isOut ? `<span class="pos-card-add-ico">${(multiSize || multiShade) ? uiIcon('sliders', 14) : '+'}</span>` : ''}
           </div>
         </div>
       </div>`;
@@ -1547,10 +1547,10 @@ function renderVariantModal() {
   const stEl = document.getElementById('vmStockLine');
   if (stInfo.stock > 0) {
     stEl.style.color = '#059669';
-    stEl.textContent = `✅ Disponible: ${stInfo.stock} ${stInfo.stock === 1 ? 'unidad' : 'unidades'}`;
+    stEl.textContent = `Disponible: ${stInfo.stock} ${stInfo.stock === 1 ? 'unidad' : 'unidades'}`;
   } else {
     stEl.style.color = '#dc2626';
-    stEl.textContent = `❌ Agotado${chosenTono ? ` en "${chosenTono}"` : ''}`;
+    stEl.textContent = `Agotado${chosenTono ? ` en "${chosenTono}"` : ''}`;
   }
 
   // Tamaños
@@ -1575,7 +1575,7 @@ function renderVariantModal() {
   if (shades.length > 1) {
     const isAroma = normalizeText(vmActiveProd.linea) === 'selfcare';
     shSec.style.display = 'block';
-    document.getElementById('vmShadeHeading').textContent = isAroma ? '🌸 Selecciona aroma' : '🎨 Selecciona tono / variante';
+    document.getElementById('vmShadeHeading').textContent = isAroma ? 'Selecciona aroma' : 'Selecciona tono / variante';
     document.getElementById('vmShadePills').innerHTML = shades.map(sh => {
       const si = getProductShadeStockInfo(vmActiveProd, sh);
       const out = si.stock <= 0;
@@ -1703,7 +1703,7 @@ function renderTicket() {
 
   const box = document.getElementById('ticketItems');
   if (!cart.length) {
-    box.innerHTML = '<div class="ticket-empty">🛍️ Toca cualquier producto del catálogo para agregarlo a esta venta</div>';
+    box.innerHTML = '<div class="ticket-empty">Toca cualquier producto del catálogo para agregarlo a esta venta</div>';
   } else {
     box.innerHTML = cart.map((it, idx) => `
       <div class="ticket-row">
@@ -1739,11 +1739,11 @@ function renderTicket() {
     const recibido = parseFloat(rawCash) || 0;
     if (recibido >= total) {
       vueltoEl.className = 'vuelto-pill ok';
-      vueltoEl.textContent = `💵 Vuelto a entregar: ${formatCurrency(recibido - total)}`;
+      vueltoEl.textContent = `Vuelto a entregar: ${formatCurrency(recibido - total)}`;
     } else {
       cashInsufficient = true;
       vueltoEl.className = 'vuelto-pill warn';
-      vueltoEl.textContent = `⚠️ Faltan ${formatCurrency(total - recibido)} para completar el pago`;
+      vueltoEl.textContent = `Faltan ${formatCurrency(total - recibido)} para completar el pago`;
     }
   } else {
     vueltoEl.className = 'vuelto-pill';
@@ -1752,12 +1752,12 @@ function renderTicket() {
 
   const btn = document.getElementById('btnCobrar');
   btn.disabled = !cart.length || cashInsufficient;
-  btn.textContent = `🧾 Cobrar ${formatCurrency(total)}`;
+  btn.textContent = `Cobrar ${formatCurrency(total)}`;
 
   // Barra móvil
   const mBar = document.getElementById('mobileCartBar');
   mBar.classList.toggle('has-items', cart.length > 0);
-  document.getElementById('mobileCartSummary').textContent = `🛍️ ${totalUds} ud${totalUds !== 1 ? 's' : ''}`;
+  document.getElementById('mobileCartSummary').textContent = `${totalUds} ud${totalUds !== 1 ? 's' : ''}`;
   document.getElementById('mobileCartTotal').textContent = `Cobrar ${formatCurrency(total)} →`;
 }
 
@@ -1809,7 +1809,7 @@ async function submitColectivoSale() {
       groupedProducts = groupProductsForStorefront(rawProducts);
       const totUnits = rawProducts.reduce((s, p) => s + Number(p.stock || 0), 0);
       const totDisp = rawProducts.filter(p => Number(p.stock || 0) > 0).length;
-      document.getElementById('posStockBanner').textContent = `📦 ${totUnits} uds disponibles · ${totDisp} productos con stock`;
+      document.getElementById('posStockBanner').textContent = `${totUnits} uds disponibles · ${totDisp} productos con stock`;
       renderCatalogGrid();
     }
     toggleMobileTicket(false);
@@ -1852,7 +1852,7 @@ function showReceiptModal(fac) {
       <div class="receipt-line" style="font-size:0.78rem;color:#475569;"><span>Recibido</span><span>${formatCurrency(fac.monto_recibido)}</span></div>
       <div class="receipt-line" style="font-size:0.82rem;font-weight:800;color:#059669;"><span>Vuelto</span><span>${formatCurrency(fac.cambio || 0)}</span></div>
     ` : ''}
-    <div style="text-align:center;font-size:0.74rem;color:#64748b;margin-top:12px;">✨ ¡Gracias por tu compra en Shiny Skin! ✨</div>
+    <div style="text-align:center;font-size:0.74rem;color:#64748b;margin-top:12px;">¡Gracias por tu compra en Shiny Skin!</div>
   `;
   document.getElementById('receiptModal').classList.add('open');
 }
@@ -1861,7 +1861,7 @@ function shareReceiptWhatsApp() {
   if (!lastReceipt) return;
   const f = lastReceipt;
   const lines = [
-    `*SHINY SKIN NICARAGUA* ✨`,
+    `*SHINY SKIN NICARAGUA*`,
     `Comprobante: *${f.numero_factura}*`,
     `Cliente: ${f.nombre_cliente || 'Consumidor Final'}`,
     `Atendido por: ${f.emisor || colSeller?.nombre || 'Colectivo'}`,
@@ -1904,7 +1904,7 @@ async function openTodaySalesModal() {
           </div>
           <div style="text-align:right;">
             <div style="font-weight:800;color:#059669;">${formatCurrency(v.total)}</div>
-            <button type="button" class="bill-btn" style="margin-top:4px;" onclick='showReceiptModal(${JSON.stringify(v).replace(/'/g, "&#39;")})'>🧾 Recibo</button>
+            <button type="button" class="bill-btn" style="margin-top:4px;" onclick='showReceiptModal(${JSON.stringify(v).replace(/'/g, "&#39;")})'>Recibo</button>
           </div>
         </div>`).join('')}
     `;

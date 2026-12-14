@@ -15,7 +15,7 @@
 <body>
 
 <div class="top-notice-bar">
-  📍 <strong>Concept Store:</strong> Camino de Oriente, Managua · 🛵 Envíos a todo Nicaragua
+  <strong>Concept Store:</strong> Camino de Oriente, Managua · Envíos a todo Nicaragua
 </div>
 
 <header class="navbar">
@@ -33,14 +33,14 @@
       <a href="tienda.html?cat=skincare" class="nav-link">Skincare</a>
       <a href="tienda.html?cat=makeup" class="nav-link">Makeup</a>
       <a href="tienda.html?cat=selfcare" class="nav-link">Self-Care</a>
-      <a href="#" class="nav-link" onclick="event.preventDefault();openTrackingModal()">📦 Rastrear pedido</a>
+      <a href="#" class="nav-link" onclick="event.preventDefault();openTrackingModal()">Rastrear pedido</a>
     </nav>
     <div class="navbar-actions">
-      <button class="cart-btn" onclick="window.location='carrito.html'" title="Ver carrito">
-        🛒
+      <button class="cart-btn" onclick="window.location='carrito.html'" title="Ver carrito" aria-label="Ver carrito">
+        <svg class="ui-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
         <span class="cart-badge" id="cartBadge">0</span>
       </button>
-      <a href="login.html" class="btn btn-outline btn-sm" data-nav-auth>👤 Ingresar</a>
+      <a href="login.html" class="btn btn-outline btn-sm" data-nav-auth>Ingresar</a>
       <button class="mobile-menu-btn" onclick="toggleMobileNav()" aria-label="Abrir menú">☰</button>
     </div>
   </div>
@@ -65,7 +65,7 @@
 <section class="section" style="background:rgba(255,255,255,0.45);">
   <div class="container">
     <div class="section-header" style="margin-bottom:32px;">
-      <h2 class="section-title" style="font-size:1.45rem;">Combínalo en tu rutina ✨</h2>
+      <h2 class="section-title" style="font-size:1.45rem;">Combínalo en tu rutina</h2>
     </div>
     <div class="grid-4" id="relatedGrid">
       <div class="page-loader" style="grid-column:1/-1;"><div class="spinner"></div></div>
@@ -107,7 +107,7 @@ async function init() {
     document.getElementById('productDetail').className = 'container';
     document.getElementById('productDetail').innerHTML = `
       <div class="empty-state" style="margin:36px 0;">
-        <div class="empty-icon">🔍</div>
+        <div class="empty-icon">${uiIcon('search', 36)}</div>
         <div class="empty-title">Producto no encontrado</div>
         <div class="empty-text">El producto solicitado no existe o ya no está en catálogo.</div>
         <a href="tienda.html" class="btn btn-primary">Volver al catálogo</a>
@@ -212,7 +212,6 @@ function renderProductDetail() {
   }
 
   const isAromaProduct = normalizeText(productData.linea) === 'selfcare';
-  const variantIcon = isAromaProduct ? '🌸' : '🎨';
   const variantSingular = isAromaProduct ? 'Aroma' : 'Tono';
   const variantPlural = isAromaProduct ? 'aromas' : 'tonos';
   const currentSizeLabel = getSizeVariantLabel(productData);
@@ -220,16 +219,16 @@ function renderProductDetail() {
 
   const shadeSummary = getAvailableShadesSummary(productData);
   const specs = [
-    productData.categoria ? `📂 ${productData.categoria}` : null,
-    productData.tamano ? `⚖️ Contenido: ${productData.tamano}` : null,
-    shades.length === 1 ? `${variantIcon} ${variantSingular}: ${shades[0]}` : (shades.length > 1 ? `${variantIcon} ${shadeSummary.tracked ? `${shadeSummary.available} de ${shades.length}` : shades.length} ${variantPlural} disponibles` : null),
-    productData.sku ? `🏷️ SKU: ${productData.sku}` : null,
+    productData.categoria ? productData.categoria : null,
+    productData.tamano ? `Contenido: ${productData.tamano}` : null,
+    shades.length === 1 ? `${variantSingular}: ${shades[0]}` : (shades.length > 1 ? `${shadeSummary.tracked ? `${shadeSummary.available} de ${shades.length}` : shades.length} ${variantPlural} disponibles` : null),
+    productData.sku ? `SKU: ${productData.sku}` : null,
   ].filter(Boolean);
 
   const sizeSelectorHTML = sizeVariants.length > 1 ? `
       <div style="margin-bottom:18px;padding:14px 16px;background:var(--color-surface-2);border-radius:var(--radius-md);border:1px solid var(--color-surface-3);">
         <div style="font-size:0.75rem;font-weight:700;color:var(--color-primary-dark);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:10px;">
-          ${isSizeGroup ? '📏 Selecciona el tamaño / ml' : '✨ Selecciona la versión'} <span id="selectedSizeLbl" style="color:var(--color-primary);text-transform:none;font-weight:700;">· ${escapeHtml(currentSizeLabel)}</span>
+          ${isSizeGroup ? 'Selecciona el tamaño / ml' : 'Selecciona la versión'} <span id="selectedSizeLbl" style="color:var(--color-primary);text-transform:none;font-weight:700;">· ${escapeHtml(currentSizeLabel)}</span>
         </div>
         <div id="sizePills" style="display:flex;flex-wrap:wrap;gap:8px;">
           ${sizeVariants.map(v => {
@@ -250,7 +249,7 @@ function renderProductDetail() {
   const shadeSelectorHTML = shades.length > 1 ? `
       <div style="margin-bottom:20px;padding:14px 16px;background:var(--color-surface-2);border-radius:var(--radius-md);border:1px solid var(--color-surface-3);">
         <div style="font-size:0.75rem;font-weight:700;color:var(--color-primary-dark);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:10px;">
-          ${variantIcon} ${isAromaProduct ? 'Selecciona tu aroma / variante' : 'Selecciona tu tono / variante'} <span id="selectedShadeLbl" style="color:var(--color-primary);text-transform:none;font-weight:700;">· ${escapeHtml(selectedShade)}</span>
+          ${isAromaProduct ? 'Selecciona tu aroma / variante' : 'Selecciona tu tono / variante'} <span id="selectedShadeLbl" style="color:var(--color-primary);text-transform:none;font-weight:700;">· ${escapeHtml(selectedShade)}</span>
         </div>
         <div id="shadePills" style="display:flex;flex-wrap:wrap;gap:7px;">
           ${shades.map(sh => {
@@ -271,8 +270,8 @@ function renderProductDetail() {
     <div class="producto-gallery fade-in">
       <div class="gallery-main" style="background:#ffffff;position:relative;">
         <img id="mainImg" src="${initialMainImg}" onerror="handleImgError(this)" alt="${escapeHtml(productData.nombre)}" style="object-fit:contain;padding:14px;background:#ffffff;transition:opacity 0.22s ease;" />
-        ${sizeVariants.length > 1 ? `<span id="gallerySizeBadge" style="position:absolute;top:12px;left:12px;background:rgba(16,50,82,0.88);color:#fff;padding:5px 12px;border-radius:99px;font-size:0.74rem;font-weight:700;backdrop-filter:blur(4px);">${isSizeGroup ? '📏' : '✨'} ${escapeHtml(currentSizeLabel)}</span>` : ''}
-        ${shades.length > 1 ? `<span id="galleryShadeBadge" style="position:absolute;bottom:12px;left:12px;background:rgba(16,50,82,0.88);color:#fff;padding:5px 12px;border-radius:99px;font-size:0.74rem;font-weight:700;backdrop-filter:blur(4px);">${variantIcon} ${escapeHtml(selectedShade)}</span>` : ''}
+        ${sizeVariants.length > 1 ? `<span id="gallerySizeBadge" style="position:absolute;top:12px;left:12px;background:rgba(16,50,82,0.88);color:#fff;padding:5px 12px;border-radius:99px;font-size:0.74rem;font-weight:700;backdrop-filter:blur(4px);">${escapeHtml(currentSizeLabel)}</span>` : ''}
+        ${shades.length > 1 ? `<span id="galleryShadeBadge" style="position:absolute;bottom:12px;left:12px;background:rgba(16,50,82,0.88);color:#fff;padding:5px 12px;border-radius:99px;font-size:0.74rem;font-weight:700;backdrop-filter:blur(4px);">${escapeHtml(selectedShade)}</span>` : ''}
       </div>
       ${galleryThumbsHTML}
     </div>
@@ -308,7 +307,7 @@ function renderProductDetail() {
 
       ${productData.ingredientes ? `
       <div style="margin-bottom:22px;padding:12px 14px;background:var(--color-surface-2);border-radius:var(--radius-md);border:1px solid var(--color-surface-3);">
-        <div style="font-size:0.75rem;font-weight:700;color:var(--color-primary-dark);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:4px;">🧪 Ingredientes destacados</div>
+        <div style="font-size:0.75rem;font-weight:700;color:var(--color-primary-dark);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:4px;">Ingredientes destacados</div>
         <div style="font-size:0.84rem;color:var(--color-text-muted);">${productData.ingredientes}</div>
       </div>` : ''}
 
@@ -323,17 +322,17 @@ function renderProductDetail() {
 
       <div class="producto-actions">
         <button id="btnAddCart" class="btn btn-primary btn-lg btn-comprar" onclick="addToCartAndGo(event, true)" ${availStock <= 0 ? 'disabled' : ''}>
-          ${availStock <= 0 ? 'Agotado en esta variante' : '🛒 Agregar al carrito'}
+          ${availStock <= 0 ? 'Agotado en esta variante' : 'Agregar al carrito'}
         </button>
         <button id="btnBuyNow" class="btn btn-outline btn-lg" onclick="addToCartAndGo(event, false)" ${availStock <= 0 ? 'disabled' : ''}>
           Comprar ahora →
         </button>
       </div>
 
-      <div style="margin-top:24px;padding:14px 16px;background:var(--color-surface-2);border-radius:var(--radius-md);font-size:0.82rem;color:var(--color-text-muted);display:flex;flex-direction:column;gap:6px;">
-        <span>🏬 <strong>Retiro gratis</strong> en Concept Store (Camino de Oriente)</span>
-        <span>🛵 <strong>Envío a domicilio</strong> rápido en Managua y departamentos</span>
-        <span>💬 ¿Dudas sobre tu tipo de piel? <a href="https://wa.me/${getStoreWhatsApp()}?text=${encodeURIComponent('Hola Shiny Skin, quiero consultar sobre: ' + productData.nombre)}" target="_blank" style="color:var(--color-primary-dark);font-weight:700;">Consultar por WhatsApp</a></span>
+      <div style="margin-top:24px;padding:14px 16px;background:var(--color-surface-2);border-radius:var(--radius-md);font-size:0.82rem;color:var(--color-text-muted);display:flex;flex-direction:column;gap:8px;">
+        <span style="display:flex;align-items:center;gap:8px;">${uiIcon('store', 15)} <span><strong>Retiro gratis</strong> en Concept Store (Camino de Oriente)</span></span>
+        <span style="display:flex;align-items:center;gap:8px;">${uiIcon('truck', 15)} <span><strong>Envío a domicilio</strong> rápido en Managua y departamentos</span></span>
+        <span style="display:flex;align-items:center;gap:8px;">${uiIcon('message', 15)} <span>¿Dudas sobre tu tipo de piel? <a href="https://wa.me/${getStoreWhatsApp()}?text=${encodeURIComponent('Hola Shiny Skin, quiero consultar sobre: ' + productData.nombre)}" target="_blank" style="color:var(--color-primary-dark);font-weight:700;">Consultar por WhatsApp</a></span></span>
       </div>
     </div>
   </div>`;
@@ -352,8 +351,7 @@ function selectShadeByName(shade) {
   const lbl = document.getElementById('selectedShadeLbl');
   if (lbl) lbl.textContent = `· ${shade}`;
   const badge = document.getElementById('galleryShadeBadge');
-  const icon = productData && normalizeText(productData.linea) === 'selfcare' ? '🌸' : '🎨';
-  if (badge) badge.textContent = `${icon} ${shade}`;
+  if (badge) badge.textContent = shade;
 
   const shadeMap = (productData && productData.imagenes_tonos && typeof productData.imagenes_tonos === 'object')
     ? productData.imagenes_tonos
@@ -392,7 +390,7 @@ function selectShadeByName(shade) {
   const btnBuy = document.getElementById('btnBuyNow');
   if (btnAdd) {
     btnAdd.disabled = avail <= 0;
-    btnAdd.textContent = avail <= 0 ? 'Agotado en esta variante' : '🛒 Agregar al carrito';
+    btnAdd.textContent = avail <= 0 ? 'Agotado en esta variante' : 'Agregar al carrito';
   }
   if (btnBuy) btnBuy.disabled = avail <= 0;
 }

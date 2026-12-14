@@ -14,7 +14,7 @@
 <body>
 
 <div class="top-notice-bar">
-  🔒 Compra rápida sin registro obligatorio · 🛵 Envíos en Managua y todo Nicaragua
+  Compra rápida sin registro obligatorio · Envíos en Managua y todo Nicaragua
 </div>
 
 <header class="navbar">
@@ -45,7 +45,7 @@
 
     <div class="card" style="margin-bottom:20px;" id="formSection">
       <div class="card-body">
-        <h2 style="font-size:1.22rem;font-weight:700;margin-bottom:20px;color:var(--color-primary-darker);">📋 Datos de contacto y entrega</h2>
+        <h2 style="font-size:1.22rem;font-weight:700;margin-bottom:20px;color:var(--color-primary-darker);">Datos de contacto y entrega</h2>
         <form id="checkoutForm" onsubmit="placeOrder(event)">
           <div class="grid-2 checkout-contact-grid" style="gap:16px;margin-bottom:16px;">
             <div class="form-group">
@@ -69,14 +69,14 @@
               <label id="optDomicilio" style="display:flex;align-items:flex-start;gap:10px;padding:13px;border:2px solid var(--color-primary);border-radius:var(--radius-md);cursor:pointer;background:#ffffff;min-width:0;width:100%;">
                 <input type="radio" name="entrega" value="domicilio" checked onchange="updateDeliveryMode()" style="margin-top:4px;flex-shrink:0;"/>
                 <div style="min-width:0;">
-                  <div style="font-weight:700;font-size:0.88rem;color:var(--color-primary-darker);">🛵 Envío a domicilio</div>
+                  <div style="font-weight:700;font-size:0.88rem;color:var(--color-primary-darker);">Envío a domicilio</div>
                   <div style="font-size:0.76rem;color:var(--color-text-muted);">Managua C$ 100 (Gratis en compras mayores a C$ 1,500)</div>
                 </div>
               </label>
               <label id="optRetiro" style="display:flex;align-items:flex-start;gap:10px;padding:13px;border:1.5px solid var(--color-surface-3);border-radius:var(--radius-md);cursor:pointer;background:#ffffff;min-width:0;width:100%;">
                 <input type="radio" name="entrega" value="retiro" onchange="updateDeliveryMode()" style="margin-top:4px;flex-shrink:0;"/>
                 <div style="min-width:0;">
-                  <div style="font-weight:700;font-size:0.88rem;color:var(--color-primary-darker);">🏬 Retiro en Concept Store</div>
+                  <div style="font-weight:700;font-size:0.88rem;color:var(--color-primary-darker);">Retiro en Concept Store</div>
                   <div style="font-size:0.76rem;color:var(--color-text-muted);">Sin costo · Camino de Oriente, Managua</div>
                 </div>
               </label>
@@ -93,15 +93,15 @@
             <div style="display:flex;flex-direction:column;gap:10px;margin-top:4px;">
               <label style="display:flex;align-items:center;gap:10px;padding:13px;border:2px solid var(--color-primary);border-radius:var(--radius-md);cursor:pointer;background:#ffffff;min-width:0;width:100%;" id="payEfectivo">
                 <input type="radio" name="pago" value="efectivo_entrega" checked onchange="selectPay('payEfectivo')" style="flex-shrink:0;"/>
-                <span style="min-width:0;overflow-wrap:break-word;">💵 Efectivo al recibir / retirar</span>
+                <span style="min-width:0;overflow-wrap:break-word;">Efectivo al recibir / retirar</span>
               </label>
               <label style="display:flex;align-items:center;gap:10px;padding:13px;border:1.5px solid var(--color-surface-3);border-radius:var(--radius-md);cursor:pointer;background:#ffffff;min-width:0;width:100%;" id="payTransfer">
                 <input type="radio" name="pago" value="transferencia" onchange="selectPay('payTransfer')" style="flex-shrink:0;"/>
-                <span style="min-width:0;overflow-wrap:break-word;">🏦 Transferencia bancaria (LAFISE / BAC / Banpro)</span>
+                <span style="min-width:0;overflow-wrap:break-word;">Transferencia bancaria (LAFISE / BAC / Banpro)</span>
               </label>
               <label style="display:flex;align-items:center;gap:10px;padding:13px;border:1.5px solid var(--color-surface-3);border-radius:var(--radius-md);cursor:pointer;background:#ffffff;min-width:0;width:100%;" id="payWA">
                 <input type="radio" name="pago" value="whatsapp" onchange="selectPay('payWA')" style="flex-shrink:0;"/>
-                <span style="min-width:0;overflow-wrap:break-word;">💬 Coordinar pago por WhatsApp</span>
+                <span style="min-width:0;overflow-wrap:break-word;">Coordinar pago por WhatsApp</span>
               </label>
             </div>
           </div>
@@ -118,7 +118,7 @@
           </div>
 
           <button type="submit" class="btn btn-primary btn-lg" style="width:100%;margin-top:16px;" id="btnOrder">
-            ✅ Confirmar mi pedido
+            Confirmar mi pedido
           </button>
         </form>
       </div>
@@ -127,19 +127,21 @@
     <!-- Confirmación -->
     <div id="confirmSection" style="display:none;">
       <div class="card" style="text-align:center;padding:44px 30px;">
-        <div style="font-size:3.8rem;margin-bottom:12px;">🎉</div>
-        <h2 style="font-size:1.6rem;font-weight:800;color:var(--color-success);margin-bottom:8px;">¡Pedido registrado con éxito!</h2>
+        <div style="width:64px;height:64px;margin:0 auto 14px;border-radius:50%;background:rgba(31,157,107,0.14);color:var(--color-success);display:flex;align-items:center;justify-content:center;">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+        </div>
+        <h2 style="font-size:1.6rem;font-weight:800;color:var(--color-success);margin-bottom:8px;">Pedido registrado con éxito</h2>
         <p style="color:var(--color-text-muted);margin-bottom:8px;" id="confirmMsg"></p>
         <div id="confirmNumero" style="display:inline-block;padding:8px 20px;border-radius:var(--radius-full);background:var(--color-primary-glow);font-weight:800;font-size:1.15rem;color:var(--color-primary-darker);margin-bottom:22px;"></div>
         <div style="background:var(--color-surface-2);border-radius:var(--radius-md);padding:16px;margin-bottom:24px;text-align:left;border:1px solid var(--color-surface-3);">
           <div style="font-size:0.86rem;color:var(--color-text-muted);line-height:1.9;" id="confirmSteps">
-            <div>📦 <strong>Guarda tu código de pedido</strong> para consultar el estado en cualquier momento desde "Rastrear pedido".</div>
-            <div>📱 Nuestro equipo confirmará el despacho por WhatsApp.</div>
+            <div>• <strong>Guarda tu código de pedido</strong> para consultar el estado en cualquier momento desde "Rastrear pedido".</div>
+            <div>• Nuestro equipo confirmará el despacho por WhatsApp.</div>
           </div>
         </div>
         <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
-          <a id="waConfirmBtn" href="#" target="_blank" rel="noopener" class="btn btn-success">💬 Enviar comprobante por WhatsApp</a>
-          <button type="button" id="trackConfirmBtn" class="btn btn-outline">📦 Rastrear mi pedido</button>
+          <a id="waConfirmBtn" href="#" target="_blank" rel="noopener" class="btn btn-success">Enviar comprobante por WhatsApp</a>
+          <button type="button" id="trackConfirmBtn" class="btn btn-outline">Rastrear mi pedido</button>
           <a href="tienda.html" class="btn btn-primary">Seguir comprando</a>
           <a href="index.html" class="btn btn-outline">Ir al inicio</a>
         </div>
@@ -150,7 +152,7 @@
   <!-- RIGHT: Resumen -->
   <div>
     <div class="summary-card checkout-summary-card" style="position:sticky;top:96px;">
-      <div class="summary-title">📦 Resumen del Pedido</div>
+      <div class="summary-title">Resumen del Pedido</div>
       <div id="orderItems" style="margin:14px 0;max-height:280px;overflow-y:auto;"></div>
       <div id="orderTotals"></div>
     </div>
@@ -290,10 +292,10 @@ function renderSummary() {
   const cambioEl = document.getElementById('cambioPreview');
   if (cambioEl) {
     if (montoPago > 0 && montoPago >= total) {
-      cambioEl.textContent = `💵 Cambio a entregarte: ${formatCurrency(montoPago - total)}`;
+      cambioEl.textContent = `Cambio a entregarte: ${formatCurrency(montoPago - total)}`;
       cambioEl.style.color = 'var(--color-success)';
     } else if (montoPago > 0 && montoPago < total) {
-      cambioEl.textContent = `⚠️ El monto ingresado es menor al total (${formatCurrency(total)})`;
+      cambioEl.textContent = `El monto ingresado es menor al total (${formatCurrency(total)})`;
       cambioEl.style.color = 'var(--color-danger)';
     } else {
       cambioEl.textContent = '';
@@ -312,7 +314,7 @@ function renderSummary() {
       if (maxRedeemBlocks >= 1) {
         const opts = [`<option value="0" ${selectedRedeemBlocks === 0 ? 'selected' : ''}>No canjear puntos (guardar saldo)</option>`];
         for (let b = 1; b <= maxRedeemBlocks; b++) {
-          opts.push(`<option value="${b}" ${selectedRedeemBlocks === b ? 'selected' : ''}>🎁 Canjear ${b * meta} pts (-${formatCurrency(b * valBloque)} / $${b * valUsd})</option>`);
+          opts.push(`<option value="${b}" ${selectedRedeemBlocks === b ? 'selected' : ''}>Canjear ${b * meta} pts (-${formatCurrency(b * valBloque)} / $${b * valUsd})</option>`);
         }
         redeemCtrl = `
           <div style="margin-top:8px;">
@@ -332,17 +334,17 @@ function renderSummary() {
       loyaltyBoxHtml = `
         <div style="margin:10px 0 12px;padding:10px 12px;background:linear-gradient(135deg,rgba(37,99,153,0.08),rgba(245,158,11,0.12));border:1px solid rgba(37,99,153,0.22);border-radius:12px;font-size:0.78rem;">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-            <strong style="color:var(--color-primary-darker);">⭐ Club Shiny Points</strong>
+            <strong style="color:var(--color-primary-darker);">Club Shiny Points</strong>
             <span class="badge badge-primary">Saldo: ${loyAcc.puntos_saldo} pts</span>
           </div>
           ${redeemCtrl}
-          <div style="font-size:0.73rem;color:var(--color-success);font-weight:700;margin-top:7px;">✨ Ganarás +${puntosGanar} pts al recibir este pedido</div>
+          <div style="font-size:0.73rem;color:var(--color-success);font-weight:700;margin-top:7px;">Ganarás +${puntosGanar} pts al recibir este pedido</div>
         </div>`;
     } else {
       const bonoReg = Number(loyCfg.puntos_bienvenida ?? 100);
       loyaltyBoxHtml = `
         <div style="margin:10px 0 12px;padding:10px 12px;background:linear-gradient(135deg,rgba(37,99,153,0.07),rgba(245,158,11,0.11));border:1px dashed rgba(37,99,153,0.32);border-radius:12px;font-size:0.76rem;line-height:1.5;">
-          <div style="font-weight:700;color:var(--color-primary-darker);">⭐ ¿Quieres ganar +${puntosGanar} pts${bonoReg > 0 ? ` (+${bonoReg} pts de regalo al registrarte)` : ''}?</div>
+          <div style="font-weight:700;color:var(--color-primary-darker);">¿Quieres ganar +${puntosGanar} pts${bonoReg > 0 ? ` (+${bonoReg} pts de bienvenida al registrarte)` : ''}?</div>
           <div style="color:var(--color-text-muted);margin:2px 0 7px;">Crea tu cuenta gratis (${loyCfg.puntos_por_canje} pts = $${loyCfg.valor_canje_usd} / ${formatCurrency(loyCfg.valor_canje_cordobas)} OFF) o continúa como invitado.</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <a href="login.html?next=checkout.html#register" class="btn btn-primary btn-sm" style="padding:5px 11px;font-size:0.72rem;">Crear cuenta${bonoReg > 0 ? ` (+${bonoReg} pts)` : ''}</a>
@@ -357,25 +359,25 @@ function renderSummary() {
     <div style="margin:12px 0;padding:10px 12px;background:var(--color-surface-2);border-radius:12px;border:1px dashed var(--color-surface-3);">
       ${coupon ? `
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:0.8rem;">
-          <span style="color:var(--color-success);font-weight:700;">🏷️ Descuento <strong>${escapeHtml(coupon.code)}</strong> (-${coupon.pct}%)</span>
+          <span style="color:var(--color-success);font-weight:700;">Descuento <strong>${escapeHtml(coupon.code)}</strong> (-${coupon.pct}%)</span>
           <button type="button" onclick="removeCheckoutCoupon()" style="border:none;background:none;color:var(--color-danger);font-size:0.76rem;font-weight:700;cursor:pointer;flex-shrink:0;">✕ Quitar</button>
         </div>
       ` : `
-        <div style="font-size:0.75rem;font-weight:700;color:var(--color-primary-darker);margin-bottom:6px;">🎟️ Descuento activo en la tienda</div>
+        <div style="font-size:0.75rem;font-weight:700;color:var(--color-primary-darker);margin-bottom:6px;">Descuento activo en la tienda</div>
         <div style="display:flex;gap:8px;align-items:center;width:100%;">
           <input type="text" id="ckPromoInput" class="form-control" placeholder="Código: ${escapeHtml(storePromo.codigo)}" style="flex:1;min-width:0;width:auto;padding:8px 10px;font-size:0.84rem;text-transform:uppercase;" />
           <button type="button" class="btn btn-primary btn-sm" onclick="applyCheckoutCoupon()" style="flex-shrink:0;white-space:nowrap;padding:8px 14px;">Aplicar</button>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:0.74rem;">
           <span style="color:var(--color-text-muted);font-weight:600;">Seleccionar:</span>
-          <button type="button" class="badge badge-primary" style="cursor:pointer;border:none;padding:5px 10px;" onclick="applyCheckoutCoupon('${escapeHtml(storePromo.codigo)}')">🏷️ ${escapeHtml(storePromo.codigo)} (-${storePromo.porcentaje}%)</button>
+          <button type="button" class="badge badge-primary" style="cursor:pointer;border:none;padding:5px 10px;" onclick="applyCheckoutCoupon('${escapeHtml(storePromo.codigo)}')">${escapeHtml(storePromo.codigo)} (-${storePromo.porcentaje}%)</button>
         </div>
       `}
     </div>` : ''}
     ${loyaltyBoxHtml}
     <div class="summary-line" style="border-top:1px solid var(--color-surface-3);padding-top:12px;"><span>Subtotal</span><span>${formatCurrency(subtotal)}</span></div>
     ${descuentoCupon > 0 ? `<div class="summary-line" style="color:var(--color-success);font-weight:600;"><span>Descuento (${escapeHtml(coupon.code)})</span><span>-${formatCurrency(descuentoCupon)}</span></div>` : ''}
-    ${descuentoPuntos > 0 ? `<div class="summary-line" style="color:var(--color-success);font-weight:700;"><span>⭐ Canje Club Shiny (-${puntosUsados} pts)</span><span>-${formatCurrency(descuentoPuntos)}</span></div>` : ''}
+    ${descuentoPuntos > 0 ? `<div class="summary-line" style="color:var(--color-success);font-weight:700;"><span>Canje Club Shiny (-${puntosUsados} pts)</span><span>-${formatCurrency(descuentoPuntos)}</span></div>` : ''}
     <div class="summary-line">
       <span>${entrega === 'retiro' ? 'Retiro en tienda' : 'Costo de envío'}</span>
       <span style="color:${costoEnvio === 0 ? 'var(--color-success)' : 'var(--color-text)'};font-weight:600;">${costoEnvio === 0 ? 'Gratis' : formatCurrency(costoEnvio)}</span>
@@ -439,7 +441,7 @@ async function placeOrder(e) {
     // Nunca fingir éxito ni vaciar el carrito si el servidor rechazó o no respondió
     showToast(err.message || 'No se pudo procesar el pedido. Intenta nuevamente.', 'error');
     btn.disabled = false;
-    btn.textContent = '✅ Confirmar mi pedido';
+    btn.textContent = 'Confirmar mi pedido';
     return;
   }
 
@@ -469,10 +471,10 @@ async function placeOrder(e) {
   if (stepsBox && createdOrder) {
     const extraPts = [];
     if (createdOrder.puntos_usados > 0) {
-      extraPts.push(`<div>🎁 <strong>Canjeaste ${createdOrder.puntos_usados} puntos</strong> Club Shiny (-${formatCurrency(createdOrder.descuento_puntos)} aplicados).</div>`);
+      extraPts.push(`<div>• <strong>Canjeaste ${createdOrder.puntos_usados} puntos</strong> Club Shiny (-${formatCurrency(createdOrder.descuento_puntos)} aplicados).</div>`);
     }
     if (createdOrder.puntos_ganados > 0) {
-      extraPts.push(`<div>⭐ <strong>Ganarás +${createdOrder.puntos_ganados} puntos</strong> en tu cuenta en cuanto recibas tu pedido.</div>`);
+      extraPts.push(`<div>• <strong>Ganarás +${createdOrder.puntos_ganados} puntos</strong> en tu cuenta en cuanto recibas tu pedido.</div>`);
     }
     if (extraPts.length) {
       stepsBox.innerHTML += extraPts.join('');

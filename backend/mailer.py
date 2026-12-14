@@ -195,7 +195,7 @@ def send_recovery_code_email(to_email: str, nombre: str, code: str, expires_minu
 <body style="margin:0;padding:0;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
   <div style="max-width:520px;margin:28px auto;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #dbeafe;box-shadow:0 12px 30px rgba(16,50,82,0.1);">
     <div style="background:linear-gradient(135deg,#103252,#256399);padding:26px 28px;text-align:center;">
-      <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#bae6fd;font-weight:700;">✨ SHINY SKIN · CLUB SHINY</div>
+      <div style="font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#bae6fd;font-weight:700;">SHINY SKIN · CLUB SHINY</div>
       <h1 style="margin:8px 0 0;font-size:22px;color:#ffffff;font-weight:800;">Recuperación de cuenta</h1>
     </div>
     <div style="padding:28px;color:#1e293b;line-height:1.6;font-size:15px;">
@@ -205,7 +205,7 @@ def send_recovery_code_email(to_email: str, nombre: str, code: str, expires_minu
         <div style="font-size:11px;text-transform:uppercase;letter-spacing:1.4px;color:#256399;font-weight:700;margin-bottom:6px;">Código de verificación</div>
         <div style="font-size:34px;font-weight:800;letter-spacing:8px;color:#103252;font-family:'Courier New',monospace;">{_html_esc(code_spaced)}</div>
       </div>
-      <p style="margin:0 0 12px;font-size:13px;color:#475569;">⏱️ Este código es de un solo uso y vence en <strong>{expires_minutes} minutos</strong>.</p>
+      <p style="margin:0 0 12px;font-size:13px;color:#475569;">Este código es de un solo uso y vence en <strong>{expires_minutes} minutos</strong>.</p>
       <p style="margin:0;font-size:13px;color:#64748b;">Si tú no solicitaste cambiar tu contraseña, simplemente ignora este mensaje; tu cuenta y tus puntos siguen seguros.</p>
     </div>
     <div style="background:#f8fafc;padding:14px 28px;text-align:center;font-size:12px;color:#94a3b8;border-top:1px solid #e2e8f0;">
@@ -220,7 +220,7 @@ def send_recovery_code_email(to_email: str, nombre: str, code: str, expires_minu
 
 def send_test_email(to_email: str, admin_name: str = 'Administradora') -> tuple[bool, str, str]:
     """Envía un correo de verificación desde el Panel Admin para comprobar la configuración."""
-    subject = '✅ Correo configurado correctamente – SISCO Shiny Skin'
+    subject = 'Correo configurado correctamente – SISCO Shiny Skin'
     text_body = (
         f'Hola {admin_name},\n\n'
         f'Este es un correo de prueba enviado desde el panel administrativo SISCO de Shiny Skin.\n'
@@ -230,7 +230,7 @@ def send_test_email(to_email: str, admin_name: str = 'Administradora') -> tuple[
 <html lang="es">
 <body style="margin:0;padding:24px;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
   <div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:16px;padding:26px;border:1px solid #cbd5e1;">
-    <h2 style="margin:0 0 10px;color:#103252;">✅ ¡Correo activo en Shiny Skin!</h2>
+    <h2 style="margin:0 0 10px;color:#103252;">Correo activo en Shiny Skin</h2>
     <p style="color:#334155;font-size:14px;line-height:1.6;">Hola <strong>{_html_esc(admin_name)}</strong>, el servicio automático de recuperación de contraseñas para tus clientas está funcionando correctamente.</p>
   </div>
 </body>

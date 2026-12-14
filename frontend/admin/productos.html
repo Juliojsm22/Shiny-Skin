@@ -15,10 +15,10 @@
 
 <div class="admin-main">
   <header class="admin-topbar">
-    <div class="topbar-title">🧴 Gestión de Catálogo y Precios</div>
+    <div class="topbar-title">Gestión de Catálogo y Precios</div>
     <div class="topbar-actions" style="display:flex;gap:8px;">
-      <button type="button" class="btn-admin-secondary" onclick="exportProductsCSV()">📊 Exportar Excel</button>
-      <button class="btn-admin-primary" onclick="openModal()">➕ Nuevo Producto</button>
+      <button type="button" class="btn-admin-secondary" onclick="exportProductsCSV()">Exportar Excel</button>
+      <button class="btn-admin-primary" onclick="openModal()">+ Nuevo Producto</button>
     </div>
   </header>
 
@@ -27,7 +27,7 @@
     <div class="actions-bar">
       <div class="actions-bar-left">
         <div class="search-wrapper">
-          <span class="search-icon">🔍</span>
+          <span class="search-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
           <input class="search-input-admin" type="text" id="searchProd" placeholder="Buscar nombre, SKU o marca..." oninput="renderTable()" />
         </div>
         <select class="admin-form-control" style="width:auto;padding:9px 14px;" id="filterCat" onchange="renderTable()">
@@ -118,7 +118,7 @@
         <!-- Calculadora de Precio Sugerido (FRQ-0012 / HU-12) -->
         <div class="admin-form-full" style="background:rgba(188,210,233,0.06);border:1px solid var(--admin-border);border-radius:var(--radius-md);padding:14px;">
           <div style="font-size:0.76rem;font-weight:700;color:var(--color-brand-pastel);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.6px;">
-            🧮 Calculadora de Costo, Margen y Precio de Venta (C$)
+            Calculadora de Costo, Margen y Precio de Venta (C$)
           </div>
           <div class="price-calc-grid">
             <div class="admin-form-group">
@@ -143,17 +143,17 @@
 
         <!-- Stock Dual Tienda + Casa (FRQ-0009) -->
         <div class="admin-form-group">
-          <label class="admin-form-label">🏬 Stock en Tienda</label>
+          <label class="admin-form-label">Stock en Tienda</label>
           <input class="admin-form-control" type="number" min="0" id="fStockFisico" value="5" oninput="updateTotalStockHint()" />
         </div>
         <div class="admin-form-group">
-          <label class="admin-form-label">🏠 Stock en Casa</label>
+          <label class="admin-form-label">Stock en Casa</label>
           <input class="admin-form-control" type="number" min="0" id="fStockOnline" value="5" oninput="updateTotalStockHint()" />
         </div>
 
         <div class="admin-form-full" id="stockTonosBox" style="display:none;background:rgba(188,210,233,0.06);border:1px solid var(--admin-border);border-radius:var(--radius-md);padding:12px 14px;">
           <div style="font-size:0.76rem;font-weight:700;color:var(--color-brand-pastel);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.6px;">
-            🎨 Stock individual por Tono / Aroma (suma automáticamente al total)
+            Stock individual por Tono / Aroma (suma automáticamente al total)
           </div>
           <div id="stockTonosGrid" style="display:grid;gap:6px;max-height:210px;overflow-y:auto;padding-right:4px;"></div>
         </div>
@@ -192,9 +192,9 @@
 
         <div class="admin-form-full" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px;">
           <div style="display:flex;gap:18px;flex-wrap:wrap;font-size:0.84rem;">
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="fNuevo" /> 🆕 Marcar "Lo Nuevo"</label>
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="fDestacado" /> ⭐ Destacado en Inicio</label>
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="fActivo" checked /> ✅ Visible en Tienda</label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="fNuevo" /> Marcar "Lo Nuevo"</label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="fDestacado" /> Destacado en Inicio</label>
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="fActivo" checked /> Visible en Tienda</label>
           </div>
           <img id="imgPreview" src="" alt="Vista previa" style="width:56px;height:56px;border-radius:10px;object-fit:cover;display:none;border:1px solid var(--admin-border);" />
         </div>
@@ -202,7 +202,7 @@
 
       <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:22px;">
         <button type="button" class="btn-admin-secondary" onclick="closeModal()">Cancelar</button>
-        <button type="submit" class="btn-admin-primary" id="btnSaveProd">💾 Guardar Producto</button>
+        <button type="submit" class="btn-admin-primary" id="btnSaveProd">Guardar Producto</button>
       </div>
     </form>
   </div>
@@ -226,9 +226,9 @@ async function init() {
   const subcats = categoriesList.filter(c => c.parent_id !== null);
   const listForFilter = subcats.length ? subcats : categoriesList;
   catSel.innerHTML = `<option value="">Todas las categorías</option>
-    <option value="skincare">✨ Línea Skincare</option>
-    <option value="makeup">💄 Línea Makeup</option>
-    <option value="selfcare">🛁 Línea Self-Care</option>` +
+    <option value="skincare">Línea Skincare</option>
+    <option value="makeup">Línea Makeup</option>
+    <option value="selfcare">Línea Self-Care</option>` +
     listForFilter.map(c => `<option value="${c.nombre}">${c.nombre}</option>`).join('');
 
   document.getElementById('catSuggestions').innerHTML = listForFilter.map(c => `<option value="${c.nombre}">`).join('');
@@ -264,7 +264,7 @@ function renderTable() {
 
   tbody.innerHTML = filtered.map(p => {
     const crit = p.stock <= (p.stock_minimo ?? 5);
-    const venc = p.por_vencer ? `<span class="badge badge-warning" title="Próximo a vencer">⚠️ ${p.fecha_vencimiento}</span>` : (p.fecha_vencimiento || '—');
+    const venc = p.por_vencer ? `<span class="badge badge-warning" title="Próximo a vencer">${p.fecha_vencimiento}</span>` : (p.fecha_vencimiento || '—');
     return `
       <tr style="${!p.activo ? 'opacity:0.55;' : ''}">
         <td>
@@ -286,8 +286,8 @@ function renderTable() {
           ${p.descuento > 0 ? `<div style="font-size:0.72rem;color:#fbbf24;">-${p.descuento}% (Base: ${formatCurrency(p.precio_venta)})</div>` : ''}
         </td>
         <td>
-          <div style="font-weight:700;color:${crit ? '#f87171' : '#ffffff'};">${p.stock} uds. ${crit ? '⚠️' : ''}</div>
-          <div style="font-size:0.74rem;color:rgba(188,210,233,0.65);" title="Tienda: ${p.stock_fisico ?? p.stock} · Casa: ${p.stock_online ?? 0}">🏬 ${p.stock_fisico ?? p.stock} · 🏠 ${p.stock_online ?? 0}</div>
+          <div style="font-weight:700;color:${crit ? '#f87171' : '#ffffff'};">${p.stock} uds.${crit ? ' · Bajo' : ''}</div>
+          <div style="font-size:0.74rem;color:rgba(188,210,233,0.65);" title="Tienda: ${p.stock_fisico ?? p.stock} · Casa: ${p.stock_online ?? 0}">Tienda: ${p.stock_fisico ?? p.stock} · Casa: ${p.stock_online ?? 0}</div>
         </td>
         <td style="font-size:0.8rem;">${venc}</td>
         <td>
@@ -295,8 +295,8 @@ function renderTable() {
         </td>
         <td>
           <div style="display:flex;gap:6px;">
-            <button class="btn-table btn-table-edit" onclick="editProduct(${p.id})">✏️ Editar</button>
-            ${window.IS_ADMIN && p.activo ? `<button class="btn-table btn-table-delete" onclick="deactivateProduct(${p.id})">🗑</button>` : ''}
+            <button class="btn-table btn-table-edit" onclick="editProduct(${p.id})">${uiIcon('edit', 13)} Editar</button>
+            ${window.IS_ADMIN && p.activo ? `<button class="btn-table btn-table-delete" onclick="deactivateProduct(${p.id})" title="Desactivar producto">${uiIcon('trash', 13)}</button>` : ''}
           </div>
         </td>
       </tr>`;
@@ -386,7 +386,7 @@ function renderStockTonosEditor(stockTonosMap) {
     </div>`).join('');
   grid.insertAdjacentHTML('afterbegin', `
     <div style="display:grid;grid-template-columns:1fr 82px 82px 58px;gap:8px;font-size:0.7rem;color:rgba(188,210,233,0.7);font-weight:700;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.08);">
-      <span>Variante</span><span>🏬 Tienda</span><span>🏠 Casa</span><span style="text-align:right;">Total</span>
+      <span>Variante</span><span>Tienda</span><span>Casa</span><span style="text-align:right;">Total</span>
     </div>`);
   recalcTotalsFromShadeStock();
 }
@@ -426,7 +426,7 @@ function openModal(prod = null) {
   const img = document.getElementById('imgPreview');
 
   if (prod) {
-    document.getElementById('modalTitle').textContent = '✏️ Editar Producto';
+    document.getElementById('modalTitle').textContent = 'Editar Producto';
     document.getElementById('prodId').value = prod.id;
     document.getElementById('fNombre').value = prod.nombre || '';
     document.getElementById('fSku').value = prod.sku || '';
@@ -454,7 +454,7 @@ function openModal(prod = null) {
     if (prod.imagen_url) { img.src = resolveImageUrl(prod.imagen_url); img.style.display = 'block'; }
     else img.style.display = 'none';
   } else {
-    document.getElementById('modalTitle').textContent = '➕ Registrar Nuevo Producto';
+    document.getElementById('modalTitle').textContent = 'Registrar Nuevo Producto';
     document.getElementById('prodId').value = '';
     document.getElementById('fMargen').value = 75;
     document.getElementById('fStockFisico').value = 5;

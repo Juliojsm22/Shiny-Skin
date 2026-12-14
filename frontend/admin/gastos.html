@@ -92,12 +92,12 @@
 
 <div class="admin-main">
   <header class="admin-topbar">
-    <div class="topbar-title">💸 Control de Gastos Operativos (C$ y $ USD)</div>
+    <div class="topbar-title">Control de Gastos Operativos (C$ y $ USD)</div>
     <div class="topbar-actions">
-      <a href="compras.html" class="btn-admin-secondary" style="text-decoration:none;">🛍️ Compras &amp; Pagos</a>
-      <a href="cierre-mes.html" class="btn-admin-secondary" style="text-decoration:none;">📑 Cierre de Mes</a>
-      <button type="button" class="btn-admin-secondary" onclick="exportExpensesCSV()">📊 Exportar CSV</button>
-      <button class="btn-admin-primary" onclick="openExpenseModal()">➕ Registrar Gasto</button>
+      <a href="compras.html" class="btn-admin-secondary" style="text-decoration:none;">Compras &amp; Pagos</a>
+      <a href="cierre-mes.html" class="btn-admin-secondary" style="text-decoration:none;">Cierre de Mes</a>
+      <button type="button" class="btn-admin-secondary" onclick="exportExpensesCSV()">Exportar CSV</button>
+      <button class="btn-admin-primary" onclick="openExpenseModal()">+ Registrar Gasto</button>
     </div>
   </header>
 
@@ -106,25 +106,25 @@
     <!-- 4 KPIs Contables (Devengo vs Flujo de Caja vs Pasivo CxP) -->
     <div class="kpi-grid">
       <div class="kpi-card pink">
-        <div class="kpi-icon">📅</div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg></div>
         <div class="kpi-value" id="gastoMesVal">C$ 0.00</div>
         <div class="kpi-label">Gastos del Mes (Devengados)</div>
         <div class="kpi-change" style="color:#fda4af;" id="gastoMesUsd">$0.00 USD · Estado de Resultados</div>
       </div>
       <div class="kpi-card blue">
-        <div class="kpi-icon">💵</div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" x2="12" y1="2" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
         <div class="kpi-value" id="gastoPagadoMesVal">C$ 0.00</div>
         <div class="kpi-label">Pagados en el Mes (Caja)</div>
         <div class="kpi-change" style="color:#7dd3fc;" id="gastoPagadoMesUsd">$0.00 USD · Salida real de efectivo</div>
       </div>
       <div class="kpi-card gold">
-        <div class="kpi-icon">⏳</div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
         <div class="kpi-value" id="gastoPendienteVal">C$ 0.00</div>
         <div class="kpi-label">Gastos Pendientes (CxP)</div>
         <div class="kpi-change" style="color:#fcd34d;" id="gastoPendienteUsd">$0.00 USD · 0 por pagar</div>
       </div>
       <div class="kpi-card green">
-        <div class="kpi-icon">📊</div>
+        <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/></svg></div>
         <div class="kpi-value" id="gastoHistVal">C$ 0.00</div>
         <div class="kpi-label">Histórico Acumulado</div>
         <div class="kpi-change up" id="gastoHistUsd">$0.00 USD · TC Ref. C$ 37.00</div>
@@ -134,10 +134,10 @@
     <!-- Guía contable clara -->
     <div class="gasto-tip-banner">
       <div>
-        📘 <strong>Orden contable:</strong> Aquí registras gastos operativos (alquiler, envíos, empaque, publicidad, courier/aduana, servicios) en <strong>C$ o $ USD</strong>.
+        <strong>Orden contable:</strong> Aquí registras gastos operativos (alquiler, envíos, empaque, publicidad, courier/aduana, servicios) en <strong>C$ o $ USD</strong>.
         ¿Compraste <strong>mercadería para inventario o equipo</strong>? Regístrala en <strong>Compras &amp; Pagos</strong> para controlar fecha de compra, fecha de pago y no duplicarla con el Costo de Ventas.
       </div>
-      <a href="compras.html#nueva" class="btn-admin-secondary" style="text-decoration:none;white-space:nowrap;font-size:0.78rem;padding:7px 13px;">🛍️ Ir a Compras &amp; Pagos →</a>
+      <a href="compras.html#nueva" class="btn-admin-secondary" style="text-decoration:none;white-space:nowrap;font-size:0.78rem;padding:7px 13px;">Ir a Compras &amp; Pagos →</a>
     </div>
 
     <!-- Distribución por categoría -->
@@ -151,28 +151,28 @@
       <div class="actions-bar-left" style="flex-wrap:wrap;">
         <select class="admin-form-control" style="width:auto;padding:9px 14px;" id="filterCatGasto" onchange="loadGastos()">
           <option value="">Todas las categorías</option>
-          <option value="ALQUILER">🏬 Alquiler Concept Store / SHAP</option>
-          <option value="IMPORTACION">✈️ Fletes, Courier &amp; Aduana</option>
-          <option value="ENVIO">🛵 Logística &amp; Envíos</option>
-          <option value="EMPAQUE">🎁 Bolsas &amp; Empaques</option>
-          <option value="PUBLICIDAD">📣 Publicidad &amp; Redes</option>
-          <option value="SERVICIOS">🧾 Servicios, Impuestos &amp; POS</option>
-          <option value="OTRO">📌 Otros gastos</option>
+          <option value="ALQUILER">Alquiler Concept Store / SHAP</option>
+          <option value="IMPORTACION">Fletes, Courier &amp; Aduana</option>
+          <option value="ENVIO">Logística &amp; Envíos</option>
+          <option value="EMPAQUE">Bolsas &amp; Empaques</option>
+          <option value="PUBLICIDAD">Publicidad &amp; Redes</option>
+          <option value="SERVICIOS">Servicios, Impuestos &amp; POS</option>
+          <option value="OTRO">Otros gastos</option>
         </select>
         <input type="month" class="admin-form-control" style="width:auto;padding:8px 14px;" id="filterMesGasto" onchange="loadGastos()" />
         <select class="admin-form-control" style="width:auto;padding:9px 14px;" id="filterBaseFecha" onchange="loadGastos()" title="Filtrar el mes por fecha del gasto (devengo) o por fecha real de pago (caja)">
-          <option value="gasto">📅 Por fecha del gasto</option>
-          <option value="pago">💵 Por fecha de pago</option>
+          <option value="gasto">Por fecha del gasto</option>
+          <option value="pago">Por fecha de pago</option>
         </select>
         <select class="admin-form-control" style="width:auto;padding:9px 14px;" id="filterMonedaGasto" onchange="loadGastos()">
           <option value="">Todas las monedas</option>
-          <option value="USD">💵 Solo Dólares ($ USD)</option>
-          <option value="NIO">🇳🇮 Solo Córdobas (C$)</option>
+          <option value="USD">Solo Dólares ($ USD)</option>
+          <option value="NIO">Solo Córdobas (C$)</option>
         </select>
         <select class="admin-form-control" style="width:auto;padding:9px 14px;" id="filterEstadoPago" onchange="loadGastos()">
           <option value="">Todos los estados</option>
-          <option value="pagado">✅ Pagados</option>
-          <option value="pendiente">⏳ Pendientes de pago</option>
+          <option value="pagado">Pagados</option>
+          <option value="pendiente">Pendientes de pago</option>
         </select>
       </div>
     </div>
@@ -207,7 +207,7 @@
 <div class="modal-overlay" id="expenseModal" onclick="if(event.target===this)this.classList.remove('active')">
   <div class="admin-modal" style="max-width:580px;max-height:92vh;overflow-y:auto;">
     <div class="modal-header">
-      <div class="modal-title" id="expModalTitle">➕ Registrar Gasto Operativo</div>
+      <div class="modal-title" id="expModalTitle">Registrar Gasto Operativo</div>
       <button class="modal-close" onclick="document.getElementById('expenseModal').classList.remove('active')">✕</button>
     </div>
     <form onsubmit="saveExpense(event)">
@@ -219,8 +219,8 @@
         <div class="admin-form-group admin-form-full">
           <label class="admin-form-label">Moneda del Gasto *</label>
           <div class="curr-toggle">
-            <button type="button" class="curr-btn active-nio" id="btnCurrNIO" onclick="setExpenseCurrency('NIO')">🇳🇮 Córdobas (C$)</button>
-            <button type="button" class="curr-btn" id="btnCurrUSD" onclick="setExpenseCurrency('USD')">💵 Dólares ($ USD)</button>
+            <button type="button" class="curr-btn active-nio" id="btnCurrNIO" onclick="setExpenseCurrency('NIO')">Córdobas (C$)</button>
+            <button type="button" class="curr-btn" id="btnCurrUSD" onclick="setExpenseCurrency('USD')">Dólares ($ USD)</button>
           </div>
         </div>
 
@@ -236,20 +236,20 @@
         <div class="admin-form-group admin-form-full">
           <div class="conv-preview-box">
             <span id="eConvLabel">Conversión contable automática:</span>
-            <strong id="eConvPreview">C$ 0.00  ⇄  $0.00 USD</strong>
+            <strong id="eConvPreview">C$ 0.00 = $0.00 USD</strong>
           </div>
         </div>
 
         <div class="admin-form-group">
           <label class="admin-form-label">Categoría *</label>
           <select class="admin-form-control" id="eCategoria" required>
-            <option value="ALQUILER">🏬 ALQUILER (Tienda / SHAP)</option>
-            <option value="IMPORTACION">✈️ IMPORTACION (Flete / Aduana)</option>
-            <option value="ENVIO">🛵 ENVIO (Logística / Delivery)</option>
-            <option value="EMPAQUE">🎁 EMPAQUE (Bolsas / Material)</option>
-            <option value="PUBLICIDAD">📣 PUBLICIDAD (Meta / TikTok)</option>
-            <option value="SERVICIOS">🧾 SERVICIOS (DGI / Internet / POS)</option>
-            <option value="OTRO">📌 OTRO</option>
+            <option value="ALQUILER">ALQUILER (Tienda / SHAP)</option>
+            <option value="IMPORTACION">IMPORTACION (Flete / Aduana)</option>
+            <option value="ENVIO">ENVIO (Logística / Delivery)</option>
+            <option value="EMPAQUE">EMPAQUE (Bolsas / Material)</option>
+            <option value="PUBLICIDAD">PUBLICIDAD (Meta / TikTok)</option>
+            <option value="SERVICIOS">SERVICIOS (DGI / Internet / POS)</option>
+            <option value="OTRO">OTRO</option>
           </select>
         </div>
         <div class="admin-form-group">
@@ -263,29 +263,29 @@
         </div>
 
         <div class="admin-form-group">
-          <label class="admin-form-label">📅 Fecha del Gasto (Devengo) *</label>
+          <label class="admin-form-label">Fecha del Gasto (Devengo) *</label>
           <input class="admin-form-control" type="date" id="eFecha" required onchange="syncExpensePayDate()" />
         </div>
         <div class="admin-form-group">
           <label class="admin-form-label">Estado de Pago *</label>
           <select class="admin-form-control" id="eEstadoPago" onchange="toggleExpensePayFields()">
-            <option value="pagado">✅ Ya pagado</option>
-            <option value="pendiente">⏳ Pendiente de pago (CxP)</option>
+            <option value="pagado">Ya pagado</option>
+            <option value="pendiente">Pendiente de pago (CxP)</option>
           </select>
         </div>
 
         <div class="admin-form-group" id="grpFechaPago">
-          <label class="admin-form-label">💵 Fecha de Pago (Caja) *</label>
+          <label class="admin-form-label">Fecha de Pago (Caja) *</label>
           <input class="admin-form-control" type="date" id="eFechaPago" />
         </div>
         <div class="admin-form-group">
           <label class="admin-form-label">Método de Pago</label>
           <select class="admin-form-control" id="eMetodoPago">
-            <option value="transferencia">🏦 Transferencia Bancaria</option>
-            <option value="efectivo">💵 Efectivo</option>
-            <option value="tarjeta_debito">💳 Tarjeta Débito</option>
-            <option value="tarjeta_credito">💳 Tarjeta Crédito</option>
-            <option value="otro">📌 Otro</option>
+            <option value="transferencia">Transferencia Bancaria</option>
+            <option value="efectivo">Efectivo</option>
+            <option value="tarjeta_debito">Tarjeta Débito</option>
+            <option value="tarjeta_credito">Tarjeta Crédito</option>
+            <option value="otro">Otro</option>
           </select>
         </div>
 
@@ -297,7 +297,7 @@
 
       <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
         <button type="button" class="btn-admin-secondary" onclick="document.getElementById('expenseModal').classList.remove('active')">Cancelar</button>
-        <button type="submit" class="btn-admin-primary">💾 Guardar Gasto</button>
+        <button type="submit" class="btn-admin-primary">Guardar Gasto</button>
       </div>
     </form>
   </div>
@@ -307,7 +307,7 @@
 <div class="modal-overlay" id="payExpenseModal" onclick="if(event.target===this)this.classList.remove('active')">
   <div class="admin-modal" style="max-width:440px;">
     <div class="modal-header">
-      <div class="modal-title">✅ Registrar Pago de Gasto</div>
+      <div class="modal-title">Registrar Pago de Gasto</div>
       <button class="modal-close" onclick="document.getElementById('payExpenseModal').classList.remove('active')">✕</button>
     </div>
     <form onsubmit="submitPayExpense(event)">
@@ -321,11 +321,11 @@
         <div class="admin-form-group">
           <label class="admin-form-label">Método de pago</label>
           <select class="admin-form-control" id="payExpMetodo">
-            <option value="transferencia">🏦 Transferencia</option>
-            <option value="efectivo">💵 Efectivo</option>
-            <option value="tarjeta_debito">💳 Tarjeta Débito</option>
-            <option value="tarjeta_credito">💳 Tarjeta Crédito</option>
-            <option value="otro">📌 Otro</option>
+            <option value="transferencia">Transferencia</option>
+            <option value="efectivo">Efectivo</option>
+            <option value="tarjeta_debito">Tarjeta Débito</option>
+            <option value="tarjeta_credito">Tarjeta Crédito</option>
+            <option value="otro">Otro</option>
           </select>
         </div>
         <div class="admin-form-group admin-form-full">
@@ -335,7 +335,7 @@
       </div>
       <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:18px;">
         <button type="button" class="btn-admin-secondary" onclick="document.getElementById('payExpenseModal').classList.remove('active')">Cancelar</button>
-        <button type="submit" class="btn-admin-primary">✅ Confirmar Pago</button>
+        <button type="submit" class="btn-admin-primary">Confirmar Pago</button>
       </div>
     </form>
   </div>
@@ -351,11 +351,11 @@ let allExpenses = [];
 let refExchangeRate = 37.0;
 
 const METODO_LABELS = {
-  efectivo: '💵 Efectivo',
-  transferencia: '🏦 Transferencia',
-  tarjeta_debito: '💳 Débito',
-  tarjeta_credito: '💳 Crédito',
-  otro: '📌 Otro'
+  efectivo: 'Efectivo',
+  transferencia: 'Transferencia',
+  tarjeta_debito: 'Débito',
+  tarjeta_credito: 'Crédito',
+  otro: 'Otro'
 };
 
 document.getElementById('filterMesGasto').value = typeof getLocalMonthYM === 'function' ? getLocalMonthYM() : new Date().toISOString().slice(0, 7);
@@ -407,8 +407,8 @@ function renderExpenses() {
     const origStr = isUsd ? formatUSD(g.monto_original ?? g.monto_usd) : formatCurrency(g.monto_original ?? g.monto);
     const tcVal = Number(g.tipo_cambio || refExchangeRate).toFixed(2);
     const pagoInfo = isPaid
-      ? `<span style="color:#6ee7b7;font-size:0.73rem;">💵 Pago: ${escapeHtml(g.fecha_pago || g.fecha)}</span>`
-      : `<span style="color:#fbbf24;font-size:0.73rem;font-weight:700;">⏳ Pendiente de pago</span>`;
+      ? `<span style="color:#6ee7b7;font-size:0.73rem;">Pago: ${escapeHtml(g.fecha_pago || g.fecha)}</span>`
+      : `<span style="color:#fbbf24;font-size:0.73rem;font-weight:700;">Pendiente de pago</span>`;
 
     return `
       <tr>
@@ -419,7 +419,7 @@ function renderExpenses() {
         <td><span class="badge badge-info">${escapeHtml(g.categoria_gasto)}</span></td>
         <td>
           <div class="table-product-name">${escapeHtml(g.concepto)}</div>
-          <div class="table-product-sku">${g.proveedor ? `🏢 ${escapeHtml(g.proveedor)}` : ''}${g.proveedor && g.notas ? ' · ' : ''}${g.notas ? escapeHtml(g.notas) : (!g.proveedor ? escapeHtml(g.usuario || 'Admin') : '')}</div>
+          <div class="table-product-sku">${g.proveedor ? escapeHtml(g.proveedor) : ''}${g.proveedor && g.notas ? ' · ' : ''}${g.notas ? escapeHtml(g.notas) : (!g.proveedor ? escapeHtml(g.usuario || 'Admin') : '')}</div>
         </td>
         <td style="white-space:nowrap;">
           <span class="${isUsd ? 'curr-pill-usd' : 'curr-pill-nio'}">${isUsd ? 'USD' : 'C$'} · ${origStr}</span>
@@ -433,9 +433,9 @@ function renderExpenses() {
         </td>
         <td>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            ${!isPaid ? `<button class="btn-table btn-table-view" style="color:#6ee7b7;border-color:rgba(52,211,153,0.4);" onclick="openPayExpenseModal(${g.id})" title="Marcar como pagado">✅ Pagar</button>` : ''}
-            <button class="btn-table btn-table-edit" onclick="editExpense(${g.id})" title="Editar">✏️</button>
-            ${window.IS_ADMIN ? `<button class="btn-table btn-table-delete" onclick="removeExpense(${g.id})" title="Eliminar">🗑</button>` : ''}
+            ${!isPaid ? `<button class="btn-table btn-table-view" style="color:#6ee7b7;border-color:rgba(52,211,153,0.4);" onclick="openPayExpenseModal(${g.id})" title="Marcar como pagado">Pagar</button>` : ''}
+            <button class="btn-table btn-table-edit" onclick="editExpense(${g.id})" title="Editar">${uiIcon('edit', 13)}</button>
+            ${window.IS_ADMIN ? `<button class="btn-table btn-table-delete" onclick="removeExpense(${g.id})" title="Eliminar">${uiIcon('trash', 13)}</button>` : ''}
           </div>
         </td>
       </tr>`;
@@ -460,7 +460,7 @@ function updateExpenseConversionPreview() {
   const tc = parseFloat(document.getElementById('eTipoCambio').value) || refExchangeRate || 37.0;
   const mC = mon === 'USD' ? amt * tc : amt;
   const mU = mon === 'USD' ? amt : (tc > 0 ? amt / tc : 0);
-  document.getElementById('eConvPreview').textContent = `${formatCurrency(mC)}  ⇄  ${formatUSD(mU)} USD`;
+  document.getElementById('eConvPreview').textContent = `${formatCurrency(mC)} = ${formatUSD(mU)} USD`;
 }
 
 function toggleExpensePayFields() {
@@ -491,7 +491,7 @@ function syncExpensePayDate() {
 function openExpenseModal(g = null) {
   const today = typeof getLocalDateYMD === 'function' ? getLocalDateYMD() : new Date().toISOString().slice(0, 10);
   document.getElementById('expId').value = g ? g.id : '';
-  document.getElementById('expModalTitle').textContent = g ? '✏️ Editar Gasto Operativo' : '➕ Registrar Gasto Operativo';
+  document.getElementById('expModalTitle').textContent = g ? 'Editar Gasto Operativo' : 'Registrar Gasto Operativo';
   document.getElementById('eCategoria').value = g ? g.categoria_gasto : 'ALQUILER';
   document.getElementById('eProveedor').value = g ? (g.proveedor || '') : '';
   document.getElementById('eFecha').value = g ? g.fecha : today;
@@ -565,7 +565,7 @@ async function submitPayExpense(e) {
       metodo_pago: document.getElementById('payExpMetodo').value,
       notas: document.getElementById('payExpNotas').value.trim(),
     });
-    showToast('✅ Gasto marcado como pagado', 'success');
+    showToast('Gasto marcado como pagado', 'success');
     document.getElementById('payExpenseModal').classList.remove('active');
     await loadGastos();
   } catch (err) {
