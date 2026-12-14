@@ -15,7 +15,7 @@
 <body>
 
 <div class="top-notice-bar">
-  <strong>Concept Store:</strong> Camino de Oriente, Managua · Envíos a todo Nicaragua
+  <strong>Edición Navideña:</strong> 34 Combos listos para regalar con precios especiales <a href="navidad.html" class="notice-holiday-link">Ver combos navideños →</a>
 </div>
 
 <!-- NAVBAR -->
@@ -30,11 +30,11 @@
     </a>
     <nav class="navbar-nav" id="tiendaNav">
       <a href="index.html" class="nav-link">Inicio</a>
+      <a href="navidad.html" class="nav-link nav-link-holiday" data-cat-nav="navidad">Navidad</a>
       <a href="tienda.html" class="nav-link active" data-cat-nav="all">Catálogo</a>
       <a href="tienda.html?cat=skincare" class="nav-link" data-cat-nav="skincare">Skincare</a>
       <a href="tienda.html?cat=makeup" class="nav-link" data-cat-nav="makeup">Makeup</a>
       <a href="tienda.html?cat=selfcare" class="nav-link" data-cat-nav="selfcare">Self-Care</a>
-      <a href="tienda.html?nuevo=true" class="nav-link" data-cat-nav="nuevo">Lo Nuevo</a>
       <a href="#" class="nav-link" onclick="event.preventDefault();openTrackingModal()">Rastrear pedido</a>
     </nav>
     <div class="navbar-actions">
@@ -169,11 +169,35 @@
 
   <!-- PRODUCTOS MAIN -->
   <main>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px;padding:14px 18px;border-radius:16px;background:linear-gradient(135deg,#5a0a10 0%,#9e0b0f 65%,#163252 100%);color:#ffffff;box-shadow:0 8px 22px rgba(124,8,11,0.16);">
+      <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+        <img src="img/navidad/portada_combos_navidenos.jpg" alt="Combos Navideños" style="width:44px;height:52px;object-fit:cover;border-radius:8px;border:1.5px solid rgba(255,255,255,0.6);flex-shrink:0;" />
+        <div>
+          <div style="font-family:'Poppins',sans-serif;font-size:0.9rem;font-weight:700;line-height:1.25;">Especial Combos Navideños · Listos para regalar</div>
+          <div style="font-size:0.77rem;color:rgba(255,244,236,0.84);">34 combos con precios especiales desde $15 USD · Stock limitado</div>
+        </div>
+      </div>
+      <a href="navidad.html" class="btn btn-sm" style="background:#fff9f5;color:#8a090d;font-weight:700;">Ver apartado navideño →</a>
+    </div>
+
+    <div id="tiendaPointsBanner" style="display:none;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px;padding:13px 18px;border-radius:16px;background:linear-gradient(135deg,#0f2a47 0%,#1d5284 100%);color:#ffffff;border:1px solid rgba(253,230,138,0.32);box-shadow:0 8px 20px rgba(16,50,82,0.14);">
+      <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+        <div style="width:40px;height:40px;border-radius:12px;background:rgba(253,230,138,0.16);color:#fde68a;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+        </div>
+        <div>
+          <div style="font-family:'Poppins',sans-serif;font-size:0.88rem;font-weight:700;line-height:1.25;">Regístrate gratis y acumula <span style="color:#fde68a;">Shiny Points</span> en cada compra</div>
+          <div id="tiendaPointsBannerSub" style="font-size:0.77rem;color:rgba(232,243,255,0.88);">Recibe +100 puntos de bienvenida y canjea tus puntos por regalías y descuentos exclusivos.</div>
+        </div>
+      </div>
+      <a href="login.html?tab=register&next=tienda.html" class="btn btn-sm" style="background:#fde68a;color:#0f2a47;font-weight:700;">Registrarme gratis →</a>
+    </div>
+
     <div class="productos-header">
       <span class="productos-count"><strong id="prodCount">0</strong> productos encontrados</span>
       <div class="productos-sort">
         <select class="sort-select" id="sortSelect" onchange="filterProducts()" aria-label="Ordenar por">
-          <option value="default">Destacados y recientes</option>
+          <option value="default">Más vendidos y destacados</option>
           <option value="price-asc">Precio: menor a mayor</option>
           <option value="price-desc">Precio: mayor a menor</option>
           <option value="name">Nombre A–Z</option>
@@ -216,6 +240,14 @@ let currentPage = 1;
 const PAGE_SIZE = 12;
 
 const CATEGORY_TREE = [
+  {
+    key: 'navidad', label: 'Combos Navideños',
+    subs: [
+      { key: 'combos-skincare',  label: 'Combos Skincare' },
+      { key: 'combos-makeup',    label: 'Combos Makeup' },
+      { key: 'combos-selfcare',  label: 'Combos Self-Care' },
+    ]
+  },
   {
     key: 'skincare', label: 'Skincare',
     subs: [
@@ -289,6 +321,26 @@ async function init() {
   renderCategoryFilters();
   renderBrandFilters();
   filterProducts();
+  initTiendaPointsBanner();
+}
+
+async function initTiendaPointsBanner() {
+  const banner = document.getElementById('tiendaPointsBanner');
+  if (!banner) return;
+  const { token } = getActiveSession();
+  if (token) return;
+  try {
+    const { config } = await fetchLoyaltyStatus();
+    if (config && config.activo === false) return;
+    if (config) {
+      const bono = Number(config.puntos_bienvenida ?? 100);
+      const sub = document.getElementById('tiendaPointsBannerSub');
+      if (sub) {
+        sub.textContent = `${bono > 0 ? `Recibe +${bono} puntos de bienvenida · ` : ''}Gana 1 punto por cada $1 y canjéalos por regalías y descuentos de $${config.valor_canje_usd} USD.`;
+      }
+    }
+  } catch {}
+  banner.style.display = 'flex';
 }
 
 function handleURLParams() {
@@ -314,7 +366,7 @@ function handleURLParams() {
   }
 
   document.querySelectorAll('#tiendaNav .nav-link').forEach(a => a.classList.remove('active'));
-  if (nuevo === 'true') document.querySelector('[data-cat-nav="nuevo"]')?.classList.add('active');
+  if (catFilter === 'navidad' || catFilter.startsWith('combos-')) document.querySelector('[data-cat-nav="navidad"]')?.classList.add('active');
   else if (catFilter === 'skincare') document.querySelector('[data-cat-nav="skincare"]')?.classList.add('active');
   else if (catFilter === 'makeup') document.querySelector('[data-cat-nav="makeup"]')?.classList.add('active');
   else if (catFilter === 'selfcare') document.querySelector('[data-cat-nav="selfcare"]')?.classList.add('active');
@@ -417,7 +469,7 @@ function getFiltered() {
   if (sort === 'price-asc')  result.sort((a, b) => a._minPrice - b._minPrice);
   else if (sort === 'price-desc') result.sort((a, b) => b._maxPrice - a._maxPrice);
   else if (sort === 'name')  result.sort((a, b) => a._displayName.localeCompare(b._displayName));
-  else result.sort((a, b) => Number(b._anyFeatured) - Number(a._anyFeatured) || b.id - a.id);
+  else result.sort((a, b) => Number(b._totalSold || 0) - Number(a._totalSold || 0) || Number(b._anyFeatured) - Number(a._anyFeatured) || b.id - a.id);
 
   return result;
 }
@@ -626,11 +678,7 @@ function renderProductCard(p) {
   const displayName = p._displayName || p.nombre;
   const metaText = [formatSizeGroupMeta(p), formatTonoMeta(p)].filter(Boolean).join(' · ');
   const showFromPrice = multiSize && Number(p._minPrice || 0) < Number(p._maxPrice || 0);
-
-  let ctaLabel = 'Agregar al carrito';
-  if (multiSize && multiShade) ctaLabel = 'Elegir tamaño y tono';
-  else if (multiSize) ctaLabel = p._isSizeGroup ? 'Elegir tamaño' : 'Elegir versión';
-  else if (multiShade) ctaLabel = isAroma ? 'Elegir aroma' : 'Elegir tono';
+  const needsSelection = multiSize || multiShade;
 
   return `<article class="product-card fade-in" data-product-id="${p.id}">
     <div class="product-card-img">
@@ -638,8 +686,10 @@ function renderProductCard(p) {
         <img src="${imgSrc}" onerror="handleImgError(this)" alt="${escapeHtml(displayName)}" loading="lazy"/>
       </a>
       <div class="product-card-badges">
+        ${isHolidayProduct(p) ? '<span class="badge tag-holiday">Navidad</span>' : ''}
+        ${Number(p._totalSold || 0) > 0 ? '<span class="badge tag-hot">Más vendido</span>' : ''}
         ${(multiSize ? p._anyNew : p.es_nuevo) ? '<span class="badge tag-new">Nuevo</span>' : ''}
-        ${hasDiscount ? `<span class="badge tag-sale">-${maxDiscount}%</span>` : ''}
+        ${hasDiscount ? `<span class="badge tag-sale">-${Math.round(maxDiscount)}%</span>` : ''}
         ${agotado ? '<span class="badge badge-danger">Agotado</span>' : ''}
       </div>
     </div>
@@ -653,10 +703,10 @@ function renderProductCard(p) {
       </div>
     </div>
     <div class="product-card-footer">
-      ${!agotado && (multiSize || multiShade)
-        ? `<a href="producto.html?id=${p.id}" class="btn-add-cart" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">${ctaLabel}</a>`
+      ${!agotado && needsSelection
+        ? `<a href="producto.html?id=${p.id}&elegir=1" class="btn-add-cart" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">Añadir al carrito</a>`
         : `<button class="btn-add-cart" onclick="addToCart(${p.id})" ${agotado ? 'disabled' : ''}>
-            ${agotado ? 'Agotado temporalmente' : 'Agregar al carrito'}
+            ${agotado ? 'Agotado temporalmente' : 'Añadir al carrito'}
           </button>`
       }
     </div>

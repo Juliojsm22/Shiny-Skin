@@ -15,7 +15,7 @@
 <body>
 
 <div class="top-notice-bar">
-  <strong>Concept Store:</strong> Camino de Oriente, Managua · Envíos a todo Nicaragua
+  <strong>Edición Navideña:</strong> 34 Combos listos para regalar con precios especiales <a href="navidad.html" class="notice-holiday-link">Ver combos navideños →</a>
 </div>
 
 <header class="navbar">
@@ -29,6 +29,7 @@
     </a>
     <nav class="navbar-nav">
       <a href="index.html" class="nav-link">Inicio</a>
+      <a href="navidad.html" class="nav-link nav-link-holiday">Navidad</a>
       <a href="tienda.html" class="nav-link active">Catálogo</a>
       <a href="tienda.html?cat=skincare" class="nav-link">Skincare</a>
       <a href="tienda.html?cat=makeup" class="nav-link">Makeup</a>
@@ -90,13 +91,23 @@ let allProductsCache = [];
 let sizeVariants = [];
 let qty = 1;
 let selectedShade = '';
+let sizeConfirmed = false;
+let cameFromAddToCart = false;
+let loyaltyCfgCache = null;
+let loyaltyAccCache = null;
 
 async function init() {
   const params = new URLSearchParams(window.location.search);
   const id = params.get('id');
+  cameFromAddToCart = params.get('elegir') === '1';
   if (!id) { window.location = 'tienda.html'; return; }
 
-  const products = await fetchProductos();
+  const [products, loyRes] = await Promise.all([
+    fetchProductos(),
+    typeof fetchLoyaltyStatus === 'function' ? fetchLoyaltyStatus().catch(() => ({})) : Promise.resolve({})
+  ]);
+  loyaltyCfgCache = loyRes?.config || null;
+  loyaltyAccCache = loyRes?.account || null;
   allProductsCache = products;
   productData = products.find(p => p.id == id);
   if (!productData) {
@@ -116,30 +127,54 @@ async function init() {
   }
 
   sizeVariants = getSizeVariantsForProduct(productData, allProductsCache);
+  // Si el producto tiene múltiples tamaños/versiones, obligar a elegir uno antes de añadir al carrito
+  sizeConfirmed = sizeVariants.length <= 1;
+  const initShades = productData.tono
+    ? String(productData.tono).split(',').map(s => s.trim()).filter(Boolean)
+    : [];
+  // Si el producto tiene múltiples tonos/aromas/opciones, NO pre-seleccionar ninguno (obligar a elegir)
+  selectedShade = initShades.length === 1 ? initShades[0] : '';
+
   renderProductDetail();
   loadRelated(allProductsCache);
+
+  if (cameFromAddToCart) {
+    setTimeout(() => {
+      const targetBox = document.getElementById('sizeSelectorBox') || document.getElementById('shadeSelectorBox');
+      if (targetBox) {
+        targetBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 180);
+  }
 }
 
 function selectSizeVariant(variantId) {
   const nextProd = sizeVariants.find(v => v.id == variantId);
-  if (!nextProd || nextProd.id == productData.id) return;
+  if (!nextProd) return;
+  const sameId = nextProd.id == productData.id;
+  sizeConfirmed = true;
   productData = nextProd;
   const nextShades = productData.tono ? String(productData.tono).split(',').map(s => s.trim()).filter(Boolean) : [];
-  if (nextShades.length > 1) {
-    if (!nextShades.includes(selectedShade) || getProductShadeStockInfo(productData, selectedShade).stock <= 0) {
-      const firstInStock = nextShades.find(sh => getProductShadeStockInfo(productData, sh).stock > 0);
-      if (firstInStock) selectedShade = firstInStock;
+  if (nextShades.length === 1) {
+    selectedShade = nextShades[0];
+  } else if (nextShades.length > 1) {
+    if (!nextShades.includes(selectedShade)) {
+      selectedShade = '';
     }
   } else {
-    selectedShade = nextShades[0] || '';
+    selectedShade = '';
   }
-  const activeStock = getProductShadeStockInfo(productData, selectedShade).stock;
+  const activeStock = nextShades.length > 1 && !selectedShade
+    ? Number(productData.stock || 0)
+    : getProductShadeStockInfo(productData, nextShades.length > 1 ? selectedShade : '').stock;
   qty = Math.max(1, Math.min(qty, Math.max(1, activeStock)));
-  try {
-    const url = new URL(window.location.href);
-    url.searchParams.set('id', String(productData.id));
-    window.history.replaceState(null, '', url.toString());
-  } catch {}
+  if (!sameId) {
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('id', String(productData.id));
+      window.history.replaceState(null, '', url.toString());
+    } catch {}
+  }
   renderProductDetail();
 }
 
@@ -147,6 +182,16 @@ function renderProductDetail() {
   document.title = `${productData.nombre} – Shiny Skin`;
   document.getElementById('pageDesc').content = productData.descripcion || '';
   document.getElementById('breadcrumbProd').textContent = productData.nombre;
+
+  const isHoliday = isHolidayProduct(productData);
+  const bcEl = document.getElementById('breadcrumb');
+  if (bcEl && isHoliday) {
+    bcEl.innerHTML = `<a href="index.html">Inicio</a><span class="breadcrumb-sep">/</span><a href="navidad.html" style="color:#9e0b0f;font-weight:700;">Combos Navideños</a><span class="breadcrumb-sep">/</span><span id="breadcrumbProd">${escapeHtml(productData.nombre)}</span>`;
+  }
+  const nowUsd = Math.round(Number(productData.precio_final || 0) / 37.0);
+  const wasUsd = Math.round(Number(productData.precio_venta || 0) / 37.0);
+  const saveUsd = Math.max(0, wasUsd - nowUsd);
+  const pctRounded = Math.round(Number(productData.descuento || 0));
 
   const hasDiscount = Number(productData.descuento || 0) > 0;
   const img1 = resolveImageUrl(productData.imagen_url);
@@ -161,11 +206,20 @@ function renderProductDetail() {
   const shadeImagesMap = (productData.imagenes_tonos && typeof productData.imagenes_tonos === 'object')
     ? productData.imagenes_tonos
     : {};
-  if (!selectedShade || !shades.includes(selectedShade)) {
-    const firstInStock = shades.find(sh => getProductShadeStockInfo(productData, sh).stock > 0);
-    selectedShade = firstInStock || (shades.length > 0 ? shades[0] : '');
+  if (shades.length === 1) {
+    selectedShade = shades[0];
+  } else if (shades.length > 1 && selectedShade && !shades.includes(selectedShade)) {
+    selectedShade = '';
   }
-  const activeStockInfo = getProductShadeStockInfo(productData, shades.length > 1 ? selectedShade : '');
+
+  const needsSizePick = sizeVariants.length > 1 && !sizeConfirmed;
+  const needsShadePick = shades.length > 1 && !selectedShade;
+  const totalGroupStock = sizeVariants.length > 1
+    ? sizeVariants.reduce((s, v) => s + Number(v.stock || 0), 0)
+    : Number(productData.stock || 0);
+  const activeStockInfo = (needsSizePick || needsShadePick)
+    ? { tracked: false, stock: needsSizePick ? totalGroupStock : Number(productData.stock || 0) }
+    : getProductShadeStockInfo(productData, shades.length > 1 ? selectedShade : '');
   const availStock = activeStockInfo.stock;
   qty = Math.max(1, Math.min(qty, Math.max(1, availStock)));
 
@@ -187,8 +241,8 @@ function renderProductDetail() {
   let galleryThumbsHTML = '';
   if (shadeGalleryThumbs.length > 1) {
     galleryThumbsHTML = `<div class="gallery-thumbs" id="shadeGalleryThumbs" style="flex-wrap:wrap;">` +
-      shadeGalleryThumbs.map((t, idx) => `
-        <div class="gallery-thumb ${t.shade === selectedShade || (idx === 0 && !shadeImagesMap[selectedShade]) ? 'active' : ''}" data-shade="${escapeHtml(t.shade)}" title="${escapeHtml(t.shade)}${t.stock <= 0 ? ' (Agotado)' : ` (${t.stock} uds.)`}" onclick="selectShadeByName('${escapeHtml(t.shade).replace(/'/g, "\\'")}')" style="${t.stock <= 0 ? 'opacity:0.52;' : ''}">
+      shadeGalleryThumbs.map((t) => `
+        <div class="gallery-thumb ${selectedShade && t.shade === selectedShade ? 'active' : ''}" data-shade="${escapeHtml(t.shade)}" title="${escapeHtml(t.shade)}${t.stock <= 0 ? ' (Agotado)' : ` (${t.stock} uds.)`}" onclick="selectShadeByName('${escapeHtml(t.shade).replace(/'/g, "\\'")}')" style="${t.stock <= 0 ? 'opacity:0.52;' : ''}">
           <img src="${t.src}" onerror="handleImgError(this)" alt="${escapeHtml(t.shade)}" style="object-fit:contain;background:#fff;"/>
         </div>`).join('') +
       `</div>`;
@@ -198,7 +252,7 @@ function renderProductDetail() {
         const vLbl = getSizeVariantLabel(v) || v.nombre;
         const vSrc = resolveImageUrl(v.imagen_url);
         return `
-        <div class="gallery-thumb ${v.id == productData.id ? 'active' : ''}" data-variant-id="${v.id}" title="${escapeHtml(vLbl)}" onclick="selectSizeVariant(${v.id})" style="position:relative;">
+        <div class="gallery-thumb ${sizeConfirmed && v.id == productData.id ? 'active' : ''}" data-variant-id="${v.id}" title="${escapeHtml(vLbl)}" onclick="selectSizeVariant(${v.id})" style="position:relative;">
           <img src="${vSrc}" onerror="handleImgError(this)" alt="${escapeHtml(vLbl)}" style="object-fit:contain;background:#fff;"/>
           <span style="position:absolute;bottom:2px;left:50%;transform:translateX(-50%);background:rgba(16,50,82,0.86);color:#fff;font-size:0.62rem;font-weight:700;padding:1px 5px;border-radius:6px;white-space:nowrap;max-width:94%;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(vLbl)}</span>
         </div>`;
@@ -212,31 +266,44 @@ function renderProductDetail() {
   }
 
   const isAromaProduct = normalizeText(productData.linea) === 'selfcare';
-  const variantSingular = isAromaProduct ? 'Aroma' : 'Tono';
-  const variantPlural = isAromaProduct ? 'aromas' : 'tonos';
+  const variantSingular = isHoliday ? 'Opción' : (isAromaProduct ? 'Aroma' : 'Tono');
+  const variantPlural = isHoliday ? 'opciones' : (isAromaProduct ? 'aromas' : 'tonos');
   const currentSizeLabel = getSizeVariantLabel(productData);
   const isSizeGroup = sizeVariants.some(v => String(v.tamano || '').trim() !== '');
+  const minGroupPrice = sizeVariants.length > 1 ? Math.min(...sizeVariants.map(v => Number(v.precio_final || 0))) : Number(productData.precio_final || 0);
+  const maxGroupPrice = sizeVariants.length > 1 ? Math.max(...sizeVariants.map(v => Number(v.precio_final || 0))) : Number(productData.precio_final || 0);
+  const showDesdePrice = needsSizePick && minGroupPrice < maxGroupPrice;
 
   const shadeSummary = getAvailableShadesSummary(productData);
   const specs = [
     productData.categoria ? productData.categoria : null,
-    productData.tamano ? `Contenido: ${productData.tamano}` : null,
+    productData.tamano && !needsSizePick ? `Contenido: ${productData.tamano}` : null,
     shades.length === 1 ? `${variantSingular}: ${shades[0]}` : (shades.length > 1 ? `${shadeSummary.tracked ? `${shadeSummary.available} de ${shades.length}` : shades.length} ${variantPlural} disponibles` : null),
     productData.sku ? `SKU: ${productData.sku}` : null,
   ].filter(Boolean);
 
+  const missingLabels = [];
+  if (needsSizePick) missingLabels.push(isSizeGroup ? 'tamaño' : 'versión');
+  if (needsShadePick) missingLabels.push(variantSingular.toLowerCase());
+  const guideBannerHTML = (cameFromAddToCart && missingLabels.length > 0)
+    ? `<div class="variant-guide-banner" id="variantGuideBanner">${uiIcon('sliders', 15)} <span>Para añadir este producto al carrito, selecciona primero tu <strong>${missingLabels.join(' y ')}</strong>.</span></div>`
+    : '';
+
   const sizeSelectorHTML = sizeVariants.length > 1 ? `
-      <div style="margin-bottom:18px;padding:14px 16px;background:var(--color-surface-2);border-radius:var(--radius-md);border:1px solid var(--color-surface-3);">
-        <div style="font-size:0.75rem;font-weight:700;color:var(--color-primary-dark);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:10px;">
-          ${isSizeGroup ? 'Selecciona el tamaño / ml' : 'Selecciona la versión'} <span id="selectedSizeLbl" style="color:var(--color-primary);text-transform:none;font-weight:700;">· ${escapeHtml(currentSizeLabel)}</span>
+      <div class="variant-selector-box" id="sizeSelectorBox">
+        <div style="font-size:0.75rem;font-weight:700;color:var(--color-primary-dark);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:10px;display:flex;align-items:center;flex-wrap:wrap;gap:4px;">
+          <span>${isSizeGroup ? 'Selecciona el tamaño / ml' : 'Selecciona la versión'}</span>
+          ${sizeConfirmed
+            ? `<span id="selectedSizeLbl" style="color:var(--color-primary);text-transform:none;font-weight:700;">· ${escapeHtml(currentSizeLabel)}</span>`
+            : `<span class="variant-required-tag" id="selectedSizeLbl">Obligatorio</span>`}
         </div>
         <div id="sizePills" style="display:flex;flex-wrap:wrap;gap:8px;">
           ${sizeVariants.map(v => {
-            const isSel = v.id == productData.id;
+            const isSel = sizeConfirmed && v.id == productData.id;
             const vLbl = getSizeVariantLabel(v) || v.nombre;
-            const vDesc = Number(v.descuento || 0);
+            const vDesc = Math.round(Number(v.descuento || 0));
             const vOut = Number(v.stock || 0) <= 0;
-            return `<button type="button" data-variant-id="${v.id}" class="badge ${isSel ? 'badge-primary' : 'badge-muted'}" style="cursor:pointer;border:none;padding:8px 14px;font-size:0.82rem;display:inline-flex;align-items:center;gap:6px;transition:all 0.2s ease;${vOut ? 'opacity:0.55;' : ''}" onclick="selectSizeVariant(${v.id})">
+            return `<button type="button" data-variant-id="${v.id}" class="badge ${isSel ? 'badge-primary' : 'badge-muted'}" style="cursor:pointer;border:${isSel ? '1.5px solid var(--color-primary)' : '1px solid var(--color-surface-3)'};padding:8px 14px;font-size:0.82rem;display:inline-flex;align-items:center;gap:6px;transition:all 0.2s ease;${vOut ? 'opacity:0.55;' : ''}" onclick="selectSizeVariant(${v.id})">
               <strong>${escapeHtml(vLbl)}</strong>
               <span style="opacity:0.9;font-weight:600;">· ${formatCurrency(v.precio_final)}</span>
               ${vDesc > 0 ? `<span style="background:rgba(255,255,255,0.22);padding:1px 6px;border-radius:99px;font-size:0.72rem;">-${vDesc}%</span>` : ''}
@@ -244,25 +311,42 @@ function renderProductDetail() {
             </button>`;
           }).join('')}
         </div>
+        <div class="variant-error-msg" id="sizeErrorMsg">Debes seleccionar un ${isSizeGroup ? 'tamaño' : 'tipo de versión'} antes de añadir al carrito.</div>
       </div>` : '';
 
   const shadeSelectorHTML = shades.length > 1 ? `
-      <div style="margin-bottom:20px;padding:14px 16px;background:var(--color-surface-2);border-radius:var(--radius-md);border:1px solid var(--color-surface-3);">
-        <div style="font-size:0.75rem;font-weight:700;color:var(--color-primary-dark);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:10px;">
-          ${isAromaProduct ? 'Selecciona tu aroma / variante' : 'Selecciona tu tono / variante'} <span id="selectedShadeLbl" style="color:var(--color-primary);text-transform:none;font-weight:700;">· ${escapeHtml(selectedShade)}</span>
+      <div class="variant-selector-box" id="shadeSelectorBox">
+        <div style="font-size:0.75rem;font-weight:700;color:var(--color-primary-dark);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:10px;display:flex;align-items:center;flex-wrap:wrap;gap:4px;">
+          <span>${isHoliday ? 'Selecciona tu opción del combo' : (isAromaProduct ? 'Selecciona tu aroma' : 'Selecciona tu tono')}</span>
+          ${selectedShade
+            ? `<span id="selectedShadeLbl" style="color:var(--color-primary);text-transform:none;font-weight:700;">· ${escapeHtml(selectedShade)}</span>`
+            : `<span class="variant-required-tag" id="selectedShadeLbl">Obligatorio</span>`}
         </div>
         <div id="shadePills" style="display:flex;flex-wrap:wrap;gap:7px;">
           ${shades.map(sh => {
             const stInfo = getProductShadeStockInfo(productData, sh);
             const isOut = stInfo.tracked && stInfo.stock <= 0;
+            const isSel = selectedShade && sh === selectedShade;
             return `
-            <button type="button" data-shade="${escapeHtml(sh)}" class="badge ${sh === selectedShade ? 'badge-primary' : 'badge-muted'}" style="cursor:pointer;border:none;padding:7px 13px;font-size:0.8rem;transition:all 0.2s ease;display:inline-flex;align-items:center;gap:5px;${isOut ? 'opacity:0.55;' : ''}" onclick="selectShadeByName('${escapeHtml(sh).replace(/'/g, "\\'")}')">
+            <button type="button" data-shade="${escapeHtml(sh)}" class="badge ${isSel ? 'badge-primary' : 'badge-muted'}" style="cursor:pointer;border:${isSel ? '1.5px solid var(--color-primary)' : '1px solid var(--color-surface-3)'};padding:7px 13px;font-size:0.8rem;transition:all 0.2s ease;display:inline-flex;align-items:center;gap:5px;${isOut ? 'opacity:0.55;' : ''}" onclick="selectShadeByName('${escapeHtml(sh).replace(/'/g, "\\'")}')">
               <span style="${isOut ? 'text-decoration:line-through;' : ''}">${escapeHtml(sh)}</span>
               ${isOut ? '<span style="font-size:0.68rem;font-weight:700;">(Agotado)</span>' : (stInfo.tracked ? `<span style="font-size:0.68rem;opacity:0.85;">· ${stInfo.stock}</span>` : '')}
             </button>`;
           }).join('')}
         </div>
+        <div class="variant-error-msg" id="shadeErrorMsg">Debes elegir un ${variantSingular.toLowerCase()} antes de añadir al carrito.</div>
       </div>` : '';
+
+  const ptsThisProd = (loyaltyCfgCache && loyaltyCfgCache.activo !== false && typeof estimatePointsForCordobas === 'function')
+    ? estimatePointsForCordobas(showDesdePrice ? minGroupPrice : productData.precio_final, loyaltyCfgCache)
+    : Math.floor(Number(productData.precio_final || 0) / 36.62);
+  const welcomeBonusPts = Number(loyaltyCfgCache?.puntos_bienvenida ?? 100);
+  const { token: hasAuthToken } = getActiveSession();
+  const pointsStripHTML = (!loyaltyCfgCache || loyaltyCfgCache.activo !== false) ? (
+    hasAuthToken && loyaltyAccCache
+      ? `<span style="display:flex;align-items:center;gap:8px;padding-top:6px;border-top:1px dashed var(--color-surface-3);color:var(--color-primary-darker);">${uiIcon('award', 15)} <span>Con esta compra acumulas <strong>+${ptsThisProd} Shiny Points</strong> para tus próximas regalías y descuentos (Saldo: <strong>${loyaltyAccCache.puntos_saldo} pts</strong>).</span></span>`
+      : `<span style="display:flex;align-items:center;gap:8px;padding-top:6px;border-top:1px dashed var(--color-surface-3);color:var(--color-primary-darker);">${uiIcon('award', 15)} <span><strong>Club Shiny Points:</strong> Regístrate gratis${welcomeBonusPts > 0 ? ` (+${welcomeBonusPts} pts de regalo)` : ''} para acumular <strong>+${ptsThisProd} pts</strong> con esta compra y ganar regalías o descuentos. <a href="login.html?tab=register&next=${encodeURIComponent(`producto.html?id=${productData.id}`)}" style="color:var(--color-primary-dark);font-weight:700;text-decoration:underline;">Crear cuenta gratis →</a></span></span>`
+  ) : '';
 
   document.getElementById('productDetail').className = '';
   document.getElementById('productDetail').innerHTML = `
@@ -270,32 +354,40 @@ function renderProductDetail() {
     <div class="producto-gallery fade-in">
       <div class="gallery-main" style="background:#ffffff;position:relative;">
         <img id="mainImg" src="${initialMainImg}" onerror="handleImgError(this)" alt="${escapeHtml(productData.nombre)}" style="object-fit:contain;padding:14px;background:#ffffff;transition:opacity 0.22s ease;" />
-        ${sizeVariants.length > 1 ? `<span id="gallerySizeBadge" style="position:absolute;top:12px;left:12px;background:rgba(16,50,82,0.88);color:#fff;padding:5px 12px;border-radius:99px;font-size:0.74rem;font-weight:700;backdrop-filter:blur(4px);">${escapeHtml(currentSizeLabel)}</span>` : ''}
-        ${shades.length > 1 ? `<span id="galleryShadeBadge" style="position:absolute;bottom:12px;left:12px;background:rgba(16,50,82,0.88);color:#fff;padding:5px 12px;border-radius:99px;font-size:0.74rem;font-weight:700;backdrop-filter:blur(4px);">${escapeHtml(selectedShade)}</span>` : ''}
+        ${sizeVariants.length > 1 && sizeConfirmed ? `<span id="gallerySizeBadge" style="position:absolute;top:12px;left:12px;background:rgba(16,50,82,0.88);color:#fff;padding:5px 12px;border-radius:99px;font-size:0.74rem;font-weight:700;backdrop-filter:blur(4px);">${escapeHtml(currentSizeLabel)}</span>` : ''}
+        ${shades.length > 1 ? `<span id="galleryShadeBadge" style="position:absolute;bottom:12px;left:12px;background:rgba(16,50,82,0.88);color:#fff;padding:5px 12px;border-radius:99px;font-size:0.74rem;font-weight:700;backdrop-filter:blur(4px);${selectedShade ? '' : 'display:none;'}">${escapeHtml(selectedShade)}</span>` : ''}
       </div>
       ${galleryThumbsHTML}
     </div>
 
     <div class="producto-info fade-in-delay-1">
+      ${isHoliday ? `<div style="margin-bottom:8px;"><span class="badge tag-holiday" style="padding:5px 12px;font-size:0.72rem;">Edición Navideña · Listo para regalar</span></div>` : ''}
       <div class="producto-marca">${productData.marca || 'Shiny Skin'} ${productData.pais_origen ? `· ${productData.pais_origen}` : ''}</div>
       <h1 class="producto-titulo">${escapeHtml(sizeVariants.length > 1 ? getVariantBaseName(productData.nombre) : productData.nombre)}</h1>
 
       <div id="productStockBadge" class="${availStock > 0 ? 'stock-badge in-stock' : 'stock-badge out-stock'}">
         <div class="stock-dot"></div>
         <span id="productStockText">${availStock > 0
-          ? `${activeStockInfo.tracked ? `Disponible en ${escapeHtml(selectedShade)}` : 'Disponible'} (${availStock} ${availStock === 1 ? 'unidad disponible' : 'unidades disponibles'})`
+          ? (needsSizePick
+              ? `Disponible en ${sizeVariants.filter(v => Number(v.stock || 0) > 0).length} de ${sizeVariants.length} ${isSizeGroup ? 'tamaños' : 'versiones'} (${availStock} uds. en total)`
+              : (needsShadePick
+                  ? `Disponible (${availStock} ${availStock === 1 ? 'unidad' : 'unidades'} · elige tu ${variantSingular.toLowerCase()})`
+                  : `${activeStockInfo.tracked ? `Disponible en ${escapeHtml(selectedShade)}` : 'Disponible'} (${availStock} ${availStock === 1 ? 'unidad disponible' : 'unidades disponibles'})`))
           : (activeStockInfo.tracked && productData.stock > 0
               ? `Agotado en ${escapeHtml(selectedShade)} · Selecciona otra variante con stock`
               : 'Agotado temporalmente')}</span>
       </div>
 
       <div class="producto-precio-wrapper">
-        <span class="producto-precio-main">${formatCurrency(productData.precio_final)}</span>
-        ${hasDiscount ? `<span class="producto-precio-original">${formatCurrency(productData.precio_venta)}</span>` : ''}
-        ${hasDiscount ? `<span class="producto-descuento">-${productData.descuento}% OFF</span>` : ''}
+        <span class="producto-precio-main" style="${isHoliday ? 'color:#9e0b0f;' : ''}">${showDesdePrice ? `Desde ${formatCurrency(minGroupPrice)}` : formatCurrency(productData.precio_final)}</span>
+        ${!showDesdePrice && hasDiscount ? `<span class="producto-precio-original">${formatCurrency(productData.precio_venta)}</span>` : ''}
+        ${!showDesdePrice && hasDiscount ? `<span class="producto-descuento" style="${isHoliday ? 'background:#9e0b0f;color:#fff;' : ''}">-${pctRounded}% OFF</span>` : ''}
       </div>
+      ${isHoliday ? `<div style="font-size:0.84rem;font-weight:600;color:#8a090d;margin:-8px 0 14px;">Precio especial: $${nowUsd} USD${wasUsd > nowUsd ? ` (antes $${wasUsd} USD · ahorras $${saveUsd} USD)` : ''}</div>` : ''}
 
       ${specs.length ? `<div class="producto-specs">${specs.map(s => `<span class="spec-chip">${escapeHtml(s)}</span>`).join('')}</div>` : ''}
+
+      ${guideBannerHTML}
 
       ${sizeSelectorHTML}
 
@@ -306,9 +398,9 @@ function renderProductDetail() {
       ${beneficiosHTML ? `<div class="producto-beneficios"><div style="font-size:0.78rem;font-weight:700;color:var(--color-primary-dark);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px;">Beneficios clave</div>${beneficiosHTML}</div>` : ''}
 
       ${productData.ingredientes ? `
-      <div style="margin-bottom:22px;padding:12px 14px;background:var(--color-surface-2);border-radius:var(--radius-md);border:1px solid var(--color-surface-3);">
-        <div style="font-size:0.75rem;font-weight:700;color:var(--color-primary-dark);text-transform:uppercase;letter-spacing:0.7px;margin-bottom:4px;">Ingredientes destacados</div>
-        <div style="font-size:0.84rem;color:var(--color-text-muted);">${productData.ingredientes}</div>
+      <div style="margin-bottom:22px;padding:12px 14px;background:${isHoliday ? '#fdf2f2' : 'var(--color-surface-2)'};border-radius:var(--radius-md);border:1px solid ${isHoliday ? 'rgba(158,11,15,0.2)' : 'var(--color-surface-3)'};">
+        <div style="font-size:0.75rem;font-weight:700;color:${isHoliday ? '#9e0b0f' : 'var(--color-primary-dark)'};text-transform:uppercase;letter-spacing:0.7px;margin-bottom:4px;">${isHoliday ? 'Qué incluye este combo' : 'Ingredientes destacados'}</div>
+        <div style="font-size:0.84rem;color:var(--color-text-muted);">${escapeHtml(productData.ingredientes)}</div>
       </div>` : ''}
 
       <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
@@ -321,10 +413,10 @@ function renderProductDetail() {
       </div>
 
       <div class="producto-actions">
-        <button id="btnAddCart" class="btn btn-primary btn-lg btn-comprar" onclick="addToCartAndGo(event, true)" ${availStock <= 0 ? 'disabled' : ''}>
-          ${availStock <= 0 ? 'Agotado en esta variante' : 'Agregar al carrito'}
+        <button id="btnAddCart" class="btn ${isHoliday ? 'btn-holiday' : 'btn-primary'} btn-lg btn-comprar" onclick="addToCartAndGo(event, true)" ${availStock <= 0 ? 'disabled' : ''}>
+          ${availStock <= 0 ? 'Agotado temporalmente' : 'Añadir al carrito'}
         </button>
-        <button id="btnBuyNow" class="btn btn-outline btn-lg" onclick="addToCartAndGo(event, false)" ${availStock <= 0 ? 'disabled' : ''}>
+        <button id="btnBuyNow" class="btn ${isHoliday ? 'btn-holiday-outline' : 'btn-outline'} btn-lg" onclick="addToCartAndGo(event, false)" ${availStock <= 0 ? 'disabled' : ''}>
           Comprar ahora →
         </button>
       </div>
@@ -333,25 +425,51 @@ function renderProductDetail() {
         <span style="display:flex;align-items:center;gap:8px;">${uiIcon('store', 15)} <span><strong>Retiro gratis</strong> en Concept Store (Camino de Oriente)</span></span>
         <span style="display:flex;align-items:center;gap:8px;">${uiIcon('truck', 15)} <span><strong>Envío a domicilio</strong> rápido en Managua y departamentos</span></span>
         <span style="display:flex;align-items:center;gap:8px;">${uiIcon('message', 15)} <span>¿Dudas sobre tu tipo de piel? <a href="https://wa.me/${getStoreWhatsApp()}?text=${encodeURIComponent('Hola Shiny Skin, quiero consultar sobre: ' + productData.nombre)}" target="_blank" style="color:var(--color-primary-dark);font-weight:700;">Consultar por WhatsApp</a></span></span>
+        ${pointsStripHTML}
       </div>
     </div>
   </div>`;
 }
 
+function highlightRequiredVariant(boxId, msgId, message) {
+  const box = document.getElementById(boxId);
+  const msgEl = document.getElementById(msgId);
+  if (msgEl && message) msgEl.textContent = message;
+  if (box) {
+    box.classList.remove('variant-box-error');
+    void box.offsetWidth; // reinicia animación shake
+    box.classList.add('variant-box-error');
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  showToast(message, 'error');
+}
+
 function selectShadeByName(shade) {
   selectedShade = shade;
+  const shadeBox = document.getElementById('shadeSelectorBox');
+  if (shadeBox) shadeBox.classList.remove('variant-box-error');
   document.querySelectorAll('#shadePills button').forEach(b => {
     const isSel = b.dataset.shade === shade;
     b.classList.toggle('badge-primary', isSel);
     b.classList.toggle('badge-muted', !isSel);
+    b.style.border = isSel ? '1.5px solid var(--color-primary)' : '1px solid var(--color-surface-3)';
   });
   document.querySelectorAll('#shadeGalleryThumbs .gallery-thumb').forEach(t => {
     t.classList.toggle('active', t.dataset.shade === shade);
   });
   const lbl = document.getElementById('selectedShadeLbl');
-  if (lbl) lbl.textContent = `· ${shade}`;
+  if (lbl) {
+    lbl.className = '';
+    lbl.style.cssText = 'color:var(--color-primary);text-transform:none;font-weight:700;';
+    lbl.textContent = `· ${shade}`;
+  }
   const badge = document.getElementById('galleryShadeBadge');
-  if (badge) badge.textContent = shade;
+  if (badge) {
+    badge.textContent = shade;
+    badge.style.display = 'inline-block';
+  }
+  const guide = document.getElementById('variantGuideBanner');
+  if (guide && sizeConfirmed) guide.style.display = 'none';
 
   const shadeMap = (productData && productData.imagenes_tonos && typeof productData.imagenes_tonos === 'object')
     ? productData.imagenes_tonos
@@ -390,7 +508,7 @@ function selectShadeByName(shade) {
   const btnBuy = document.getElementById('btnBuyNow');
   if (btnAdd) {
     btnAdd.disabled = avail <= 0;
-    btnAdd.textContent = avail <= 0 ? 'Agotado en esta variante' : 'Agregar al carrito';
+    btnAdd.textContent = avail <= 0 ? 'Agotado en esta variante' : 'Añadir al carrito';
   }
   if (btnBuy) btnBuy.disabled = avail <= 0;
 }
@@ -403,7 +521,9 @@ function setImg(src, thumb) {
 
 function changeQty(delta) {
   const shadesCount = productData && productData.tono ? String(productData.tono).split(',').filter(s => s.trim()).length : 0;
-  const avail = getProductShadeStockInfo(productData, shadesCount > 1 ? selectedShade : '').stock;
+  const avail = (shadesCount > 1 && !selectedShade)
+    ? Number(productData.stock || 0)
+    : getProductShadeStockInfo(productData, shadesCount > 1 ? selectedShade : '').stock;
   const maxStock = Math.max(1, avail);
   qty = Math.max(1, Math.min(maxStock, qty + delta));
   document.getElementById('qtyDisplay').textContent = qty;
@@ -413,7 +533,31 @@ function addToCartAndGo(event, stay = true) {
   if (event) event.preventDefault();
   if (!productData) return;
 
+  // 1. Obligar a seleccionar tamaño / versión si existen múltiples presentaciones
+  if (sizeVariants.length > 1 && !sizeConfirmed) {
+    const isSizeGrp = sizeVariants.some(v => String(v.tamano || '').trim() !== '');
+    highlightRequiredVariant(
+      'sizeSelectorBox',
+      'sizeErrorMsg',
+      `Por favor, selecciona un ${isSizeGrp ? 'tamaño' : 'tipo de versión'} antes de añadir al carrito.`
+    );
+    return;
+  }
+
+  // 2. Obligar a seleccionar tono / aroma / opción si existen múltiples variantes
   const shadesCount = productData.tono ? String(productData.tono).split(',').filter(s => s.trim()).length : 0;
+  if (shadesCount > 1 && !selectedShade) {
+    const isHol = isHolidayProduct(productData);
+    const isAroma = normalizeText(productData.linea) === 'selfcare';
+    const word = isHol ? 'una opción del combo' : (isAroma ? 'un aroma' : 'un tono');
+    highlightRequiredVariant(
+      'shadeSelectorBox',
+      'shadeErrorMsg',
+      `Por favor, selecciona ${word} antes de añadir al carrito.`
+    );
+    return;
+  }
+
   const chosenTono = shadesCount > 1 ? selectedShade : '';
   const stInfo = getProductShadeStockInfo(productData, chosenTono);
   const availStock = stInfo.stock;
@@ -471,7 +615,12 @@ function loadRelated(products) {
   const siblingIds = new Set(sizeVariants.map(v => v.id));
   siblingIds.add(productData.id);
   const grouped = groupProductsForStorefront(products.filter(p => !siblingIds.has(p.id)));
-  let related = grouped.filter(p => p.categoria === productData.categoria || p.marca === productData.marca).slice(0, 4);
+  const isHol = isHolidayProduct(productData);
+  const relTitle = document.querySelector('#relatedGrid')?.closest('section')?.querySelector('.section-title');
+  if (relTitle && isHol) relTitle.textContent = 'Más Combos Navideños';
+  let related = isHol
+    ? grouped.filter(p => isHolidayProduct(p)).slice(0, 4)
+    : grouped.filter(p => !isHolidayProduct(p) && (p.categoria === productData.categoria || p.marca === productData.marca)).slice(0, 4);
   if (related.length < 4) {
     const extras = grouped.filter(p => !related.some(r => r.id == p.id)).slice(0, 4 - related.length);
     related = related.concat(extras);
@@ -480,6 +629,9 @@ function loadRelated(products) {
   grid.innerHTML = related.map(p => {
     const name = p._displayName || p.nombre;
     const multiSize = Array.isArray(p._sizeVariants) && p._sizeVariants.length > 1;
+    const multiShade = p.tono && String(p.tono).split(',').map(s => s.trim()).filter(Boolean).length > 1;
+    const needsPick = multiSize || multiShade;
+    const agotado = (multiSize ? Number(p._totalStock || 0) : Number(p.stock || 0)) <= 0;
     const showFrom = multiSize && Number(p._minPrice || 0) < Number(p._maxPrice || 0);
     return `<article class="product-card fade-in">
       <a href="producto.html?id=${p.id}"><div class="product-card-img"><img src="${resolveImageUrl(p.imagen_url)}" onerror="handleImgError(this)" alt="${escapeHtml(name)}" loading="lazy"/></div></a>
@@ -489,10 +641,41 @@ function loadRelated(products) {
         <div class="product-price"><span class="price-main">${showFrom ? `Desde ${formatCurrency(p._minPrice)}` : formatCurrency(p.precio_final)}</span></div>
       </div>
       <div class="product-card-footer">
-        <a href="producto.html?id=${p.id}" class="btn-add-cart">Ver detalles →</a>
+        ${!agotado && needsPick
+          ? `<a href="producto.html?id=${p.id}&elegir=1" class="btn-add-cart" style="text-decoration:none;">Añadir al carrito</a>`
+          : `<button class="btn-add-cart" onclick="quickAddRelated(${p.id}, event)" ${agotado ? 'disabled' : ''}>${agotado ? 'Agotado' : 'Añadir al carrito'}</button>`
+        }
       </div>
     </article>`;
   }).join('');
+}
+
+function quickAddRelated(productId, event) {
+  event?.stopPropagation();
+  const p = allProductsCache.find(x => x.id == productId);
+  if (!p || p.stock <= 0) return;
+  const cart = getCart();
+  const existing = cart.find(i => i.id == productId);
+  if ((existing ? existing.cantidad : 0) + 1 > p.stock) {
+    showToast(`Solo hay ${p.stock} unidades disponibles de este producto.`, 'error');
+    return;
+  }
+  if (existing) {
+    existing.cantidad++;
+    existing.stock_max = p.stock;
+  } else {
+    cart.push({
+      id: p.id,
+      nombre: p.nombre,
+      precio: p.precio_final,
+      imagen: resolveImageUrl(p.imagen_url),
+      marca: p.marca,
+      stock_max: p.stock,
+      cantidad: 1
+    });
+  }
+  saveCart(cart);
+  showToast(`${p.nombre.split(' ').slice(0, 3).join(' ')} añadido al carrito`, 'success');
 }
 
 init();

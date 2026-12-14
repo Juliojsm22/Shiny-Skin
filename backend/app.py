@@ -147,6 +147,8 @@ def create_app(config_name='default'):
             return send_from_directory(frontend_dir, 'staff.html')
         if clean_path in ('colectivo', 'pos', 'caja'):
             return send_from_directory(frontend_dir, 'colectivo.html')
+        if clean_path in ('navidad', 'combos', 'combos-navidenos'):
+            return send_from_directory(frontend_dir, 'navidad.html')
         if clean_path:
             candidate = os.path.join(frontend_dir, clean_path)
             if os.path.isfile(candidate):

@@ -654,3 +654,62 @@
   .login-card { padding: 28px 20px; border-radius: 22px; }
   .pagination { margin-top: 28px; flex-wrap: wrap; }
 }
+
+/* ---- Selectores obligatorios de variante en producto.html ---- */
+.variant-selector-box {
+  margin-bottom: 18px;
+  padding: 14px 16px;
+  background: var(--color-surface-2);
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--color-surface-3);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+.variant-selector-box.variant-box-error {
+  border-color: #dc2626 !important;
+  background: rgba(254, 242, 242, 0.92) !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
+  animation: variantShake 0.36s ease;
+}
+.variant-required-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(220, 38, 38, 0.11);
+  color: #b91c1c;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  margin-left: 6px;
+  text-transform: uppercase;
+}
+.variant-error-msg {
+  display: none;
+  margin-top: 9px;
+  font-size: 0.79rem;
+  font-weight: 600;
+  color: #b91c1c;
+}
+.variant-selector-box.variant-box-error .variant-error-msg {
+  display: block;
+}
+.variant-guide-banner {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(37, 99, 153, 0.1);
+  border: 1px solid rgba(37, 99, 153, 0.24);
+  color: var(--color-primary-darker);
+  font-size: 0.82rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@keyframes variantShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}

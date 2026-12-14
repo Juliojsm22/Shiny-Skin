@@ -9,6 +9,10 @@ from catalog_data import (
     CATALOG_VERSION, CATALOG_MEDIA_VERSION, CATALOG_STOCK_SYNC_VERSION,
     MERGED_LEGACY_SKUS, CATEGORIES_DATA, BRANDS_DATA, PRODUCTS_DATA
 )
+from christmas_combos_data import (
+    CATALOG_HOLIDAY_SYNC_VERSION, HOLIDAY_CATEGORIES_DATA,
+    HOLIDAY_BRANDS_DATA, HOLIDAY_COMBOS_DATA
+)
 
 
 def replace_catalog_with_official_2026(clean_demo_transactions: bool = True) -> dict:
@@ -142,6 +146,7 @@ def replace_catalog_with_official_2026(clean_demo_transactions: bool = True) -> 
         'products': created_products,
     }
     print(f"[CATALOG SYNC] Catálogo {CATALOG_VERSION} cargado: {summary}", flush=True)
+    sync_christmas_combos()
     return summary
 
 
@@ -337,6 +342,126 @@ def sync_november_inventory() -> dict:
         'created': created,
     }
     print(f"[STOCK SYNC] Inventario Noviembre 2026 ({CATALOG_STOCK_SYNC_VERSION}) aplicado: {summary}", flush=True)
+    return summary
+
+
+def sync_christmas_combos() -> dict:
+    """
+    Sincronización NO destructiva de los 34 Combos Navideños oficiales de Shiny Skin:
+    - Asegura la línea 'Navidad' y sus subcategorías ('Combos Skincare', 'Combos Makeup', 'Combos Self-Care').
+    - Asegura la marca 'Shiny Skin Holiday'.
+    - Inserta o actualiza por SKU (NAV-CMB-001..034) sin alterar pedidos, facturas ni el resto del catálogo.
+    """
+    cat_map = {c.nombre: c for c in Category.query.all()}
+    for cdata in HOLIDAY_CATEGORIES_DATA:
+        if cdata['parent'] is None and cdata['nombre'] not in cat_map:
+            cat = Category(
+                nombre=cdata['nombre'],
+                linea=cdata['linea'],
+                descripcion=cdata.get('descripcion'),
+                icono=cdata.get('icono', ''),
+                parent_id=None,
+            )
+            db.session.add(cat)
+            db.session.flush()
+            cat_map[cdata['nombre']] = cat
+    for cdata in HOLIDAY_CATEGORIES_DATA:
+        if cdata['parent'] is not None and cdata['nombre'] not in cat_map:
+            parent_obj = cat_map.get(cdata['parent'])
+            cat = Category(
+                nombre=cdata['nombre'],
+                linea=cdata['linea'],
+                descripcion=cdata.get('descripcion'),
+                icono=cdata.get('icono', ''),
+                parent_id=parent_obj.id if parent_obj else None,
+            )
+            db.session.add(cat)
+            db.session.flush()
+            cat_map[cdata['nombre']] = cat
+
+    brand_map = {b.nombre: b for b in Brand.query.all()}
+    for bdata in HOLIDAY_BRANDS_DATA:
+        if bdata['nombre'] not in brand_map:
+            brand = Brand(
+                nombre=bdata['nombre'],
+                pais_origen=bdata.get('pais_origen'),
+                descripcion=bdata.get('descripcion'),
+            )
+            db.session.add(brand)
+            db.session.flush()
+            brand_map[bdata['nombre']] = brand
+
+    existing_by_sku = {p.sku: p for p in Product.query.all() if p.sku}
+    created = 0
+    updated = 0
+    for pdata in HOLIDAY_COMBOS_DATA:
+        sku = pdata['sku']
+        cat_obj = cat_map.get(pdata['categoria'])
+        brand_obj = brand_map.get(pdata['marca'])
+        prod = existing_by_sku.get(sku)
+        if prod:
+            prod.nombre = pdata['nombre']
+            prod.descripcion = pdata.get('descripcion')
+            prod.beneficios = pdata.get('beneficios')
+            prod.ingredientes = pdata.get('ingredientes')
+            prod.tamano = pdata.get('tamano')
+            prod.tono = pdata.get('tono')
+            prod.precio_costo = float(pdata['precio_costo'])
+            prod.porcentaje_ganancia = float(pdata['porcentaje_ganancia'])
+            prod.precio_venta = float(pdata['precio_venta'])
+            prod.descuento = float(pdata.get('descuento', 0))
+            prod.imagen_url = pdata.get('imagen_url')
+            if cat_obj:
+                prod.category_id = cat_obj.id
+            if brand_obj:
+                prod.brand_id = brand_obj.id
+            prod.es_destacado = bool(pdata.get('es_destacado', False))
+            updated += 1
+        else:
+            new_prod = Product(
+                nombre=pdata['nombre'],
+                sku=sku,
+                descripcion=pdata.get('descripcion'),
+                beneficios=pdata.get('beneficios'),
+                ingredientes=pdata.get('ingredientes'),
+                tamano=pdata.get('tamano'),
+                tono=pdata.get('tono'),
+                fecha_vencimiento=pdata.get('fecha_vencimiento'),
+                precio_costo=float(pdata['precio_costo']),
+                porcentaje_ganancia=float(pdata['porcentaje_ganancia']),
+                precio_venta=float(pdata['precio_venta']),
+                descuento=float(pdata.get('descuento', 0)),
+                stock_fisico=int(pdata['stock_fisico']),
+                stock_online=int(pdata['stock_online']),
+                stock=int(pdata['stock']),
+                stock_minimo=int(pdata['stock_minimo']),
+                category_id=cat_obj.id if cat_obj else None,
+                brand_id=brand_obj.id if brand_obj else None,
+                imagen_url=pdata.get('imagen_url'),
+                imagen_url2=pdata.get('imagen_url2'),
+                imagenes_tonos=None,
+                stock_tonos=None,
+                es_nuevo=bool(pdata.get('es_nuevo', False)),
+                es_destacado=bool(pdata.get('es_destacado', False)),
+                activo=bool(pdata.get('activo', True)),
+            )
+            db.session.add(new_prod)
+            created += 1
+
+    state = db.session.get(SystemState, 'catalog_holiday_sync_version')
+    if state:
+        state.value = CATALOG_HOLIDAY_SYNC_VERSION
+    else:
+        db.session.add(SystemState(key='catalog_holiday_sync_version', value=CATALOG_HOLIDAY_SYNC_VERSION))
+
+    db.session.commit()
+    summary = {
+        'version': CATALOG_HOLIDAY_SYNC_VERSION,
+        'created': created,
+        'updated': updated,
+        'total_combos': len(HOLIDAY_COMBOS_DATA),
+    }
+    print(f"[HOLIDAY SYNC] Combos Navideños ({CATALOG_HOLIDAY_SYNC_VERSION}) sincronizados: {summary}", flush=True)
     return summary
 
 

@@ -92,6 +92,305 @@
     .newsletter-btn { padding: 13px 24px; background: var(--color-brand-pastel); color: var(--color-primary-darker); border-radius: var(--radius-full); font-weight: 700; font-size: 0.9rem; white-space: nowrap; transition: var(--transition); }
     .newsletter-btn:hover { background: #ffffff; }
 
+    /* ---- Resalte Club Shiny Points ---- */
+    .club-shiny-section {
+      padding: 68px 0;
+      background: linear-gradient(180deg, rgba(255,255,255,0.42) 0%, rgba(232,242,252,0.55) 100%);
+    }
+    .club-shiny-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: 30px;
+      background:
+        radial-gradient(circle at 88% 14%, rgba(253, 230, 138, 0.22), transparent 42%),
+        radial-gradient(circle at 12% 92%, rgba(111, 168, 216, 0.24), transparent 46%),
+        linear-gradient(135deg, #0c223a 0%, #153c66 56%, #235a8f 100%);
+      color: #ffffff;
+      padding: 46px 42px;
+      box-shadow: 0 24px 56px rgba(12, 34, 58, 0.24);
+      border: 1px solid rgba(253, 230, 138, 0.26);
+      display: grid;
+      grid-template-columns: 1.12fr 0.88fr;
+      gap: 36px;
+      align-items: center;
+    }
+    .club-shiny-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(253, 230, 138, 0.14);
+      border: 1px solid rgba(253, 230, 138, 0.36);
+      color: #fde68a;
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.3px;
+      margin-bottom: 14px;
+    }
+    .club-shiny-title {
+      font-size: clamp(1.75rem, 3.2vw, 2.45rem);
+      font-weight: 800;
+      line-height: 1.12;
+      color: #ffffff;
+      margin-bottom: 12px;
+    }
+    .club-shiny-title span { color: #fde68a; }
+    .club-shiny-desc {
+      font-size: 0.96rem;
+      line-height: 1.65;
+      color: rgba(235, 245, 255, 0.88);
+      max-width: 520px;
+      margin-bottom: 24px;
+    }
+    .club-shiny-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .btn-shiny-gold {
+      background: linear-gradient(135deg, #fde68a 0%, #f5c85b 100%);
+      color: #0e2742;
+      font-weight: 700;
+      box-shadow: 0 8px 22px rgba(245, 200, 91, 0.32);
+    }
+    .btn-shiny-gold:hover {
+      background: linear-gradient(135deg, #fef0b0 0%, #f7d170 100%);
+      transform: translateY(-2px);
+    }
+    .btn-shiny-ghost {
+      border: 1.5px solid rgba(255, 255, 255, 0.36);
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .btn-shiny-ghost:hover { background: rgba(255, 255, 255, 0.16); }
+    .club-shiny-perks {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .club-perk-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 15px 16px;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+    }
+    .club-perk-ico {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: rgba(253, 230, 138, 0.16);
+      color: #fde68a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .club-perk-title {
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.25;
+      margin-bottom: 3px;
+    }
+    .club-perk-text {
+      font-size: 0.8rem;
+      color: rgba(226, 239, 252, 0.84);
+      line-height: 1.45;
+    }
+    .hero-points-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: 20px;
+      padding: 9px 15px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid rgba(37, 99, 153, 0.24);
+      box-shadow: var(--shadow-sm);
+      font-size: 0.82rem;
+      color: var(--color-primary-darker);
+      max-width: 520px;
+    }
+    .hero-points-strip a {
+      color: var(--color-primary-dark);
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      white-space: nowrap;
+    }
+    @media (max-width: 900px) {
+      .club-shiny-card { grid-template-columns: 1fr; padding: 30px 22px; gap: 24px; }
+      .club-shiny-actions { justify-content: center; }
+      .club-shiny-left { text-align: center; }
+      .club-shiny-desc { margin-left: auto; margin-right: auto; }
+      .hero-points-strip { justify-content: center; flex-wrap: wrap; text-align: center; }
+    }
+
+    /* ---- Apartado Navideño Destacado en Portada ---- */
+    .home-holiday-section {
+      padding: 68px 0;
+      background:
+        radial-gradient(circle at 92% 10%, rgba(181, 18, 27, 0.12), transparent 36%),
+        radial-gradient(circle at 6% 90%, rgba(158, 11, 15, 0.08), transparent 38%),
+        linear-gradient(180deg, #fff9f5 0%, #f5ece6 48%, #eef4fa 100%);
+      border-top: 1px solid rgba(158, 11, 15, 0.14);
+      border-bottom: 1px solid rgba(158, 11, 15, 0.14);
+    }
+    .home-holiday-banner {
+      display: grid;
+      grid-template-columns: 1.25fr 0.75fr;
+      gap: 32px;
+      align-items: center;
+      background: linear-gradient(135deg, #4b070c 0%, #8e0d14 55%, #163252 100%);
+      color: #ffffff;
+      border-radius: 28px;
+      padding: 34px 36px;
+      margin-bottom: 30px;
+      box-shadow: 0 20px 44px rgba(84, 9, 13, 0.22);
+      position: relative;
+      overflow: hidden;
+    }
+    .home-holiday-banner::after {
+      content: '';
+      position: absolute;
+      width: 280px;
+      height: 280px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 240, 224, 0.14), transparent 70%);
+      top: -90px;
+      right: 26%;
+      pointer-events: none;
+    }
+    .home-holiday-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(255, 246, 240, 0.15);
+      border: 1px solid rgba(253, 232, 215, 0.32);
+      color: #fde8d7;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.3px;
+      margin-bottom: 12px;
+    }
+    .home-holiday-title {
+      font-size: clamp(1.65rem, 3.2vw, 2.45rem);
+      font-weight: 800;
+      line-height: 1.12;
+      color: #ffffff;
+      margin-bottom: 10px;
+    }
+    .home-holiday-title span { color: #f7d7b5; }
+    .home-holiday-sub {
+      font-size: 0.94rem;
+      color: rgba(255, 246, 240, 0.86);
+      max-width: 520px;
+      margin-bottom: 22px;
+      line-height: 1.6;
+    }
+    .home-holiday-cta-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    .home-holiday-cta-row .btn-cream {
+      background: #fff9f5;
+      color: #8a090d;
+      font-weight: 700;
+    }
+    .home-holiday-cta-row .btn-cream:hover {
+      background: #ffffff;
+      transform: translateY(-2px);
+    }
+    .home-holiday-cta-row .btn-outline-cream {
+      border: 1.5px solid rgba(255, 255, 255, 0.42);
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .home-holiday-cta-row .btn-outline-cream:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+    .home-holiday-cover {
+      display: flex;
+      justify-content: flex-end;
+    }
+    .home-holiday-cover img {
+      width: 215px;
+      aspect-ratio: 4 / 5;
+      object-fit: cover;
+      border-radius: 18px;
+      border: 3px solid rgba(255, 248, 244, 0.85);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34);
+    }
+    .home-holiday-tabs {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .home-holiday-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .home-holiday-pill {
+      padding: 8px 15px;
+      border-radius: 999px;
+      font-family: 'Poppins', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #475569;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid rgba(158, 11, 15, 0.16);
+      transition: var(--transition);
+    }
+    .home-holiday-pill:hover {
+      color: #9e0b0f;
+      border-color: rgba(158, 11, 15, 0.4);
+    }
+    .home-holiday-pill.active {
+      background: linear-gradient(135deg, #b5121b, #8a090d);
+      color: #ffffff;
+      border-color: transparent;
+      box-shadow: 0 5px 14px rgba(158, 11, 15, 0.24);
+    }
+    .home-holiday-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    @media (max-width: 1024px) {
+      .home-holiday-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 900px) {
+      .home-holiday-banner { grid-template-columns: 1fr; text-align: center; padding: 26px 22px; gap: 20px; }
+      .home-holiday-sub { margin-left: auto; margin-right: auto; }
+      .home-holiday-cta-row { justify-content: center; }
+      .home-holiday-cover { justify-content: center; }
+      .home-holiday-cover img { width: 175px; }
+      .home-holiday-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    }
+    @media (max-width: 560px) {
+      .home-holiday-section { padding: 48px 0; }
+      .home-holiday-grid { gap: 10px; }
+      .home-holiday-tabs { justify-content: center; }
+    }
+
     @media (max-width: 900px) {
       .hero-content { grid-template-columns: 1fr; text-align: center; padding: 38px 16px 42px; gap: 24px; }
       .hero-title { font-size: clamp(1.85rem, 6.2vw, 2.55rem); margin-bottom: 14px; }
@@ -122,7 +421,7 @@
 <body>
 
 <div class="top-notice-bar">
-  <strong>Concept Store:</strong> Camino de Oriente, Managua · Envíos a todo Nicaragua · Skincare &amp; Makeup 100% Original
+  <strong>Edición Navideña:</strong> 34 Combos listos para regalar con precios especiales · Stock limitado <a href="navidad.html" class="notice-holiday-link">Ver combos navideños →</a>
 </div>
 
 <!-- ===== NAVBAR ===== -->
@@ -138,11 +437,11 @@
 
     <nav class="navbar-nav" aria-label="Navegación principal">
       <a href="index.html" class="nav-link active">Inicio</a>
+      <a href="navidad.html" class="nav-link nav-link-holiday">Navidad</a>
       <a href="tienda.html" class="nav-link">Catálogo</a>
       <a href="tienda.html?cat=skincare" class="nav-link">Skincare</a>
       <a href="tienda.html?cat=makeup" class="nav-link">Makeup</a>
       <a href="tienda.html?cat=selfcare" class="nav-link">Self-Care</a>
-      <a href="tienda.html?nuevo=true" class="nav-link">Lo Nuevo</a>
       <a href="#" class="nav-link" onclick="event.preventDefault();openTrackingModal()">Rastrear pedido</a>
     </nav>
 
@@ -164,8 +463,14 @@
       <div class="hero-eyebrow">Concept Store · Camino de Oriente</div>
       <h1 class="hero-title">Tu rutina auténtica de <span class="text-gradient">Skincare &amp; Makeup</span> en Nicaragua</h1>
       <div class="hero-cta">
+        <a href="navidad.html" class="btn btn-holiday btn-lg">Ver Combos Navideños</a>
         <a href="tienda.html" class="btn btn-primary btn-lg">Explorar catálogo</a>
         <a href="#" onclick="event.preventDefault();openTrackingModal()" class="btn btn-outline btn-lg">Consultar mi pedido</a>
+      </div>
+      <div class="hero-points-strip" id="heroPointsStrip">
+        <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="color:#b45309;" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+        <span><strong>Club Shiny Points:</strong> Regístrate gratis (+100 pts) y gana regalías o descuentos.</span>
+        <a href="login.html?tab=register&next=index.html">Registrarme →</a>
       </div>
       <div class="hero-stats">
         <div><div class="hero-stat-num" id="statProductos">149+</div><div class="hero-stat-label">Productos originales</div></div>
@@ -206,6 +511,52 @@
     <span class="brand-item">rhode</span><span class="brand-item">Sol de Janeiro</span><span class="brand-item">Tree Hut</span><span class="brand-item">eos</span>
   </div>
 </div>
+
+<!-- ===== APARTADO NAVIDEÑO DESTACADO ===== -->
+<section class="home-holiday-section" id="combos-navidenos" aria-labelledby="holiday-home-title">
+  <div class="container">
+    <div class="home-holiday-banner">
+      <div>
+        <div class="home-holiday-tag">
+          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 12 20 22 4 22 4 12"/><rect width="20" height="5" x="2" y="7"/><line x1="12" x2="12" y1="22" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+          Especial de Temporada · Stock Limitado
+        </div>
+        <h2 class="home-holiday-title" id="holiday-home-title">Combos Navideños <span>listos para regalar</span></h2>
+        <p class="home-holiday-sub">
+          Descubre 34 combinaciones originales de SKIN1004, Bioderma, TIRTIR, HUDA BEAUTY, rhode, e.l.f., Sol de Janeiro y más, con ahorros reales de hasta $18 USD.
+        </p>
+        <div class="home-holiday-cta-row">
+          <a href="navidad.html" class="btn btn-cream btn-lg">Ver los 34 combos →</a>
+          <a href="navidad.html?presupuesto=u20" class="btn btn-outline-cream btn-sm">Regalos hasta $20 USD</a>
+        </div>
+      </div>
+      <div class="home-holiday-cover">
+        <a href="navidad.html" title="Explorar todos los Combos Navideños">
+          <img src="img/navidad/portada_combos_navidenos.jpg" alt="Combos Navideños Shiny Skin" loading="lazy" />
+        </a>
+      </div>
+    </div>
+
+    <div class="home-holiday-tabs">
+      <div class="home-holiday-pills" id="homeHolidayPills">
+        <button type="button" class="home-holiday-pill active" data-hfilter="featured" onclick="setHomeHolidayTab('featured')">Destacados</button>
+        <button type="button" class="home-holiday-pill" data-hfilter="combos-skincare" onclick="setHomeHolidayTab('combos-skincare')">Skincare</button>
+        <button type="button" class="home-holiday-pill" data-hfilter="combos-makeup" onclick="setHomeHolidayTab('combos-makeup')">Makeup</button>
+        <button type="button" class="home-holiday-pill" data-hfilter="combos-selfcare" onclick="setHomeHolidayTab('combos-selfcare')">Self-Care</button>
+        <button type="button" class="home-holiday-pill" data-hfilter="u25" onclick="setHomeHolidayTab('u25')">Hasta $25 USD</button>
+      </div>
+      <a href="navidad.html" style="font-family:'Poppins',sans-serif;font-size:0.85rem;font-weight:700;color:#9e0b0f;">Explorar colección navideña completa →</a>
+    </div>
+
+    <div class="home-holiday-grid" id="homeHolidayGrid">
+      <div class="page-loader" style="grid-column:1/-1;"><div class="spinner"></div><p>Cargando combos navideños...</p></div>
+    </div>
+
+    <div style="text-align:center;margin-top:34px;">
+      <a href="navidad.html" class="btn btn-holiday btn-lg">Ver todos los combos navideños (<span id="homeHolidayTotalBtn">34</span>) →</a>
+    </div>
+  </div>
+</section>
 
 <!-- ===== CATEGORÍAS ===== -->
 <section class="section" aria-labelledby="cats-title">
@@ -261,16 +612,16 @@
   </div>
 </section>
 
-<!-- ===== DESTACADOS ===== -->
+<!-- ===== DESTACADOS (MÁS VENDIDOS EN SHINY SKIN) ===== -->
 <section class="section" style="background: rgba(255,255,255,0.45);" aria-labelledby="featured-title">
   <div class="container">
     <div class="section-header">
-      <div class="section-tag">Más vendidos</div>
+      <div class="section-tag">Más vendidos en Shiny Skin</div>
       <h2 class="section-title" id="featured-title">Productos <span class="text-gradient">destacados</span></h2>
-      <p class="section-subtitle">Fórmulas favoritas de nuestras clientas con disponibilidad inmediata.</p>
+      <p class="section-subtitle">Los productos que más se venden en nuestra tienda física y online, con stock verificado.</p>
     </div>
     <div id="featuredGrid" class="grid-4">
-      <div class="page-loader" style="grid-column:1/-1;"><div class="spinner"></div><p>Cargando productos...</p></div>
+      <div class="page-loader" style="grid-column:1/-1;"><div class="spinner"></div><p>Cargando productos más vendidos...</p></div>
     </div>
     <div style="text-align:center;margin-top:38px;">
       <a href="tienda.html" class="btn btn-outline btn-lg">Ver todo el catálogo →</a>
@@ -288,6 +639,58 @@
     </div>
     <div id="newProductsGrid" class="grid-4">
       <div class="page-loader" style="grid-column:1/-1;"><div class="spinner"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== RESALTE CLUB SHINY POINTS ===== -->
+<section class="club-shiny-section" id="club-shiny-points" aria-labelledby="club-shiny-title">
+  <div class="container">
+    <div class="club-shiny-card" id="clubShinyCard">
+      <div class="club-shiny-left">
+        <div class="club-shiny-eyebrow">
+          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
+          Programa de Lealtad · Registro Gratuito
+        </div>
+        <h2 class="club-shiny-title" id="club-shiny-title">Regístrate, acumula <span>Shiny Points</span> y gana regalías o descuentos</h2>
+        <p class="club-shiny-desc" id="clubShinyDesc">
+          Crea tu cuenta gratis en menos de un minuto para empezar con puntos de regalo y acumular en cada compra que hagas en la web o en nuestro Concept Store de Camino de Oriente.
+        </p>
+        <div class="club-shiny-actions" id="clubShinyActions">
+          <a href="login.html?tab=register&next=index.html" class="btn btn-shiny-gold btn-lg" id="clubShinyPrimaryBtn">Registrarme y ganar +100 pts →</a>
+          <a href="login.html" class="btn btn-shiny-ghost btn-lg">Ya tengo cuenta</a>
+        </div>
+      </div>
+
+      <div class="club-shiny-perks">
+        <div class="club-perk-item">
+          <div class="club-perk-ico">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 12 20 22 4 22 4 12"/><rect width="20" height="5" x="2" y="7"/><line x1="12" x2="12" y1="22" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+          </div>
+          <div>
+            <div class="club-perk-title" id="perkWelcomeTitle">+100 Shiny Points de bienvenida</div>
+            <div class="club-perk-text">Se acreditan automáticamente en tu cuenta apenas completes tu registro gratuito.</div>
+          </div>
+        </div>
+        <div class="club-perk-item">
+          <div class="club-perk-ico">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </div>
+          <div>
+            <div class="club-perk-title" id="perkEarnTitle">Acumula en todas tus compras</div>
+            <div class="club-perk-text" id="perkEarnText">Ganas 1 Shiny Point por cada $1 (C$ 36.62) al comprar en línea o dando tu número en tienda física.</div>
+          </div>
+        </div>
+        <div class="club-perk-item">
+          <div class="club-perk-ico">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg>
+          </div>
+          <div>
+            <div class="club-perk-title" id="perkRedeemTitle">Canjea por regalías y descuentos</div>
+            <div class="club-perk-text" id="perkRedeemText">Al reunir 250 puntos obtienes $10 USD (C$ 366.20) de descuento directo o regalías exclusivas de temporada.</div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -350,6 +753,7 @@
       <div>
         <div class="footer-title">Catálogo</div>
         <div class="footer-links">
+          <a href="navidad.html" class="footer-link" style="color:#f7d7b5;font-weight:600;">Combos Navideños</a>
           <a href="tienda.html" class="footer-link">Todos los productos</a>
           <a href="tienda.html?cat=skincare" class="footer-link">Skincare</a>
           <a href="tienda.html?cat=makeup" class="footer-link">Makeup</a>
@@ -430,13 +834,7 @@ function renderProductCard(p) {
   const displayName = p._displayName || p.nombre;
   const metaText = [formatSizeGroupMeta(p), formatTonoMeta(p)].filter(Boolean).join(' · ');
   const showFromPrice = multiSize && Number(p._minPrice || 0) < Number(p._maxPrice || 0);
-
-  let ctaLabel = 'Agregar al carrito';
-  let quickIcon = uiIcon('bag', 15);
-  let quickTitle = 'Agregar al carrito';
-  if (multiSize && multiShade) { ctaLabel = 'Elegir tamaño y tono'; quickIcon = uiIcon('sliders', 15); quickTitle = 'Elegir tamaño y tono'; }
-  else if (multiSize) { ctaLabel = p._isSizeGroup ? 'Elegir tamaño' : 'Elegir versión'; quickIcon = uiIcon('sliders', 15); quickTitle = p._isSizeGroup ? 'Elegir tamaño' : 'Elegir versión'; }
-  else if (multiShade) { ctaLabel = isAroma ? 'Elegir aroma' : 'Elegir tono'; quickIcon = uiIcon('sliders', 15); quickTitle = isAroma ? 'Elegir aroma' : 'Elegir tono'; }
+  const needsSelection = multiSize || multiShade;
 
   return `
   <article class="product-card fade-in" data-product-id="${p.id}">
@@ -445,14 +843,16 @@ function renderProductCard(p) {
         <img src="${imgSrc}" onerror="handleImgError(this)" alt="${escapeHtml(displayName)}" loading="lazy" />
       </a>
       <div class="product-card-badges">
+        ${isHolidayProduct(p) ? '<span class="badge tag-holiday">Navidad</span>' : ''}
+        ${Number(p._totalSold || 0) > 0 ? '<span class="badge tag-hot">Más vendido</span>' : ''}
         ${(multiSize ? p._anyNew : p.es_nuevo) ? '<span class="badge tag-new">Nuevo</span>' : ''}
-        ${hasDiscount ? `<span class="badge tag-sale">-${maxDiscount}%</span>` : ''}
+        ${hasDiscount ? `<span class="badge tag-sale">-${Math.round(maxDiscount)}%</span>` : ''}
         ${agotado ? '<span class="badge badge-danger">Agotado</span>' : ''}
       </div>
       <div class="product-card-actions">
-        ${!agotado ? ((multiSize || multiShade)
-          ? `<a href="producto.html?id=${p.id}" class="product-action-btn" title="${quickTitle}">${quickIcon}</a>`
-          : `<button class="product-action-btn" onclick="addToCart(${p.id}, event)" title="Agregar al carrito">${uiIcon('bag', 15)}</button>`) : ''}
+        ${!agotado ? (needsSelection
+          ? `<a href="producto.html?id=${p.id}&elegir=1" class="product-action-btn" title="Añadir al carrito">${uiIcon('bag', 15)}</a>`
+          : `<button class="product-action-btn" onclick="addToCart(${p.id}, event)" title="Añadir al carrito">${uiIcon('bag', 15)}</button>`) : ''}
         <a href="producto.html?id=${p.id}" class="product-action-btn" title="Ver detalles">${uiIcon('eye', 15)}</a>
       </div>
     </div>
@@ -466,10 +866,10 @@ function renderProductCard(p) {
       </div>
     </div>
     <div class="product-card-footer">
-      ${!agotado && (multiSize || multiShade)
-        ? `<a href="producto.html?id=${p.id}" class="btn-add-cart" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">${ctaLabel}</a>`
+      ${!agotado && needsSelection
+        ? `<a href="producto.html?id=${p.id}&elegir=1" class="btn-add-cart" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">Añadir al carrito</a>`
         : `<button class="btn-add-cart" onclick="addToCart(${p.id}, event)" ${agotado ? 'disabled' : ''}>
-            ${agotado ? 'Sin existencias' : 'Agregar al carrito'}
+            ${agotado ? 'Sin existencias' : 'Añadir al carrito'}
           </button>`
       }
     </div>
@@ -507,10 +907,149 @@ function addToCart(productId, event) {
   showToast(`${product.nombre.split(' ').slice(0, 3).join(' ')} agregado al carrito`, 'success');
 }
 
+let homeHolidayCache = [];
+let homeHolidayTab = 'featured';
+
+function renderHomeHolidayCard(p) {
+  const nowUsd = Math.round(Number(p.precio_final || 0) / 37.0);
+  const wasUsd = Math.round(Number(p.precio_venta || 0) / 37.0);
+  const saveUsd = Math.max(0, wasUsd - nowUsd);
+  const pct = Math.round(Number(p.descuento || 0));
+  const agotado = Number(p.stock || 0) <= 0;
+  const needsChoice = p.tono && String(p.tono).split(',').map(s => s.trim()).filter(Boolean).length > 1;
+  const imgSrc = resolveImageUrl(p.imagen_url);
+  const catShort = String(p.categoria || '').replace(/^Combos\s+/i, '').trim() || 'Navidad';
+  const includes = p.ingredientes || p.descripcion || '';
+
+  return `
+  <article class="holiday-card fade-in" data-product-id="${p.id}">
+    <a class="holiday-card-media" href="producto.html?id=${p.id}">
+      <img src="${imgSrc}" onerror="handleImgError(this)" alt="${escapeHtml(p.nombre)}" loading="lazy" />
+      <div class="holiday-card-badges">
+        <span class="holiday-cat-pill">${escapeHtml(catShort)}</span>
+        ${pct > 0 ? `<span class="holiday-save-pill">-${pct}%${saveUsd > 0 ? ` · -$${saveUsd}` : ''}</span>` : ''}
+      </div>
+    </a>
+    <div class="holiday-card-body">
+      <a href="producto.html?id=${p.id}"><h3 class="holiday-card-title">${escapeHtml(p.nombre)}</h3></a>
+      <p class="holiday-card-includes">${escapeHtml(includes)}</p>
+      <div class="holiday-price-box">
+        <div class="holiday-price-nio">
+          <span class="holiday-price-now">${formatCurrency(p.precio_final)}</span>
+          ${Number(p.descuento || 0) > 0 ? `<span class="holiday-price-was">${formatCurrency(p.precio_venta)}</span>` : ''}
+        </div>
+        <div class="holiday-price-usd">$${nowUsd} USD${wasUsd > nowUsd ? ` · antes $${wasUsd} USD` : ''}</div>
+      </div>
+    </div>
+    <div class="holiday-card-footer">
+      ${agotado
+        ? `<button class="holiday-btn-add" disabled>Agotado</button>`
+        : (needsChoice
+            ? `<a href="producto.html?id=${p.id}&elegir=1" class="holiday-btn-add" style="text-decoration:none;">${uiIcon('bag', 14)} Añadir al carrito</a>`
+            : `<button class="holiday-btn-add" onclick="addToCart(${p.id}, event)">${uiIcon('bag', 14)} Añadir al carrito</button>`)
+      }
+      <a href="producto.html?id=${p.id}" class="holiday-btn-view" title="Ver detalle" aria-label="Ver detalle">${uiIcon('eye', 15)}</a>
+    </div>
+  </article>`;
+}
+
+function setHomeHolidayTab(tab) {
+  homeHolidayTab = tab;
+  document.querySelectorAll('#homeHolidayPills .home-holiday-pill').forEach(b => {
+    b.classList.toggle('active', b.dataset.hfilter === tab);
+  });
+  renderHomeHolidayGrid();
+}
+
+function renderHomeHolidayGrid() {
+  const grid = document.getElementById('homeHolidayGrid');
+  if (!grid) return;
+  let list = [...homeHolidayCache];
+  if (homeHolidayTab === 'featured') {
+    const starred = list.filter(p => p.es_destacado);
+    const rest = list.filter(p => !p.es_destacado);
+    list = [...starred, ...rest].slice(0, 8);
+  } else if (homeHolidayTab === 'u25') {
+    list = list.filter(p => Math.round(Number(p.precio_final || 0) / 37.0) <= 25)
+      .sort((a, b) => Number(a.precio_final || 0) - Number(b.precio_final || 0))
+      .slice(0, 8);
+  } else {
+    list = list.filter(p => matchesCategoryFilter(p, homeHolidayTab)).slice(0, 8);
+  }
+  grid.innerHTML = list.map(renderHomeHolidayCard).join('') || '<div class="empty-state" style="grid-column:1/-1;"><p>No hay combos disponibles en esta selección.</p></div>';
+}
+
+// Orden de respaldo con los best-sellers más comprados en Shiny Skin (cuando aún no hay 8 SKUs con ventas registradas)
+const SHINY_BESTSELLER_SKUS = [
+  'SKN-S14-014', 'SKN-S14-013',
+  'MKP-ELF-002', 'MKP-NYX-001',
+  'SKN-ORD-003', 'SKN-ORD-004',
+  'MKP-TIR-001', 'MKP-TIR-002',
+  'MKP-MAY-007', 'MKP-RHD-001',
+  'MKP-NYX-006', 'MKP-RRE-001',
+  'MKP-HDA-001', 'SKN-CSX-006',
+  'SKN-ORD-001', 'SKN-ORD-002',
+  'MKP-SHG-002', 'SLF-MIE-001',
+  'SLF-ELZ-001', 'SLF-EOS-001',
+  'SKN-CRV-002', 'SKN-CRV-001',
+  'SKN-MXS-001'
+];
+
+function getBestsellerRank(groupedProduct) {
+  const variants = Array.isArray(groupedProduct._sizeVariants) ? groupedProduct._sizeVariants : [groupedProduct];
+  let best = 9999;
+  for (const v of variants) {
+    const idx = SHINY_BESTSELLER_SKUS.indexOf(String(v.sku || '').toUpperCase());
+    if (idx !== -1 && idx < best) best = idx;
+  }
+  return best;
+}
+
+async function initHomeClubShiny() {
+  try {
+    const { config, account } = await fetchLoyaltyStatus();
+    if (config) {
+      const bono = Number(config.puntos_bienvenida ?? 100);
+      const wt = document.getElementById('perkWelcomeTitle');
+      if (wt) wt.textContent = bono > 0 ? `+${bono} Shiny Points de bienvenida` : 'Cuenta gratis en Club Shiny';
+      const et = document.getElementById('perkEarnText');
+      if (et) et.textContent = `Ganas 1 Shiny Point por cada $1 (${formatCurrency(config.cordobas_por_punto)}) al comprar en línea o dando tu número en tienda física.`;
+      const rt = document.getElementById('perkRedeemText');
+      if (rt) rt.textContent = `Al reunir ${config.puntos_por_canje} puntos obtienes $${config.valor_canje_usd} USD (${formatCurrency(config.valor_canje_cordobas)}) de descuento directo o regalías exclusivas.`;
+      const pb = document.getElementById('clubShinyPrimaryBtn');
+      if (pb && !account) pb.textContent = bono > 0 ? `Registrarme y ganar +${bono} pts →` : 'Registrarme gratis →';
+    }
+    const { token, user } = getActiveSession();
+    if (token && user && account) {
+      const firstName = escapeHtml((user.nombre || 'Clienta').split(' ')[0]);
+      const strip = document.getElementById('heroPointsStrip');
+      if (strip) {
+        strip.innerHTML = `${uiIcon('award', 16)} <span>Hola <strong>${firstName}</strong> · Tienes <strong>${account.puntos_saldo} Shiny Points</strong> disponibles.</span> <a href="#" onclick="event.preventDefault();openMyPointsModal()">Ver mis puntos →</a>`;
+      }
+      const desc = document.getElementById('clubShinyDesc');
+      if (desc) {
+        desc.innerHTML = `Hola <strong>${firstName}</strong>, actualmente tienes <strong>${account.puntos_saldo} Shiny Points</strong>.${account.bloques_disponibles >= 1 ? ` Ya puedes canjear <strong>${formatCurrency(account.descuento_disponible)} ($${account.descuento_disponible_usd} USD)</strong> en tu próximo pedido.` : ` Te faltan <strong>${account.faltan_puntos} puntos</strong> para tu próximo canje de descuento o regalía.`}`;
+      }
+      const actions = document.getElementById('clubShinyActions');
+      if (actions) {
+        actions.innerHTML = `<button type="button" class="btn btn-shiny-gold btn-lg" onclick="openMyPointsModal()">Ver mis Shiny Points (${account.puntos_saldo} pts)</button><a href="tienda.html" class="btn btn-shiny-ghost btn-lg">Seguir acumulando →</a>`;
+      }
+    }
+  } catch {}
+}
+
 async function initHome() {
   catalogCache = await fetchProductos();
-  const groupedHome = groupProductsForStorefront(catalogCache);
-  document.getElementById('statProductos').textContent = `${groupedHome.length}+`;
+  homeHolidayCache = catalogCache.filter(p => isHolidayProduct(p))
+    .sort((a, b) => String(a.sku || '').localeCompare(String(b.sku || '')));
+  const totalBtn = document.getElementById('homeHolidayTotalBtn');
+  if (totalBtn && homeHolidayCache.length > 0) totalBtn.textContent = homeHolidayCache.length;
+  renderHomeHolidayGrid();
+
+  const regularCatalog = catalogCache.filter(p => !isHolidayProduct(p));
+  const groupedHome = groupProductsForStorefront(regularCatalog);
+  const groupedAll = groupProductsForStorefront(catalogCache);
+  document.getElementById('statProductos').textContent = `${groupedAll.length}+`;
   const uniqueBrands = new Set(groupedHome.map(p => p.marca).filter(Boolean)).size;
   const sm = document.getElementById('statMarcas');
   if (sm && uniqueBrands > 0) sm.textContent = `${uniqueBrands}+`;
@@ -518,13 +1057,23 @@ async function initHome() {
   const hc = document.getElementById('homeCountSkincare');
   if (hc && skCount > 0) hc.textContent = `${skCount} productos disponibles`;
 
-  const featured = groupedHome.filter(p => p._anyFeatured).slice(0, 8);
-  const featList = featured.length ? featured : groupedHome.slice(0, 8);
-  document.getElementById('featuredGrid').innerHTML = featList.map(renderProductCard).join('') || '<div class="empty-state" style="grid-column:1/-1;"><p>No hay productos disponibles</p></div>';
+  // Productos destacados = los más vendidos reales de Shiny Skin (con stock primero, luego best-sellers icónicos)
+  const bestSellers = [...groupedHome].sort((a, b) => {
+    const soldDiff = Number(b._totalSold || 0) - Number(a._totalSold || 0);
+    if (soldDiff !== 0) return soldDiff;
+    const stockDiff = Number(Number(b._totalStock || 0) > 0) - Number(Number(a._totalStock || 0) > 0);
+    if (stockDiff !== 0) return stockDiff;
+    const rankDiff = getBestsellerRank(a) - getBestsellerRank(b);
+    if (rankDiff !== 0) return rankDiff;
+    return Number(!!b._anyFeatured) - Number(!!a._anyFeatured) || Number(b._totalStock || 0) - Number(a._totalStock || 0);
+  }).slice(0, 8);
+  document.getElementById('featuredGrid').innerHTML = bestSellers.map(renderProductCard).join('') || '<div class="empty-state" style="grid-column:1/-1;"><p>No hay productos disponibles</p></div>';
 
   const newProds = groupedHome.filter(p => p._anyNew).slice(0, 4);
   const newList = newProds.length ? newProds : groupedHome.slice(0, 4);
   document.getElementById('newProductsGrid').innerHTML = newList.map(renderProductCard).join('');
+
+  initHomeClubShiny();
 }
 
 function handleNewsletter(e) {

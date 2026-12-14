@@ -3,7 +3,8 @@ import os
 import uuid
 from werkzeug.utils import secure_filename
 from flask import Blueprint, jsonify, request
-from models import db, Product, Category, Brand, InventoryMovement
+from sqlalchemy import func
+from models import db, Product, Category, Brand, InventoryMovement, Order, OrderItem, Invoice, InvoiceItem
 from routes.utils import strip_accents, staff_required, admin_required, get_current_user_obj
 
 products_bp = Blueprint('products', __name__)
@@ -42,6 +43,13 @@ CATEGORY_ALIASES = {
     'scrubs': 'exfoliantes',
     'corporales': 'cremas corporales',
     'corporal': 'cremas corporales',
+    'navidad': 'navidad',
+    'combos': 'navidad',
+    'combos navidenos': 'navidad',
+    'combos skincare': 'combos skincare',
+    'combos makeup': 'combos makeup',
+    'combos selfcare': 'combos self-care',
+    'combos self-care': 'combos self-care',
 }
 
 
@@ -69,15 +77,19 @@ def _resolve_category(cat_name: str, linea_hint: str = None):
             return c
     # Si no existe, crearla usando la línea enviada (o inferirla por nombre)
     hint = str(linea_hint or '').strip().lower()
-    if hint in ('makeup', 'skincare', 'selfcare', 'self-care'):
+    if hint in ('makeup', 'skincare', 'selfcare', 'self-care', 'navidad'):
         if hint == 'makeup':
             linea = 'Makeup'
         elif hint in ('selfcare', 'self-care'):
             linea = 'Selfcare'
+        elif hint == 'navidad':
+            linea = 'Navidad'
         else:
             linea = 'Skincare'
     else:
-        if any(w in norm for w in ('labio', 'rostro', 'ojo', 'ceja', 'makeup', 'maquillaje', 'base', 'rubor', 'brocha', 'accesorio')):
+        if any(w in norm for w in ('navidad', 'combo')):
+            linea = 'Navidad'
+        elif any(w in norm for w in ('labio', 'rostro', 'ojo', 'ceja', 'makeup', 'maquillaje', 'base', 'rubor', 'brocha', 'accesorio')):
             linea = 'Makeup'
         elif any(w in norm for w in ('selfcare', 'capilar', 'cabello', 'fragancia', 'mist', 'exfoliante', 'corporal', 'scrub')):
             linea = 'Selfcare'
@@ -173,6 +185,46 @@ def _generate_unique_sku(nombre: str = '') -> str:
         idx += 1
 
 
+def _get_product_sales_map() -> dict:
+    """
+    Calcula las unidades realmente vendidas por product_id combinando:
+    - Facturas pagadas (POS Colectivo, tienda física y pedidos facturados)
+    - Pedidos activos/entregados no cancelados que aún no tienen factura pagada (evita doble conteo)
+    """
+    sales = {}
+    try:
+        inv_rows = (
+            db.session.query(InvoiceItem.product_id, func.coalesce(func.sum(InvoiceItem.cantidad), 0))
+            .join(Invoice, Invoice.id == InvoiceItem.invoice_id)
+            .filter(Invoice.estado == 'pagada', InvoiceItem.product_id.isnot(None))
+            .group_by(InvoiceItem.product_id)
+            .all()
+        )
+        for pid, qty in inv_rows:
+            sales[int(pid)] = sales.get(int(pid), 0) + int(qty or 0)
+
+        invoiced_order_ids = (
+            db.session.query(Invoice.order_id)
+            .filter(Invoice.estado == 'pagada', Invoice.order_id.isnot(None))
+        )
+        ord_rows = (
+            db.session.query(OrderItem.product_id, func.coalesce(func.sum(OrderItem.cantidad), 0))
+            .join(Order, Order.id == OrderItem.order_id)
+            .filter(
+                Order.estado != 'cancelado',
+                OrderItem.product_id.isnot(None),
+                ~Order.id.in_(invoiced_order_ids)
+            )
+            .group_by(OrderItem.product_id)
+            .all()
+        )
+        for pid, qty in ord_rows:
+            sales[int(pid)] = sales.get(int(pid), 0) + int(qty or 0)
+    except Exception:
+        pass
+    return sales
+
+
 @products_bp.route('/', methods=['GET'])
 def get_products():
     categoria = request.args.get('categoria') or request.args.get('linea')
@@ -183,6 +235,7 @@ def get_products():
     incluir_inactivos = request.args.get('incluir_inactivos') == 'true'
     min_precio = request.args.get('min_precio', type=float)
     max_precio = request.args.get('max_precio', type=float)
+    orden = (request.args.get('sort') or '').strip().lower()
 
     query = Product.query
     if not incluir_inactivos:
@@ -194,6 +247,7 @@ def get_products():
         query = query.filter(Product.es_destacado.is_(True))
 
     products = query.order_by(Product.created_at.desc(), Product.id.desc()).all()
+    sales_map = _get_product_sales_map()
 
     # Filtrado flexible por categoría/subcategoría/línea, marca, búsqueda y precio final
     result = []
@@ -203,10 +257,14 @@ def get_products():
 
     for p in products:
         p_dict = p.to_dict()
+        p_dict['unidades_vendidas'] = sales_map.get(p.id, 0)
         if cat_norm and cat_norm != 'all':
             p_cat = strip_accents(p_dict.get('categoria') or '')
             p_linea = strip_accents(p_dict.get('linea') or '')
-            if cat_norm not in p_cat and cat_norm != p_linea:
+            if cat_norm in ('skincare', 'makeup', 'selfcare', 'navidad'):
+                if p_linea != cat_norm and p_cat != cat_norm:
+                    continue
+            elif cat_norm not in p_cat and cat_norm != p_linea:
                 continue
         if marca_norm:
             if strip_accents(p_dict.get('marca') or '') != marca_norm:
@@ -229,13 +287,18 @@ def get_products():
             continue
         result.append(p_dict)
 
+    if orden in ('mas_vendidos', 'bestsellers', 'vendidos'):
+        result.sort(key=lambda x: (int(x.get('unidades_vendidas') or 0), 1 if x.get('es_destacado') else 0, int(x.get('stock') or 0)), reverse=True)
+
     return jsonify(result)
 
 
 @products_bp.route('/<int:id>', methods=['GET'])
 def get_product(id):
     product = Product.query.get_or_404(id)
-    return jsonify(product.to_dict())
+    data = product.to_dict()
+    data['unidades_vendidas'] = _get_product_sales_map().get(product.id, 0)
+    return jsonify(data)
 
 
 @products_bp.route('/', methods=['POST'])

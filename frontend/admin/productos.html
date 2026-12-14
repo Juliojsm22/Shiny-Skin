@@ -103,6 +103,7 @@
             <option value="Skincare">Skincare (Cuidado facial)</option>
             <option value="Makeup">Makeup (Maquillaje)</option>
             <option value="Selfcare">Self-Care (Capilar &amp; Corporal)</option>
+            <option value="Navidad">Navidad (Combos Navideños)</option>
           </select>
         </div>
 
@@ -226,6 +227,7 @@ async function init() {
   const subcats = categoriesList.filter(c => c.parent_id !== null);
   const listForFilter = subcats.length ? subcats : categoriesList;
   catSel.innerHTML = `<option value="">Todas las categorías</option>
+    <option value="navidad">Línea Navidad (Combos)</option>
     <option value="skincare">Línea Skincare</option>
     <option value="makeup">Línea Makeup</option>
     <option value="selfcare">Línea Self-Care</option>` +
@@ -432,7 +434,7 @@ function openModal(prod = null) {
     document.getElementById('fSku').value = prod.sku || '';
     document.getElementById('fMarca').value = prod.marca || '';
     document.getElementById('fCategoria').value = prod.categoria || '';
-    document.getElementById('fLinea').value = prod.linea === 'Makeup' ? 'Makeup' : (prod.linea === 'Selfcare' ? 'Selfcare' : 'Skincare');
+    document.getElementById('fLinea').value = prod.linea === 'Makeup' ? 'Makeup' : (prod.linea === 'Selfcare' ? 'Selfcare' : (prod.linea === 'Navidad' ? 'Navidad' : 'Skincare'));
     document.getElementById('fTamano').value = prod.tamano || '';
     document.getElementById('fTono').value = prod.tono || '';
     document.getElementById('fCosto').value = prod.precio_costo ?? 0;

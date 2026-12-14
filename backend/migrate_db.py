@@ -4,6 +4,7 @@ from sqlalchemy import inspect, text
 from werkzeug.security import generate_password_hash, check_password_hash
 from models import db, Product, Category, Motorizado, User, Expense, SystemState
 from catalog_data import CATALOG_VERSION, CATALOG_MEDIA_VERSION, CATALOG_STOCK_SYNC_VERSION
+from christmas_combos_data import CATALOG_HOLIDAY_SYNC_VERSION
 
 
 def run_schema_migrations() -> bool:
@@ -208,18 +209,29 @@ def run_data_migrations():
         from seed import sync_november_inventory
         sync_november_inventory()
 
-    # 3. Asegurar línea en categorías (Skincare, Makeup, Selfcare)
+    # 2d. Sincronización no destructiva de los 34 Combos Navideños oficiales
+    holiday_state = db.session.get(SystemState, 'catalog_holiday_sync_version')
+    if not holiday_state or holiday_state.value != CATALOG_HOLIDAY_SYNC_VERSION:
+        from seed import sync_christmas_combos
+        sync_christmas_combos()
+
+    # 3. Asegurar línea en categorías (Skincare, Makeup, Selfcare, Navidad)
     skincare_cat = Category.query.filter_by(nombre='Skincare').first()
     makeup_cat = Category.query.filter_by(nombre='Makeup').first()
     selfcare_cat = Category.query.filter_by(nombre='Selfcare').first()
+    navidad_cat = Category.query.filter_by(nombre='Navidad').first()
     for cat in Category.query.all():
         if not cat.linea:
-            if cat.nombre in ('Skincare', 'Limpiadores', 'Sueros & Esencias', 'Hidratantes & Cremas', 'Protectores Solares', 'Mascarillas', 'Mascarillas & Parches', 'Tónicos', 'Sets & Kits'):
+            if cat.nombre in ('Navidad', 'Combos Navideños', 'Combos Skincare', 'Combos Makeup', 'Combos Self-Care'):
+                cat.linea = 'Navidad'
+            elif cat.nombre in ('Skincare', 'Limpiadores', 'Sueros & Esencias', 'Hidratantes & Cremas', 'Protectores Solares', 'Mascarillas', 'Mascarillas & Parches', 'Tónicos', 'Sets & Kits'):
                 cat.linea = 'Skincare'
             elif cat.nombre in ('Makeup', 'Labios', 'Rostro', 'Cejas & Ojos', 'Brochas & Accesorios'):
                 cat.linea = 'Makeup'
             elif cat.nombre in ('Selfcare', 'Cuidado Capilar', 'Fragancias & Mists', 'Exfoliantes Corporales', 'Cremas Corporales'):
                 cat.linea = 'Selfcare'
+            elif navidad_cat and cat.parent_id == navidad_cat.id:
+                cat.linea = 'Navidad'
             elif skincare_cat and cat.parent_id == skincare_cat.id:
                 cat.linea = 'Skincare'
             elif makeup_cat and cat.parent_id == makeup_cat.id:
