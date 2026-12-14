@@ -6,6 +6,7 @@ from flask import Blueprint, jsonify, request
 from sqlalchemy import func
 from models import db, Product, Category, Brand, InventoryMovement, Order, OrderItem, Invoice, InvoiceItem
 from routes.utils import strip_accents, staff_required, admin_required, get_current_user_obj
+from christmas_combos_data import COMBO_LIVE_OPTION_SPECS
 
 products_bp = Blueprint('products', __name__)
 
@@ -225,6 +226,87 @@ def _get_product_sales_map() -> dict:
     return sales
 
 
+def _enrich_combo_live_options(p_dict: dict, products_by_sku: dict) -> None:
+    """
+    Calcula en tiempo real los tonos, aromas y versiones disponibles de un Combo Navideño
+    según las unidades con stock > 0 en el inventario actual del catálogo.
+    """
+    sku = str(p_dict.get('sku') or '').upper()
+    specs = COMBO_LIVE_OPTION_SPECS.get(sku)
+    if not specs:
+        return
+
+    live_groups = []
+    tono_parts = []
+    for spec in specs:
+        label = spec['label']
+        opts = []
+        if spec['type'] == 'shades':
+            comp = products_by_sku.get(spec['sku'])
+            if comp and comp.activo:
+                st_map = comp.get_stock_tonos()
+                img_map = comp.get_imagenes_tonos()
+                ordered_shades = [s.strip() for s in str(comp.tono or '').split(',') if s.strip()]
+                if st_map:
+                    # Respetar orden oficial del catálogo y luego cualquier clave adicional en stock_tonos
+                    seen = set()
+                    candidates = list(ordered_shades) + [k for k in st_map.keys() if k not in ordered_shades]
+                    for sh in candidates:
+                        if sh in seen:
+                            continue
+                        seen.add(sh)
+                        entry = st_map.get(sh)
+                        if not entry:
+                            norm_sh = sh.lower().replace('\u2019', "'")
+                            for mk, mv in st_map.items():
+                                if mk.lower().replace('\u2019', "'") == norm_sh:
+                                    entry = mv
+                                    break
+                        st_val = int((entry or {}).get('stock') or 0)
+                        if st_val > 0:
+                            img_u = img_map.get(sh)
+                            if not img_u:
+                                norm_sh = sh.lower().replace('\u2019', "'")
+                                for ik, iv in img_map.items():
+                                    if ik.lower().replace('\u2019', "'") == norm_sh:
+                                        img_u = iv
+                                        break
+                            opts.append({
+                                'value': sh,
+                                'stock': st_val,
+                                'sku': comp.sku,
+                                'imagen': img_u or comp.imagen_url or '',
+                            })
+                elif int(comp.stock or 0) > 0:
+                    for sh in ordered_shades:
+                        opts.append({
+                            'value': sh,
+                            'stock': int(comp.stock or 0),
+                            'sku': comp.sku,
+                            'imagen': img_map.get(sh) or comp.imagen_url or '',
+                        })
+        elif spec['type'] == 'skus':
+            for ch in spec.get('choices', []):
+                comp = products_by_sku.get(ch['sku'])
+                if comp and comp.activo and int(comp.stock or 0) > 0:
+                    opts.append({
+                        'value': ch['label'],
+                        'stock': int(comp.stock or 0),
+                        'sku': comp.sku,
+                        'imagen': comp.imagen_url or '',
+                    })
+
+        live_groups.append({
+            'label': label,
+            'options': opts,
+        })
+        if opts:
+            tono_parts.append(f"{label}: {', '.join(o['value'] for o in opts)}")
+
+    p_dict['combo_opciones'] = live_groups
+    p_dict['tono'] = ' | '.join(tono_parts)
+
+
 @products_bp.route('/', methods=['GET'])
 def get_products():
     categoria = request.args.get('categoria') or request.args.get('linea')
@@ -248,6 +330,7 @@ def get_products():
 
     products = query.order_by(Product.created_at.desc(), Product.id.desc()).all()
     sales_map = _get_product_sales_map()
+    all_by_sku = {p.sku: p for p in Product.query.all() if p.sku}
 
     # Filtrado flexible por categoría/subcategoría/línea, marca, búsqueda y precio final
     result = []
@@ -258,6 +341,8 @@ def get_products():
     for p in products:
         p_dict = p.to_dict()
         p_dict['unidades_vendidas'] = sales_map.get(p.id, 0)
+        if p.sku and p.sku in COMBO_LIVE_OPTION_SPECS:
+            _enrich_combo_live_options(p_dict, all_by_sku)
         if cat_norm and cat_norm != 'all':
             p_cat = strip_accents(p_dict.get('categoria') or '')
             p_linea = strip_accents(p_dict.get('linea') or '')
@@ -277,7 +362,7 @@ def get_products():
                 strip_accents(p_dict.get('categoria') or ''),
                 strip_accents(p.beneficios or ''),
                 strip_accents(p.ingredientes or ''),
-                strip_accents(p.tono or ''),
+                strip_accents(p_dict.get('tono') or ''),
             ])
             if q_norm not in searchable:
                 continue
@@ -298,6 +383,9 @@ def get_product(id):
     product = Product.query.get_or_404(id)
     data = product.to_dict()
     data['unidades_vendidas'] = _get_product_sales_map().get(product.id, 0)
+    if product.sku and product.sku in COMBO_LIVE_OPTION_SPECS:
+        all_by_sku = {p.sku: p for p in Product.query.all() if p.sku}
+        _enrich_combo_live_options(data, all_by_sku)
     return jsonify(data)
 
 

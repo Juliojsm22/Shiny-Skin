@@ -810,18 +810,22 @@ function getProductShadesCount(p) {
 function formatTonoMeta(p) {
   const comboGrps = typeof parseComboOptionGroups === 'function' ? parseComboOptionGroups(p) : [];
   if (comboGrps.length > 0) {
-    return comboGrps.length === 1
-      ? `Personaliza: ${comboGrps[0].label.replace(/\([^)]*\)/g, '').trim()}`
-      : `Personaliza ${comboGrps.length} tonos / opciones`;
+    const pickable = comboGrps.filter(g => g.options.length > 1);
+    if (pickable.length > 1) return `Elige ${pickable.length} tonos / opciones disponibles`;
+    if (pickable.length === 1) return `Elige ${pickable[0].label.replace(/\([^)]*\)/g, '').trim()} (${pickable[0].options.length} disp.)`;
+    const singles = comboGrps.filter(g => g.options.length === 1).map(g => g.options[0].value);
+    return singles.length ? `Disponible en: ${singles.join(' · ')}` : '';
   }
   const n = getProductShadesCount(p);
   const isAroma = normalizeText(p.linea) === 'selfcare';
   if (n > 1) {
     const sum = typeof getAvailableShadesSummary === 'function' ? getAvailableShadesSummary(p) : { total: n, available: n, tracked: false };
     const word = isAroma ? 'aromas' : 'tonos';
+    const wordSing = isAroma ? 'aroma' : 'tono';
     if (sum.tracked) {
-      if (sum.available === 0) return `${n} ${word} (Agotado)`;
-      if (sum.available < n) return `${sum.available} de ${n} ${word} con stock`;
+      if (sum.available === 0) return `Agotado`;
+      if (sum.available === 1) return `1 ${wordSing} disponible`;
+      return `${sum.available} ${word} disponibles`;
     }
     return `${n} ${word} disponibles`;
   }
@@ -831,10 +835,11 @@ function formatTonoMeta(p) {
 function formatSizeGroupMeta(p) {
   const sv = Array.isArray(p._sizeVariants) ? p._sizeVariants : [];
   if (sv.length <= 1) return p.tamano || '';
-  const labels = sv.map(getSizeVariantLabel).filter(Boolean);
-  if (!p._isSizeGroup) return labels.join(' · ');
+  const inStockSv = sv.filter(v => Number(v.stock || 0) > 0);
+  const list = inStockSv.length > 0 ? inStockSv : sv;
+  const labels = list.map(getSizeVariantLabel).filter(Boolean);
   if (labels.length <= 3) return labels.join(' · ');
-  return `${labels.length} tamaños (${labels[0]} – ${labels[labels.length - 1]})`;
+  return `${labels.length} tamaños disponibles`;
 }
 
 function renderProductCard(p) {
@@ -932,10 +937,14 @@ function renderHomeHolidayCard(p) {
   const pct = Math.round(Number(p.descuento || 0));
   const agotado = Number(p.stock || 0) <= 0;
   const comboGrps = typeof parseComboOptionGroups === 'function' ? parseComboOptionGroups(p) : [];
-  const needsChoice = typeof hasSelectableOptions === 'function' ? hasSelectableOptions(p) : (comboGrps.length > 0);
-  const customLabel = comboGrps.length > 1
-    ? `Elige ${comboGrps.length} tonos / opciones`
-    : (comboGrps.length === 1 ? 'Elige tono, aroma o versión' : '');
+  const pickableGrps = comboGrps.filter(g => g.options.length > 1);
+  const singleVals = comboGrps.filter(g => g.options.length === 1).map(g => g.options[0].value);
+  const needsChoice = typeof hasSelectableOptions === 'function' ? hasSelectableOptions(p) : (pickableGrps.length > 0);
+  const customLabel = pickableGrps.length > 1
+    ? `Elige ${pickableGrps.length} tonos / opciones con stock`
+    : (pickableGrps.length === 1
+        ? `Elige entre ${pickableGrps[0].options.length} opciones disponibles`
+        : (singleVals.length ? `Disponible en: ${singleVals.join(' · ')}` : ''));
   const imgSrc = resolveImageUrl(p.imagen_url);
   const catShort = String(p.categoria || '').replace(/^Combos\s+/i, '').trim() || 'Navidad';
   const includes = p.ingredientes || p.descripcion || '';

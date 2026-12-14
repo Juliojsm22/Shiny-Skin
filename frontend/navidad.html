@@ -636,10 +636,14 @@ function renderHolidayCard(p) {
   const pct = Math.round(Number(p.descuento || 0));
   const agotado = Number(p.stock || 0) <= 0;
   const comboGrps = typeof parseComboOptionGroups === 'function' ? parseComboOptionGroups(p) : [];
+  const pickableGrps = comboGrps.filter(g => g.options.length > 1);
+  const singleVals = comboGrps.filter(g => g.options.length === 1).map(g => g.options[0].value);
   const needsChoice = hasSelectableOption(p);
-  const customLabel = comboGrps.length > 1
-    ? `Elige ${comboGrps.length} tonos / opciones`
-    : (comboGrps.length === 1 ? 'Elige tono, aroma o versión' : '');
+  const customLabel = pickableGrps.length > 1
+    ? `Elige ${pickableGrps.length} tonos / opciones con stock`
+    : (pickableGrps.length === 1
+        ? `Elige entre ${pickableGrps[0].options.length} opciones disponibles`
+        : (singleVals.length ? `Disponible en: ${singleVals.join(' · ')}` : ''));
   const imgSrc = resolveImageUrl(p.imagen_url);
   const includes = p.ingredientes || p.descripcion || '';
 

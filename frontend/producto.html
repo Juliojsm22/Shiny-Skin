@@ -128,24 +128,43 @@ async function init() {
     return;
   }
 
-  sizeVariants = getSizeVariantsForProduct(productData, allProductsCache);
+  const allSizeVars = getSizeVariantsForProduct(productData, allProductsCache);
+  const inStockSizeVars = allSizeVars.filter(v => Number(v.stock || 0) > 0);
+  // Mostrar únicamente los tamaños disponibles según existencias del catálogo (si al menos 1 tiene stock)
+  sizeVariants = inStockSizeVars.length > 0 ? inStockSizeVars : allSizeVars;
+  if (inStockSizeVars.length > 0 && Number(productData.stock || 0) <= 0) {
+    productData = inStockSizeVars[0];
+  }
+
   comboOptionGroups = typeof parseComboOptionGroups === 'function' ? parseComboOptionGroups(productData) : [];
   selectedComboOptions = {};
-  // Si el producto tiene múltiples tamaños/versiones, obligar a elegir uno antes de añadir al carrito
+  // Si un grupo del combo solo tiene 1 opción con stock disponible, se asigna automáticamente
+  comboOptionGroups.forEach((grp, idx) => {
+    if (grp.options.length === 1) {
+      selectedComboOptions[idx] = grp.options[0].value;
+    }
+  });
+
+  // Si el producto tiene 2+ tamaños disponibles, obligar a elegir uno antes de añadir al carrito
   sizeConfirmed = sizeVariants.length <= 1;
-  const initShades = (comboOptionGroups.length === 0 && productData.tono)
+  const rawInitShades = (comboOptionGroups.length === 0 && productData.tono)
     ? String(productData.tono).split(',').map(s => s.trim()).filter(Boolean)
     : [];
-  // Si el producto tiene múltiples tonos/aromas/opciones, NO pre-seleccionar ninguno (obligar a elegir)
-  selectedShade = initShades.length === 1 ? initShades[0] : '';
+  const initShadeSummary = getAvailableShadesSummary(productData);
+  const availInitShades = initShadeSummary.tracked
+    ? rawInitShades.filter(sh => getProductShadeStockInfo(productData, sh).stock > 0)
+    : rawInitShades;
+  // Solo pre-seleccionar si hay exactamente 1 tono/aroma disponible en inventario; si hay 2+, obligar a elegir
+  selectedShade = availInitShades.length === 1 ? availInitShades[0] : '';
 
   renderProductDetail();
   loadRelated(allProductsCache);
 
   if (cameFromAddToCart) {
     setTimeout(() => {
-      const targetBox = document.getElementById('sizeSelectorBox')
-        || document.getElementById('comboOptBox-0')
+      const firstUnpickedComboIdx = comboOptionGroups.findIndex((g, idx) => g.options.length > 1 && !selectedComboOptions[idx]);
+      const targetBox = (sizeVariants.length > 1 && !sizeConfirmed ? document.getElementById('sizeSelectorBox') : null)
+        || (firstUnpickedComboIdx !== -1 ? document.getElementById(`comboOptBox-${firstUnpickedComboIdx}`) : null)
         || document.getElementById('shadeSelectorBox');
       if (targetBox) {
         targetBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -160,7 +179,11 @@ function selectSizeVariant(variantId) {
   const sameId = nextProd.id == productData.id;
   sizeConfirmed = true;
   productData = nextProd;
-  const nextShades = productData.tono ? String(productData.tono).split(',').map(s => s.trim()).filter(Boolean) : [];
+  const rawNextShades = productData.tono ? String(productData.tono).split(',').map(s => s.trim()).filter(Boolean) : [];
+  const nextSum = getAvailableShadesSummary(productData);
+  const nextShades = nextSum.tracked
+    ? rawNextShades.filter(sh => getProductShadeStockInfo(productData, sh).stock > 0)
+    : rawNextShades;
   if (nextShades.length === 1) {
     selectedShade = nextShades[0];
   } else if (nextShades.length > 1) {
@@ -208,9 +231,22 @@ function renderProductDetail() {
 
   comboOptionGroups = typeof parseComboOptionGroups === 'function' ? parseComboOptionGroups(productData) : [];
   const hasComboGroups = comboOptionGroups.length > 0;
-  const shades = (!hasComboGroups && productData.tono)
+  const hasEmptyComboGroup = hasComboGroups && comboOptionGroups.some(g => g.options.length === 0);
+  comboOptionGroups.forEach((grp, idx) => {
+    if (grp.options.length === 1 && !selectedComboOptions[idx]) {
+      selectedComboOptions[idx] = grp.options[0].value;
+    }
+  });
+
+  const rawShades = (!hasComboGroups && productData.tono)
     ? String(productData.tono).split(',').map(s => s.trim()).filter(Boolean)
     : [];
+  const shadeSummary = getAvailableShadesSummary(productData);
+  // Mostrar SOLO tonos/aromas disponibles con stock > 0 según las unidades en catálogo
+  const shades = (shadeSummary.tracked && shadeSummary.available > 0)
+    ? rawShades.filter(sh => getProductShadeStockInfo(productData, sh).stock > 0)
+    : rawShades;
+
   const shadeImagesMap = (productData.imagenes_tonos && typeof productData.imagenes_tonos === 'object')
     ? productData.imagenes_tonos
     : {};
@@ -220,16 +256,40 @@ function renderProductDetail() {
     selectedShade = '';
   }
 
+  // Calcular stock efectivo del combo respetando el menor stock entre el combo y sus opciones elegidas
+  function getEffectiveComboStock() {
+    if (hasEmptyComboGroup) return 0;
+    let maxAllowed = Number(productData.stock || 0);
+    comboOptionGroups.forEach((grp, idx) => {
+      const chosenVal = selectedComboOptions[idx];
+      if (chosenVal) {
+        const optObj = grp.options.find(o => o.value === chosenVal);
+        if (optObj && optObj.stock !== null && !isNaN(optObj.stock)) {
+          maxAllowed = Math.min(maxAllowed, Math.max(0, Number(optObj.stock)));
+        }
+      } else if (grp.options.length > 0) {
+        const stocks = grp.options.map(o => o.stock).filter(s => s !== null && !isNaN(s));
+        if (stocks.length > 0) {
+          maxAllowed = Math.min(maxAllowed, Math.max(...stocks));
+        }
+      }
+    });
+    return maxAllowed;
+  }
+
   const needsSizePick = sizeVariants.length > 1 && !sizeConfirmed;
-  const pendingComboGroups = comboOptionGroups.filter((_, idx) => !selectedComboOptions[idx]).length;
+  const pickableComboGroups = comboOptionGroups.filter(g => g.options.length > 1);
+  const pendingComboGroups = comboOptionGroups.filter((g, idx) => g.options.length > 1 && !selectedComboOptions[idx]).length;
   const needsComboPick = hasComboGroups && pendingComboGroups > 0;
   const needsShadePick = !hasComboGroups && shades.length > 1 && !selectedShade;
   const totalGroupStock = sizeVariants.length > 1
     ? sizeVariants.reduce((s, v) => s + Number(v.stock || 0), 0)
     : Number(productData.stock || 0);
-  const activeStockInfo = (needsSizePick || needsShadePick || hasComboGroups)
-    ? { tracked: false, stock: needsSizePick ? totalGroupStock : Number(productData.stock || 0) }
-    : getProductShadeStockInfo(productData, shades.length > 1 ? selectedShade : '');
+  const activeStockInfo = hasComboGroups
+    ? { tracked: false, stock: getEffectiveComboStock() }
+    : ((needsSizePick || needsShadePick)
+        ? { tracked: false, stock: needsSizePick ? totalGroupStock : Number(productData.stock || 0) }
+        : getProductShadeStockInfo(productData, shades.length >= 1 ? selectedShade : ''));
   const availStock = activeStockInfo.stock;
   qty = Math.max(1, Math.min(qty, Math.max(1, availStock)));
 
@@ -284,46 +344,53 @@ function renderProductDetail() {
   const maxGroupPrice = sizeVariants.length > 1 ? Math.max(...sizeVariants.map(v => Number(v.precio_final || 0))) : Number(productData.precio_final || 0);
   const showDesdePrice = needsSizePick && minGroupPrice < maxGroupPrice;
 
-  const shadeSummary = getAvailableShadesSummary(productData);
   const specs = [
     productData.categoria ? productData.categoria : null,
     productData.tamano && !needsSizePick ? `Contenido: ${productData.tamano}` : null,
-    hasComboGroups ? `${comboOptionGroups.length} ${comboOptionGroups.length === 1 ? 'producto personalizable' : 'productos personalizables'}` : (shades.length === 1 ? `${variantSingular}: ${shades[0]}` : (shades.length > 1 ? `${shadeSummary.tracked ? `${shadeSummary.available} de ${shades.length}` : shades.length} ${variantPlural} disponibles` : null)),
+    hasComboGroups ? `${pickableComboGroups.length > 0 ? `${pickableComboGroups.length} ${pickableComboGroups.length === 1 ? 'opción a elegir' : 'opciones a elegir'}` : 'Variante según stock actual'}` : (shades.length === 1 ? `${variantSingular} disponible: ${shades[0]}` : (shades.length > 1 ? `${shades.length} ${variantPlural} con stock` : null)),
     productData.sku ? `SKU: ${productData.sku}` : null,
   ].filter(Boolean);
 
   const missingLabels = [];
   if (needsSizePick) missingLabels.push(isSizeGroup ? 'tamaño' : 'versión');
-  if (needsComboPick) missingLabels.push(comboOptionGroups.length === 1 ? 'tu tono o variante' : `las ${comboOptionGroups.length} opciones del combo`);
+  if (needsComboPick) missingLabels.push(pendingComboGroups === 1 ? 'tu tono o variante disponible' : `las ${pendingComboGroups} opciones disponibles del combo`);
   if (needsShadePick) missingLabels.push(variantSingular.toLowerCase());
   const guideBannerHTML = (cameFromAddToCart && missingLabels.length > 0)
-    ? `<div class="variant-guide-banner" id="variantGuideBanner">${uiIcon('sliders', 15)} <span>Para añadir este ${isHoliday ? 'combo' : 'producto'} al carrito, selecciona primero <strong>${missingLabels.join(' y ')}</strong>.</span></div>`
+    ? `<div class="variant-guide-banner" id="variantGuideBanner">${uiIcon('sliders', 15)} <span>Para añadir este ${isHoliday ? 'combo' : 'producto'} al carrito, selecciona primero <strong>${missingLabels.join(' y ')}</strong> según disponibilidad en inventario.</span></div>`
     : '';
 
   const comboSelectorsHTML = hasComboGroups ? comboOptionGroups.map((grp, gIdx) => {
     const chosen = selectedComboOptions[gIdx] || '';
-    const previewImg = chosen && typeof findVariantPreviewImage === 'function'
-      ? findVariantPreviewImage(grp.label, chosen, allProductsCache)
-      : '';
+    const chosenObj = grp.options.find(o => o.value === chosen) || null;
+    const isSingleAvailable = grp.options.length === 1;
+    const isEmptyGroup = grp.options.length === 0;
+    const previewImg = chosenObj?.imagen
+      ? resolveImageUrl(chosenObj.imagen)
+      : (chosen && typeof findVariantPreviewImage === 'function' ? findVariantPreviewImage(grp.label, chosen, allProductsCache) : '');
     return `
       <div class="variant-selector-box" id="comboOptBox-${gIdx}" style="${isHoliday ? 'background:#fff9f7;border-color:rgba(158,11,15,0.22);' : ''}">
         <div style="font-size:0.75rem;font-weight:700;color:${isHoliday ? '#8a090d' : 'var(--color-primary-dark)'};text-transform:uppercase;letter-spacing:0.6px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;">
             <span>${escapeHtml(grp.label)}</span>
-            ${chosen
-              ? `<span id="comboOptLbl-${gIdx}" style="color:var(--color-primary-darker);text-transform:none;font-weight:700;">· ${escapeHtml(chosen)}</span>`
-              : `<span class="variant-required-tag" id="comboOptLbl-${gIdx}">Obligatorio</span>`}
+            ${isEmptyGroup
+              ? `<span class="variant-required-tag">Sin existencias</span>`
+              : (chosen
+                  ? `<span id="comboOptLbl-${gIdx}" style="color:var(--color-primary-darker);text-transform:none;font-weight:700;">· ${escapeHtml(chosen)}${isSingleAvailable ? ' (único con stock)' : ''}</span>`
+                  : `<span class="variant-required-tag" id="comboOptLbl-${gIdx}">Obligatorio</span>`)}
           </div>
-          ${previewImg ? `<img id="comboOptPrev-${gIdx}" src="${previewImg}" alt="${escapeHtml(chosen)}" style="width:34px;height:34px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid rgba(16,50,82,0.14);padding:2px;" />` : `<img id="comboOptPrev-${gIdx}" src="" alt="" style="display:none;width:34px;height:34px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid rgba(16,50,82,0.14);padding:2px;" />`}
+          ${previewImg ? `<img id="comboOptPrev-${gIdx}" src="${previewImg}" alt="${escapeHtml(chosen)}" style="width:36px;height:36px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid rgba(16,50,82,0.14);padding:2px;" />` : `<img id="comboOptPrev-${gIdx}" src="" alt="" style="display:none;width:36px;height:36px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid rgba(16,50,82,0.14);padding:2px;" />`}
         </div>
         <div id="comboOptPills-${gIdx}" style="display:flex;flex-wrap:wrap;gap:7px;">
-          ${grp.options.map(opt => {
-            const isSel = chosen === opt;
-            const safeOpt = escapeHtml(opt).replace(/'/g, "\\'");
-            return `<button type="button" data-combo-opt="${escapeHtml(opt)}" class="badge ${isSel ? 'badge-primary' : 'badge-muted'}" style="cursor:pointer;border:${isSel ? `1.5px solid ${isHoliday ? '#9e0b0f' : 'var(--color-primary)'}` : '1px solid var(--color-surface-3)'};${isSel && isHoliday ? 'background:#9e0b0f;color:#fff;' : ''}padding:7px 13px;font-size:0.8rem;transition:all 0.2s ease;" onclick="selectComboOption(${gIdx}, '${safeOpt}')">${escapeHtml(opt)}</button>`;
-          }).join('')}
+          ${isEmptyGroup
+            ? `<span style="font-size:0.8rem;color:#b91c1c;font-weight:600;">Agotado temporalmente en inventario.</span>`
+            : grp.options.map(opt => {
+                const isSel = chosen === opt.value;
+                const safeOpt = escapeHtml(opt.value).replace(/'/g, "\\'");
+                const stTag = opt.stock !== null && !isNaN(opt.stock) ? ` <span style="font-size:0.68rem;opacity:0.86;">· ${opt.stock} ${opt.stock === 1 ? 'ud.' : 'uds.'}</span>` : '';
+                return `<button type="button" data-combo-opt="${escapeHtml(opt.value)}" class="badge ${isSel ? 'badge-primary' : 'badge-muted'}" style="cursor:pointer;border:${isSel ? `1.5px solid ${isHoliday ? '#9e0b0f' : 'var(--color-primary)'}` : '1px solid var(--color-surface-3)'};${isSel && isHoliday ? 'background:#9e0b0f;color:#fff;' : ''}padding:7px 13px;font-size:0.8rem;display:inline-flex;align-items:center;gap:4px;transition:all 0.2s ease;" onclick="selectComboOption(${gIdx}, '${safeOpt}')"><span>${escapeHtml(opt.value)}</span>${stTag}</button>`;
+              }).join('')}
         </div>
-        <div class="variant-error-msg" id="comboOptErr-${gIdx}">Por favor selecciona una opción en "${escapeHtml(grp.label)}".</div>
+        <div class="variant-error-msg" id="comboOptErr-${gIdx}">Por favor selecciona una opción disponible en "${escapeHtml(grp.label)}".</div>
       </div>`;
   }).join('') : '';
 
@@ -496,9 +563,12 @@ function selectComboOption(groupIdx, optionVal) {
   }
 
   const grp = comboOptionGroups[groupIdx];
+  const optObj = grp ? grp.options.find(o => o.value === optionVal) : null;
   const prevEl = document.getElementById(`comboOptPrev-${groupIdx}`);
-  if (prevEl && grp && typeof findVariantPreviewImage === 'function') {
-    const prevUrl = findVariantPreviewImage(grp.label, optionVal, allProductsCache);
+  if (prevEl && grp) {
+    const prevUrl = optObj?.imagen
+      ? resolveImageUrl(optObj.imagen)
+      : (typeof findVariantPreviewImage === 'function' ? findVariantPreviewImage(grp.label, optionVal, allProductsCache) : '');
     if (prevUrl) {
       prevEl.src = prevUrl;
       prevEl.alt = optionVal;
@@ -508,7 +578,22 @@ function selectComboOption(groupIdx, optionVal) {
     }
   }
 
-  const allChosen = comboOptionGroups.every((_, idx) => !!selectedComboOptions[idx]);
+  // Recalcular cantidad máxima permitida según el stock real de las opciones elegidas del combo
+  let maxCombo = Number(productData.stock || 0);
+  comboOptionGroups.forEach((g, idx) => {
+    const val = selectedComboOptions[idx];
+    const obj = val ? g.options.find(o => o.value === val) : null;
+    if (obj && obj.stock !== null && !isNaN(obj.stock)) {
+      maxCombo = Math.min(maxCombo, Math.max(0, Number(obj.stock)));
+    }
+  });
+  qty = Math.max(1, Math.min(qty, Math.max(1, maxCombo)));
+  const qtyEl = document.getElementById('qtyDisplay');
+  if (qtyEl) qtyEl.textContent = qty;
+  const maxHint = document.getElementById('maxQtyHint');
+  if (maxHint) maxHint.textContent = `Máx. ${maxCombo} uds.`;
+
+  const allChosen = comboOptionGroups.every((g, idx) => g.options.length === 0 || !!selectedComboOptions[idx]);
   const guide = document.getElementById('variantGuideBanner');
   if (guide && sizeConfirmed && allChosen) guide.style.display = 'none';
 }
@@ -602,10 +687,21 @@ function setImg(src, thumb) {
 }
 
 function changeQty(delta) {
-  const shadesCount = productData && productData.tono ? String(productData.tono).split(',').filter(s => s.trim()).length : 0;
-  const avail = (shadesCount > 1 && !selectedShade)
-    ? Number(productData.stock || 0)
-    : getProductShadeStockInfo(productData, shadesCount > 1 ? selectedShade : '').stock;
+  let avail = Number(productData?.stock || 0);
+  if (comboOptionGroups.length > 0) {
+    comboOptionGroups.forEach((g, idx) => {
+      const val = selectedComboOptions[idx];
+      const obj = val ? g.options.find(o => o.value === val) : null;
+      if (obj && obj.stock !== null && !isNaN(obj.stock)) {
+        avail = Math.min(avail, Math.max(0, Number(obj.stock)));
+      }
+    });
+  } else {
+    const shadesCount = productData && productData.tono ? String(productData.tono).split(',').filter(s => s.trim()).length : 0;
+    avail = (shadesCount > 1 && !selectedShade)
+      ? Number(productData.stock || 0)
+      : getProductShadeStockInfo(productData, shadesCount >= 1 ? selectedShade : '').stock;
+  }
   const maxStock = Math.max(1, avail);
   qty = Math.max(1, Math.min(maxStock, qty + delta));
   document.getElementById('qtyDisplay').textContent = qty;
@@ -615,7 +711,7 @@ function addToCartAndGo(event, stay = true) {
   if (event) event.preventDefault();
   if (!productData) return;
 
-  // 1. Obligar a seleccionar tamaño / versión si existen múltiples presentaciones
+  // 1. Obligar a seleccionar tamaño / versión si existen 2+ presentaciones disponibles
   if (sizeVariants.length > 1 && !sizeConfirmed) {
     const isSizeGrp = sizeVariants.some(v => String(v.tamano || '').trim() !== '');
     highlightRequiredVariant(
@@ -626,11 +722,15 @@ function addToCartAndGo(event, stay = true) {
     return;
   }
 
-  // 2. Obligar a seleccionar TODAS las opciones de un combo personalizable (tonos, aromas, versiones)
+  // 2. Obligar a seleccionar TODAS las opciones disponibles de un combo personalizable
   if (comboOptionGroups.length > 0) {
     for (let idx = 0; idx < comboOptionGroups.length; idx++) {
+      const grp = comboOptionGroups[idx];
+      if (grp.options.length === 0) {
+        showToast(`"${grp.label}" está agotado temporalmente en inventario.`, 'error');
+        return;
+      }
       if (!selectedComboOptions[idx]) {
-        const grp = comboOptionGroups[idx];
         highlightRequiredVariant(
           `comboOptBox-${idx}`,
           `comboOptErr-${idx}`,
@@ -641,11 +741,15 @@ function addToCartAndGo(event, stay = true) {
     }
   }
 
-  // 3. Obligar a seleccionar tono / aroma / opción si existen múltiples variantes (producto individual)
-  const shadesCount = (comboOptionGroups.length === 0 && productData.tono)
-    ? String(productData.tono).split(',').filter(s => s.trim()).length
-    : 0;
-  if (shadesCount > 1 && !selectedShade) {
+  // 3. Obligar a seleccionar tono / aroma disponible si existen 2+ opciones con stock (producto individual)
+  const rawShades = (comboOptionGroups.length === 0 && productData.tono)
+    ? String(productData.tono).split(',').map(s => s.trim()).filter(Boolean)
+    : [];
+  const shSum = getAvailableShadesSummary(productData);
+  const availShades = (shSum.tracked && shSum.available > 0)
+    ? rawShades.filter(sh => getProductShadeStockInfo(productData, sh).stock > 0)
+    : rawShades;
+  if (availShades.length > 1 && !selectedShade) {
     const isHol = isHolidayProduct(productData);
     const isAroma = normalizeText(productData.linea) === 'selfcare';
     const word = isHol ? 'una opción del combo' : (isAroma ? 'un aroma' : 'un tono');
@@ -662,11 +766,22 @@ function addToCartAndGo(event, stay = true) {
         const shortLbl = g.label.replace(/^(Tono|Aroma|Versión|Primer producto)\s+/i, '').replace(/\([^)]*\)/g, '').trim();
         return `${shortLbl}: ${selectedComboOptions[idx]}`;
       }).join(' · ')
-    : (shadesCount > 1 ? selectedShade : '');
-  const stInfo = comboOptionGroups.length > 0
-    ? { tracked: false, stock: Number(productData.stock || 0) }
-    : getProductShadeStockInfo(productData, chosenTono);
-  const availStock = stInfo.stock;
+    : (availShades.length >= 1 && selectedShade ? selectedShade : '');
+
+  let availStock = Number(productData.stock || 0);
+  let stInfo = { tracked: false, stock: availStock };
+  if (comboOptionGroups.length > 0) {
+    comboOptionGroups.forEach((g, idx) => {
+      const obj = g.options.find(o => o.value === selectedComboOptions[idx]);
+      if (obj && obj.stock !== null && !isNaN(obj.stock)) {
+        availStock = Math.min(availStock, Math.max(0, Number(obj.stock)));
+      }
+    });
+    stInfo = { tracked: true, stock: availStock };
+  } else {
+    stInfo = getProductShadeStockInfo(productData, chosenTono);
+    availStock = stInfo.stock;
+  }
 
   if (availStock <= 0) {
     showToast(chosenTono ? `La variante "${chosenTono}" está agotada temporalmente.` : 'Este producto está agotado temporalmente.', 'error');

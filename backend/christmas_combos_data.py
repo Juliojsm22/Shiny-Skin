@@ -4,7 +4,7 @@ Catálogo Oficial de Combos Navideños – Shiny Skin Nicaragua.
 y costos reales vinculados a los componentes del inventario oficial.
 """
 
-CATALOG_HOLIDAY_SYNC_VERSION = '2026-navidad-v3'
+CATALOG_HOLIDAY_SYNC_VERSION = '2026-navidad-v4'
 HOLIDAY_USD_TO_NIO = 37.0
 
 HOLIDAY_CATEGORIES_DATA = [
@@ -127,7 +127,7 @@ HOLIDAY_COMBOS_DATA = [
         'Maybelline Fit Me Matte + Poreless Foundation + SHEGLAM Color Bloom Liquid Blush + e.l.f. Cream Glide Lip Liner',
         piezas='Combo 3 piezas',
         costo_nio=577.84,
-        tono='Tono Base Maybelline Fit Me (30 ml): 124, 222, 228, 235, 310 | Tono Blush SHEGLAM: On Point, Love Cake, Risky Business, Candy Apple, Fine Carmine, Devoted | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside',
+        tono='Tono Base Maybelline Fit Me (30 ml): 124, 222, 228, 235, 310 | Tono Blush SHEGLAM: On Point, Risky Business, Candy Apple, Devoted | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside',
         es_destacado=True,
     ),
 
@@ -172,7 +172,7 @@ HOLIDAY_COMBOS_DATA = [
         'Bioderma Sensibio Gel Moussant (500 ml) + Bioderma Sensibio H2O Agua Micelar Desmaquillante',
         piezas='Combo 2 piezas',
         costo_nio=1026.01,
-        tono='Versión Gel Bioderma (500 ml): Sensibio (Piel Sensible), Sébium (Piel Mixta/Grasa) | Agua Micelar Bioderma (100 ml): Sensibio (Piel Sensible), Sébium (Piel Mixta/Grasa)',
+        tono='Versión Gel Bioderma (500 ml): Sensibio (Piel Sensible) | Agua Micelar Bioderma (100 ml): Sensibio (Piel Sensible), Sébium (Piel Mixta/Grasa)',
     ),
     _make_combo(
         'NAV-CMB-006',
@@ -243,7 +243,7 @@ HOLIDAY_COMBOS_DATA = [
         'MISSHA M Perfect Cover BB Cream SPF 42 PA+++ + SHEGLAM Color Bloom Liquid Blush + e.l.f. Cream Glide Lip Liner',
         piezas='Combo 3 piezas',
         costo_nio=601.59,
-        tono='Tono MISSHA BB Cream SPF 42 (50 ml): #13 Bright Beige, #21 Light Beige, #23 Natural Beige, #25 Warm Beige, #27 Honey Beige, #29 Caramel Beige | Tono Blush SHEGLAM: On Point, Love Cake, Risky Business, Candy Apple, Fine Carmine, Devoted | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside',
+        tono='Tono MISSHA BB Cream SPF 42 (50 ml): #13 Bright Beige, #21 Light Beige, #29 Caramel Beige | Tono Blush SHEGLAM: On Point, Risky Business, Candy Apple, Devoted | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside',
     ),
 
     # -- Hoja 4 (4 combos) --
@@ -299,7 +299,7 @@ HOLIDAY_COMBOS_DATA = [
         'e.l.f. Camo Liquid Bronzer & Contour + e.l.f. Camo Liquid Blush',
         piezas='Combo 2 piezas',
         costo_nio=589.90,
-        tono="Tono Contorno e.l.f. Camo: 1 Fair, 2 Fair Light | Tono Blush e.l.f. Camo: Peach Perfect, Dusty Rosé, Suave Mauve, Coral Crush, Comin' in hot Pink, Berry Well, Pinky Promise",
+        tono="Tono Contorno e.l.f. Camo: 2 Fair Light | Tono Blush e.l.f. Camo: Peach Perfect, Suave Mauve, Coral Crush, Comin’ in hot Pink, Berry Well",
     ),
 
     # -- Hoja 5 (4 combos) --
@@ -315,7 +315,7 @@ HOLIDAY_COMBOS_DATA = [
         'TIRTIR Mask Fit Red Cushion (Mini Size) + e.l.f. Camo Liquid Blush + e.l.f. Cream Glide Lip Liner',
         piezas='Combo 3 piezas',
         costo_nio=845.11,
-        tono="Tono TIRTIR Cushion Mini (4.5 g): 17C Porcelain, 21N Ivory, 23N Sand, 25N Mocha, 29N Natural Beige | Tono Blush e.l.f. Camo: Peach Perfect, Dusty Rosé, Suave Mauve, Coral Crush, Comin' in hot Pink, Berry Well, Pinky Promise | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside",
+        tono="Tono TIRTIR Cushion Mini (4.5 g): 25N Mocha | Tono Blush e.l.f. Camo: Peach Perfect, Suave Mauve, Coral Crush, Comin’ in hot Pink, Berry Well | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside",
     ),
     _make_combo(
         'NAV-CMB-016',
@@ -329,7 +329,7 @@ HOLIDAY_COMBOS_DATA = [
         'NYX Jelly Job Lip Gloss + Maybelline Sunkisser Liquid Blush',
         piezas='Combo 2 piezas',
         costo_nio=727.18,
-        tono='Tono NYX Jelly Job Lip Gloss (7.5 ml): Jellybean, Cherry Jelly, Jelly Filled | Tono Maybelline Sunkisser Blush: Shades On, City Sizzle',
+        tono='Tono NYX Jelly Job Lip Gloss (7.5 ml): Jellybean, Cherry Jelly, Jelly Filled | Tono Maybelline Sunkisser Blush: Shades On',
     ),
     _make_combo(
         'NAV-CMB-017',
@@ -372,7 +372,7 @@ HOLIDAY_COMBOS_DATA = [
         'NYX Fat Oil Lip Drip + e.l.f. Cream Glide Lip Liner',
         piezas='Combo 2 piezas',
         costo_nio=363.31,
-        tono="Tono NYX Fat Oil Lip Drip: 02 Missed Call, 03 Supermodel, 04 That's Chic, 05 Newsfeed, 07 Scrollin, 08 Status Update | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside",
+        tono="Tono NYX Fat Oil Lip Drip: 04 That’s Chic, 07 Scrollin, 08 Status Update | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside",
     ),
     _make_combo(
         'NAV-CMB-020',
@@ -386,7 +386,7 @@ HOLIDAY_COMBOS_DATA = [
         'e.l.f. Glow Reviver Lip Oil (a elegir entre 5 tonos) + e.l.f. Cream Glide Lip Liner',
         piezas='Combo 2 piezas',
         costo_nio=412.26,
-        tono='Tono e.l.f. Glow Reviver Lip Oil (5 opciones): Pink Quartz, Red Delicious, Honey Talks, Rose Envy, Jam Session | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside',
+        tono='Tono e.l.f. Glow Reviver Lip Oil: Pink Quartz, Red Delicious, Honey Talks, Rose Envy | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside',
     ),
     _make_combo(
         'NAV-CMB-021',
@@ -400,7 +400,7 @@ HOLIDAY_COMBOS_DATA = [
         'rhode Peptide Lip Tint + e.l.f. Cream Glide Lip Liner',
         piezas='Combo 2 piezas',
         costo_nio=745.46,
-        tono='Tono rhode Peptide Lip Tint: Ribbon, Toast, Raspberry Jelly, Espresso, PBJ | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside',
+        tono='Tono rhode Peptide Lip Tint: Espresso | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside',
         es_destacado=True,
     ),
     _make_combo(
@@ -415,7 +415,7 @@ HOLIDAY_COMBOS_DATA = [
         'SHEGLAM Color Bloom Liquid Blush + e.l.f. Cream Glide Lip Liner',
         piezas='Combo 2 piezas',
         costo_nio=315.21,
-        tono='Tono Blush SHEGLAM: On Point, Love Cake, Risky Business, Candy Apple, Fine Carmine, Devoted | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside',
+        tono='Tono Blush SHEGLAM: On Point, Risky Business, Candy Apple, Devoted | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside',
     ),
 
     # -- Hoja 7 (4 combos) --
@@ -445,7 +445,7 @@ HOLIDAY_COMBOS_DATA = [
         'e.l.f. Halo Glow Liquid Filter + e.l.f. Glow Reviver Lip Oil + e.l.f. Cream Glide Lip Liner',
         piezas='Combo 3 piezas',
         costo_nio=738.00,
-        tono='Tono e.l.f. Halo Glow (31.5 ml): 0 Fair, 0.5 Fair, 1 Fair, 2 Fair / Light, 4 Medium Neutral, 5 Medium | Tono e.l.f. Lip Oil: Pink Quartz, Red Delicious, Honey Talks, Rose Envy, Jam Session | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside',
+        tono='Tono e.l.f. Halo Glow (31.5 ml): 0.5 Fair, 5 Medium | Tono e.l.f. Lip Oil: Pink Quartz, Red Delicious, Honey Talks, Rose Envy | Tono Lip Liner e.l.f.: Dark Cocoa, Truth or Bare, Spill the tea, Baddest Beige, Mauve Aside',
     ),
     _make_combo(
         'NAV-CMB-025',
@@ -472,7 +472,7 @@ HOLIDAY_COMBOS_DATA = [
         'BS-MALL Makeup Brush Set 18 Pcs Professional + e.l.f. Camo Liquid Blush',
         piezas='Combo 2 piezas (19 artículos)',
         costo_nio=750.48,
-        tono="Tono Blush e.l.f. Camo: Peach Perfect, Dusty Rosé, Suave Mauve, Coral Crush, Comin' in hot Pink, Berry Well, Pinky Promise",
+        tono="Tono Blush e.l.f. Camo: Peach Perfect, Suave Mauve, Coral Crush, Comin’ in hot Pink, Berry Well",
     ),
 
     # -- Hoja 8 (4 combos) --
@@ -515,7 +515,7 @@ HOLIDAY_COMBOS_DATA = [
         'e.l.f. Squeeze Me More Lip Balm Duo (Mango & Watermelon) + e.l.f. Instant Lift Brow Pencil',
         piezas='Combo 3 piezas',
         costo_nio=481.00,
-        tono='Aroma e.l.f. Squeeze Me Duo Balm: Mango & Watermelon, Bubblegum & Cherry | Tono Lápiz de Ceja e.l.f.: Taupe, Neutral Brown, Deep Brown',
+        tono='Aroma e.l.f. Squeeze Me Duo Balm: Mango & Watermelon, Bubblegum & Cherry',
     ),
     _make_combo(
         'NAV-CMB-030',
@@ -529,7 +529,7 @@ HOLIDAY_COMBOS_DATA = [
         'Sol de Janeiro Cheirosa 40 Perfume Mist + Elizavecca CER-100 Collagen Coating Hair Protein Treatment (100 ml)',
         piezas='Combo 2 piezas',
         costo_nio=1024.90,
-        tono='Aroma Sol de Janeiro Mist (90 ml): Cheirosa 40, Cheirosa 59, Cheirosa 62, Cheirosa 68',
+        tono='Aroma Sol de Janeiro Mist (90 ml): Cheirosa 40',
         es_destacado=True,
     ),
 
@@ -559,7 +559,7 @@ HOLIDAY_COMBOS_DATA = [
         'TIRTIR Mask Fit Red Cushion (Full Size 18 g) + SHEGLAM Color Bloom Liquid Blush',
         piezas='Combo 2 piezas',
         costo_nio=889.73,
-        tono='Tono TIRTIR Cushion Full Size (18 g): 17C Porcelain, 21N Ivory, 23N Sand, 25N Mocha, 29N Natural Beige | Tono Blush SHEGLAM: On Point, Love Cake, Risky Business, Candy Apple, Fine Carmine, Devoted',
+        tono='Tono TIRTIR Cushion Full Size (18 g): 23N Sand, 25N Mocha | Tono Blush SHEGLAM: On Point, Risky Business, Candy Apple, Devoted',
     ),
     _make_combo(
         'NAV-CMB-033',
@@ -589,3 +589,108 @@ HOLIDAY_COMBOS_DATA = [
         tono='Versión Gel Bioderma (200 ml): Sensibio (Piel Sensible), Sébium (Piel Mixta/Grasa)',
     ),
 ]
+
+
+# Mapeo vivo entre cada Combo Navideño y los SKUs reales del catálogo oficial.
+# Permite consultar en tiempo real el stock disponible por tono, aroma, tamaño o versión
+# y mostrar únicamente las opciones con unidades disponibles (> 0) en el inventario.
+COMBO_LIVE_OPTION_SPECS = {
+    'NAV-CMB-002': [
+        {'label': 'Tono Base Maybelline Fit Me (30 ml)', 'type': 'shades', 'sku': 'MKP-MAY-010'},
+        {'label': 'Tono Blush SHEGLAM', 'type': 'shades', 'sku': 'MKP-SHG-002'},
+        {'label': 'Tono Lip Liner e.l.f.', 'type': 'shades', 'sku': 'MKP-ELF-004'},
+    ],
+    'NAV-CMB-005': [
+        {'label': 'Versión Gel Bioderma (500 ml)', 'type': 'skus', 'choices': [
+            {'label': 'Sensibio (Piel Sensible)', 'sku': 'SKN-BDM-001'},
+            {'label': 'Sébium (Piel Mixta/Grasa)', 'sku': 'SKN-BDM-003'},
+        ]},
+        {'label': 'Agua Micelar Bioderma (100 ml)', 'type': 'shades', 'sku': 'SKN-BDM-005'},
+    ],
+    'NAV-CMB-006': [
+        {'label': 'Tono Polvo HUDA BEAUTY (6 g)', 'type': 'shades', 'sku': 'MKP-HDA-001'},
+        {'label': 'Tono Lip Liner e.l.f.', 'type': 'shades', 'sku': 'MKP-ELF-004'},
+    ],
+    'NAV-CMB-010': [
+        {'label': 'Tono MISSHA BB Cream SPF 42 (50 ml)', 'type': 'shades', 'sku': 'MKP-MSH-001'},
+        {'label': 'Tono Blush SHEGLAM', 'type': 'shades', 'sku': 'MKP-SHG-002'},
+        {'label': 'Tono Lip Liner e.l.f.', 'type': 'shades', 'sku': 'MKP-ELF-004'},
+    ],
+    'NAV-CMB-012': [
+        {'label': 'Tono ETUDE Dear Darling Water Tint', 'type': 'shades', 'sku': 'MKP-ETD-001'},
+    ],
+    'NAV-CMB-014': [
+        {'label': 'Tono Contorno e.l.f. Camo', 'type': 'shades', 'sku': 'MKP-ELF-013'},
+        {'label': 'Tono Blush e.l.f. Camo', 'type': 'shades', 'sku': 'MKP-ELF-002'},
+    ],
+    'NAV-CMB-015': [
+        {'label': 'Tono TIRTIR Cushion Mini (4.5 g)', 'type': 'shades', 'sku': 'MKP-TIR-002'},
+        {'label': 'Tono Blush e.l.f. Camo', 'type': 'shades', 'sku': 'MKP-ELF-002'},
+        {'label': 'Tono Lip Liner e.l.f.', 'type': 'shades', 'sku': 'MKP-ELF-004'},
+    ],
+    'NAV-CMB-016': [
+        {'label': 'Tono NYX Jelly Job Lip Gloss (7.5 ml)', 'type': 'shades', 'sku': 'MKP-NYX-006'},
+        {'label': 'Tono Maybelline Sunkisser Blush', 'type': 'skus', 'choices': [
+            {'label': 'Shades On', 'sku': 'MKP-MAY-002'},
+            {'label': 'City Sizzle', 'sku': 'MKP-MAY-003'},
+        ]},
+    ],
+    'NAV-CMB-017': [
+        {'label': 'Primer producto Good Molecules', 'type': 'skus', 'choices': [
+            {'label': 'Hydrating Facial Cleansing Gel (200 ml)', 'sku': 'SKN-GDM-007'},
+            {'label': 'Discoloration Correcting Serum (30 ml)', 'sku': 'SKN-GDM-004'},
+        ]},
+    ],
+    'NAV-CMB-019': [
+        {'label': 'Tono NYX Fat Oil Lip Drip', 'type': 'shades', 'sku': 'MKP-NYX-001'},
+        {'label': 'Tono Lip Liner e.l.f.', 'type': 'shades', 'sku': 'MKP-ELF-004'},
+    ],
+    'NAV-CMB-020': [
+        {'label': 'Tono e.l.f. Glow Reviver Lip Oil', 'type': 'shades', 'sku': 'MKP-ELF-005'},
+        {'label': 'Tono Lip Liner e.l.f.', 'type': 'shades', 'sku': 'MKP-ELF-004'},
+    ],
+    'NAV-CMB-021': [
+        {'label': 'Tono rhode Peptide Lip Tint', 'type': 'shades', 'sku': 'MKP-RHD-001'},
+        {'label': 'Tono Lip Liner e.l.f.', 'type': 'shades', 'sku': 'MKP-ELF-004'},
+    ],
+    'NAV-CMB-022': [
+        {'label': 'Tono Blush SHEGLAM', 'type': 'shades', 'sku': 'MKP-SHG-002'},
+        {'label': 'Tono Lip Liner e.l.f.', 'type': 'shades', 'sku': 'MKP-ELF-004'},
+    ],
+    'NAV-CMB-023': [
+        {'label': 'Tono Pixi On-the-Glow Blush', 'type': 'shades', 'sku': 'MKP-PIX-001'},
+        {'label': 'Tono Lip Liner e.l.f.', 'type': 'shades', 'sku': 'MKP-ELF-004'},
+    ],
+    'NAV-CMB-024': [
+        {'label': 'Tono e.l.f. Halo Glow (31.5 ml)', 'type': 'shades', 'sku': 'MKP-ELF-003'},
+        {'label': 'Tono e.l.f. Lip Oil', 'type': 'shades', 'sku': 'MKP-ELF-005'},
+        {'label': 'Tono Lip Liner e.l.f.', 'type': 'shades', 'sku': 'MKP-ELF-004'},
+    ],
+    'NAV-CMB-026': [
+        {'label': 'Tono Blush e.l.f. Camo', 'type': 'shades', 'sku': 'MKP-ELF-002'},
+    ],
+    'NAV-CMB-027': [
+        {'label': 'Tono Base Maybelline Super Stay 30H (30 ml)', 'type': 'shades', 'sku': 'MKP-MAY-011'},
+    ],
+    'NAV-CMB-029': [
+        {'label': 'Aroma e.l.f. Squeeze Me Duo Balm', 'type': 'shades', 'sku': 'MKP-ELF-009'},
+    ],
+    'NAV-CMB-030': [
+        {'label': 'Aroma Sol de Janeiro Mist (90 ml)', 'type': 'skus', 'choices': [
+            {'label': 'Cheirosa 40', 'sku': 'SLF-SDJ-001'},
+            {'label': 'Cheirosa 59', 'sku': 'SLF-SDJ-002'},
+            {'label': 'Cheirosa 62', 'sku': 'SLF-SDJ-003'},
+            {'label': 'Cheirosa 68', 'sku': 'SLF-SDJ-004'},
+        ]},
+    ],
+    'NAV-CMB-032': [
+        {'label': 'Tono TIRTIR Cushion Full Size (18 g)', 'type': 'shades', 'sku': 'MKP-TIR-001'},
+        {'label': 'Tono Blush SHEGLAM', 'type': 'shades', 'sku': 'MKP-SHG-002'},
+    ],
+    'NAV-CMB-034': [
+        {'label': 'Versión Gel Bioderma (200 ml)', 'type': 'skus', 'choices': [
+            {'label': 'Sensibio (Piel Sensible)', 'sku': 'SKN-BDM-002'},
+            {'label': 'Sébium (Piel Mixta/Grasa)', 'sku': 'SKN-BDM-004'},
+        ]},
+    ],
+}
