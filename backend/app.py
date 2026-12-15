@@ -110,6 +110,7 @@ def create_app(config_name='default'):
             'sistema': 'SISCO - Shiny Skin',
             'version': '2.1.0',
             'database': db_engine,
+            'db_ready': bool(getattr(app, '_db_ready', False)),
             'realtime_sse': True,
             'sse_clients': order_event_bus.subscriber_count,
             'server_time': now_ni().isoformat(),
@@ -229,22 +230,34 @@ def create_app(config_name='default'):
                 try:
                     cursor.execute("SET lock_timeout = '4000ms'")
                     cursor.execute("SET idle_in_transaction_session_timeout = '30000ms'")
+                    try:
+                        dbapi_connection.commit()
+                    except Exception:
+                        pass
                 except Exception:
-                    pass
+                    try:
+                        dbapi_connection.rollback()
+                    except Exception:
+                        pass
                 finally:
                     cursor.close()
 
-    if not _run_db_bootstrap():
-        # Si PostgreSQL tenía un bloqueo momentáneo de la instancia anterior durante el deploy en Render,
-        # permitimos abrir $PORT de inmediato para que Render apague la instancia vieja y reintentamos en segundo plano.
+    def _start_background_bootstrap():
         def _deferred_bootstrap_worker():
-            for _ in range(60):
-                time.sleep(2)
+            for attempt in range(60):
+                if attempt > 0:
+                    time.sleep(2)
                 if _run_db_bootstrap():
-                    print("[BOOT] Migraciones diferidas completadas con éxito.", flush=True)
+                    print("[BOOT] Inicialización y migraciones de BD completadas con éxito.", flush=True)
                     break
 
         threading.Thread(target=_deferred_bootstrap_worker, daemon=True).start()
+
+    # En Render: NO bloquear create_app() antes de abrir $PORT (evita Port Scan Timeout en zero-downtime deploys)
+    if os.getenv('RENDER'):
+        _start_background_bootstrap()
+    elif not _run_db_bootstrap():
+        _start_background_bootstrap()
 
     @app.before_request
     def _ensure_db_ready_before_api():
