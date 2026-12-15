@@ -379,7 +379,7 @@ def _compute_capital_summary(
     }
 
 
-def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comision_pos_override=None) -> dict:
+def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comision_pos_override=None, comision_shap_override=None) -> dict:
     parsed = _parse_mes(mes_raw)
     if parsed[0] is None:
         raise ValueError('El formato del mes debe ser YYYY-MM (ejemplo: 2026-11).')
@@ -401,9 +401,15 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
     if tipo_cambio <= 0:
         tipo_cambio = 37.0
 
+    comision_shap_pct = _safe_float(
+        comision_shap_override,
+        saved_row.comision_shap_pct if saved_row and saved_row.comision_shap_pct is not None else 2.0,
+    )
+    comision_shap_pct = max(0.0, min(25.0, comision_shap_pct))
+
     comision_pos_pct = _safe_float(
         comision_pos_override,
-        saved_row.comision_pos_pct if saved_row and saved_row.comision_pos_pct is not None else 0.0,
+        saved_row.comision_pos_pct if saved_row and saved_row.comision_pos_pct is not None else 6.0,
     )
     comision_pos_pct = max(0.0, min(25.0, comision_pos_pct))
 
@@ -439,6 +445,7 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
     ventas_rows = []
     envios_cobrados_c = 0.0
     descuentos_totales_c = 0.0
+    comisiones_shap_c = 0.0
     comisiones_pos_c = 0.0
     metodos_agg = {}
     canales_agg = {
@@ -478,8 +485,11 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
             sku = (prod.sku if prod and prod.sku else 'SIN-SKU')
             raw_line_c = float(it.subtotal or (float(it.precio_unitario or 0) * qty))
             net_line_before_pos_c = raw_line_c * disc_factor
+            shap_fee_c = (net_line_before_pos_c * (comision_shap_pct / 100.0)) if (canal_bucket == 'TIENDA (SHAP)' and comision_shap_pct > 0) else 0.0
             pos_fee_c = (net_line_before_pos_c * (comision_pos_pct / 100.0)) if (is_pos_card and comision_pos_pct > 0) else 0.0
-            net_line_c = max(0.0, net_line_before_pos_c - pos_fee_c)
+            total_fee_c = shap_fee_c + pos_fee_c
+            net_line_c = max(0.0, net_line_before_pos_c - total_fee_c)
+            comisiones_shap_c += shap_fee_c
             comisiones_pos_c += pos_fee_c
 
             costo_unit_c = float(prod.precio_costo or 0.0) if prod else 0.0
@@ -510,8 +520,12 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
                 'metodo': metodo_lbl,
                 'venta_unit_c': round(venta_unit_c, 2),
                 'venta_unit_usd': round(venta_unit_usd, 2),
+                'comision_shap_c': round(shap_fee_c, 2),
+                'comision_shap_usd': round(shap_fee_c / tipo_cambio, 2),
                 'comision_pos_c': round(pos_fee_c, 2),
                 'comision_pos_usd': round(pos_fee_c / tipo_cambio, 2),
+                'comision_total_c': round(total_fee_c, 2),
+                'comision_total_usd': round(total_fee_c / tipo_cambio, 2),
                 'total_venta_c': round(net_line_c, 2),
                 'total_venta_usd': round(total_venta_usd, 2),
                 'costo_unit_c': round(costo_unit_c, 2),
@@ -554,8 +568,11 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
             sku = (prod.sku if prod and prod.sku else 'SIN-SKU')
             raw_line_c = float(it.subtotal or (float(it.precio_unitario or 0) * qty))
             net_line_before_pos_c = raw_line_c * disc_factor
+            shap_fee_c = (net_line_before_pos_c * (comision_shap_pct / 100.0)) if (canal_bucket == 'TIENDA (SHAP)' and comision_shap_pct > 0) else 0.0
             pos_fee_c = (net_line_before_pos_c * (comision_pos_pct / 100.0)) if (is_pos_card and comision_pos_pct > 0) else 0.0
-            net_line_c = max(0.0, net_line_before_pos_c - pos_fee_c)
+            total_fee_c = shap_fee_c + pos_fee_c
+            net_line_c = max(0.0, net_line_before_pos_c - total_fee_c)
+            comisiones_shap_c += shap_fee_c
             comisiones_pos_c += pos_fee_c
 
             costo_unit_c = float(prod.precio_costo or 0.0) if prod else 0.0
@@ -586,8 +603,12 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
                 'metodo': metodo_lbl,
                 'venta_unit_c': round(venta_unit_c, 2),
                 'venta_unit_usd': round(venta_unit_usd, 2),
+                'comision_shap_c': round(shap_fee_c, 2),
+                'comision_shap_usd': round(shap_fee_c / tipo_cambio, 2),
                 'comision_pos_c': round(pos_fee_c, 2),
                 'comision_pos_usd': round(pos_fee_c / tipo_cambio, 2),
+                'comision_total_c': round(total_fee_c, 2),
+                'comision_total_usd': round(total_fee_c / tipo_cambio, 2),
                 'total_venta_c': round(net_line_c, 2),
                 'total_venta_usd': round(total_venta_usd, 2),
                 'costo_unit_c': round(costo_unit_c, 2),
@@ -989,6 +1010,7 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
         'fecha_corte': end_date_str,
         'prev_mes': prev_mes,
         'tipo_cambio': round(tipo_cambio, 4),
+        'comision_shap_pct': round(comision_shap_pct, 4),
         'comision_pos_pct': round(comision_pos_pct, 4),
         'generado_en': now_ni_naive().isoformat(),
         'cierre': saved_row.to_dict() if saved_row else {
@@ -996,6 +1018,7 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
             'mes': mes,
             'estado': 'abierto',
             'tipo_cambio': round(tipo_cambio, 4),
+            'comision_shap_pct': round(comision_shap_pct, 4),
             'comision_pos_pct': round(comision_pos_pct, 4),
             'capital': dict(DEFAULT_CAPITAL),
             'snapshot': {},
@@ -1014,8 +1037,12 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
             'ingresos_totales_c': ingresos_totales_c,
             'ingresos_totales_usd': ingresos_totales_usd,
             'descuentos_totales_c': round(descuentos_totales_c, 2),
+            'comisiones_shap_c': round(comisiones_shap_c, 2),
+            'comisiones_shap_usd': round(comisiones_shap_c / tipo_cambio, 2),
             'comisiones_pos_c': round(comisiones_pos_c, 2),
             'comisiones_pos_usd': round(comisiones_pos_c / tipo_cambio, 2),
+            'comisiones_totales_c': round(comisiones_shap_c + comisiones_pos_c, 2),
+            'comisiones_totales_usd': round((comisiones_shap_c + comisiones_pos_c) / tipo_cambio, 2),
             'costo_ventas_c': costo_ventas_c,
             'costo_ventas_usd': costo_ventas_usd,
             'utilidad_bruta_c': utilidad_bruta_c,
@@ -1078,7 +1105,8 @@ def build_closing_excel(data: dict) -> bytes:
     anio = data['anio']
     periodo = data['periodo_label']
     tc = float(data['tipo_cambio'] or 37.0)
-    com_pos = float(data['comision_pos_pct'] or 0.0)
+    com_shap = float(data.get('comision_shap_pct', 2.0) or 0.0)
+    com_pos = float(data.get('comision_pos_pct', 6.0) or 0.0)
     estado_lbl = 'CERRADO' if data['cierre'].get('estado') == 'cerrado' else 'ABIERTO (BORRADOR)'
     fecha_gen = (data.get('generado_en') or '')[:16].replace('T', ' ')
 
@@ -1184,7 +1212,7 @@ def build_closing_excel(data: dict) -> bytes:
     sh_sal.merge(1, 1, 1, 16, STYLE_BANNER)
     sh_sal.set_row_height(1, 28)
 
-    sh_sal.set(2, 1, f'Shiny Skin · Detalle línea a línea (Pedidos Web/Redes + Facturas POS Colectivo) · TC: C$ {tc:.2f} · Comisión POS: {com_pos:.2f}%', STYLE_SUBTITLE)
+    sh_sal.set(2, 1, f'Shiny Skin · Detalle línea a línea (Pedidos Web/Redes + Facturas POS Colectivo) · TC: C$ {tc:.2f} · Comisión SHAP: {com_shap:.2f}% · Comisión Tarjeta POS: {com_pos:.2f}%', STYLE_SUBTITLE)
     sh_sal.merge(2, 1, 2, 16, STYLE_SUBTITLE)
     sh_sal.set_row_height(2, 20)
 
@@ -1699,12 +1727,12 @@ def build_closing_excel(data: dict) -> bytes:
     sh_rep.set(3, 1, 'Tipo de Cambio (C$ / $1):', STYLE_META_LABEL)
     sh_rep.merge(3, 1, 3, 2, STYLE_META_LABEL)
     sh_rep.set(3, 3, tc, STYLE_NIO)
-    sh_rep.set(3, 4, 'Comisión POS (%):', STYLE_META_LABEL)
-    sh_rep.set(3, 5, com_pos / 100.0, STYLE_PCT)
-    sh_rep.set(3, 6, 'Periodo:', STYLE_META_LABEL)
-    sh_rep.set(3, 7, periodo, STYLE_CENTER)
-    sh_rep.set(3, 8, 'Operaciones:', STYLE_META_LABEL)
-    sh_rep.set(3, 9, data['resumen']['operaciones_venta'], STYLE_INT)
+    sh_rep.set(3, 4, 'Com. SHAP (%):', STYLE_META_LABEL)
+    sh_rep.set(3, 5, com_shap / 100.0, STYLE_PCT)
+    sh_rep.set(3, 6, 'Com. POS Tarjeta (%):', STYLE_META_LABEL)
+    sh_rep.set(3, 7, com_pos / 100.0, STYLE_PCT)
+    sh_rep.set(3, 8, 'Periodo:', STYLE_META_LABEL)
+    sh_rep.set(3, 9, periodo, STYLE_CENTER)
     sh_rep.set(3, 10, estado_lbl, STYLE_CENTER)
     sh_rep.set_row_height(3, 22)
 
@@ -1757,8 +1785,10 @@ def build_closing_excel(data: dict) -> bytes:
     sh_rep.set_formula(can_tot, 8, f'SUM(H{can_start}:H{can_end})', data['resumen']['utilidad_bruta_c'], STYLE_TOT_NIO)
     sh_rep.set_row_height(can_tot, 23)
 
+    next_after_can = can_tot
     if data['resumen']['envios_cobrados_c'] > 0:
-        env_r = can_tot + 1
+        next_after_can += 1
+        env_r = next_after_can
         sh_rep.set(env_r, 1, 'Envíos cobrados a clientes (adicional)', STYLE_SUBTOTAL_LABEL)
         sh_rep.set(env_r, 2, '', STYLE_SUBTOTAL_LABEL)
         sh_rep.set(env_r, 3, data['resumen']['envios_cobrados_usd'], STYLE_SUBTOTAL_USD)
@@ -1768,8 +1798,20 @@ def build_closing_excel(data: dict) -> bytes:
         sh_rep.set(env_r, 7, data['resumen']['envios_cobrados_c'], STYLE_SUBTOTAL_NIO)
         sh_rep.set(env_r, 8, '', STYLE_SUBTOTAL_LABEL)
 
+    if data['resumen'].get('comisiones_totales_c', 0) > 0:
+        next_after_can += 1
+        com_r = next_after_can
+        sh_rep.set(com_r, 1, f'Comisiones deducidas (SHAP {com_shap:g}% + POS {com_pos:g}%)', STYLE_SUBTOTAL_LABEL)
+        sh_rep.set(com_r, 2, '', STYLE_SUBTOTAL_LABEL)
+        sh_rep.set(com_r, 3, -abs(data['resumen']['comisiones_totales_usd']), STYLE_SUBTOTAL_USD)
+        sh_rep.set(com_r, 4, f'SHAP: -${data["resumen"]["comisiones_shap_usd"]:.2f}', STYLE_CENTER)
+        sh_rep.set(com_r, 5, f'POS: -${data["resumen"]["comisiones_pos_usd"]:.2f}', STYLE_CENTER)
+        sh_rep.set(com_r, 6, '', STYLE_SUBTOTAL_LABEL)
+        sh_rep.set(com_r, 7, -abs(data['resumen']['comisiones_totales_c']), STYLE_SUBTOTAL_NIO)
+        sh_rep.set(com_r, 8, '', STYLE_SUBTOTAL_LABEL)
+
     # ---- Tabla 2: Resumen por Método de Pago (Cols A-D debajo) ----
-    mp_header_r = can_tot + 3
+    mp_header_r = next_after_can + 2
     sh_rep.set(mp_header_r, 1, f'INGRESOS POR MÉTODO DE PAGO — {periodo}', STYLE_SECTION)
     sh_rep.merge(mp_header_r, 1, mp_header_r, 4, STYLE_SECTION)
     sh_rep.set_row_height(mp_header_r, 22)
@@ -2007,10 +2049,17 @@ def get_monthly_closing():
     mes = (request.args.get('mes') or '').strip() or month_ni()
     tc_raw = request.args.get('tipo_cambio')
     com_raw = request.args.get('comision_pos_pct')
+    shap_raw = request.args.get('comision_shap_pct')
     tc_override = _safe_float(tc_raw, None) if (tc_raw not in (None, '')) else None
     com_override = _safe_float(com_raw, None) if (com_raw not in (None, '')) else None
+    shap_override = _safe_float(shap_raw, None) if (shap_raw not in (None, '')) else None
     try:
-        payload = compute_monthly_closing(mes, tipo_cambio_override=tc_override, comision_pos_override=com_override)
+        payload = compute_monthly_closing(
+            mes,
+            tipo_cambio_override=tc_override,
+            comision_pos_override=com_override,
+            comision_shap_override=shap_override,
+        )
         return jsonify(payload), 200
     except ValueError as err:
         return jsonify({'error': str(err)}), 400
@@ -2031,7 +2080,8 @@ def save_monthly_closing():
     tipo_cambio = _safe_float(body.get('tipo_cambio'), 37.0)
     if tipo_cambio <= 0:
         return jsonify({'error': 'El tipo de cambio debe ser mayor a 0.'}), 400
-    comision_pos_pct = max(0.0, min(25.0, _safe_float(body.get('comision_pos_pct'), 0.0)))
+    comision_shap_pct = max(0.0, min(25.0, _safe_float(body.get('comision_shap_pct'), 2.0)))
+    comision_pos_pct = max(0.0, min(25.0, _safe_float(body.get('comision_pos_pct'), 6.0)))
 
     estado = (body.get('estado') or 'abierto').strip().lower()
     if estado not in ('abierto', 'cerrado'):
@@ -2054,6 +2104,7 @@ def save_monthly_closing():
         db.session.add(row)
 
     row.tipo_cambio = round(tipo_cambio, 4)
+    row.comision_shap_pct = round(comision_shap_pct, 4)
     row.comision_pos_pct = round(comision_pos_pct, 4)
     row.capital_json = json.dumps(clean_cap, ensure_ascii=False)
     row.notas = notas
@@ -2065,7 +2116,12 @@ def save_monthly_closing():
     db.session.flush()
 
     # Calcular y almacenar resumen instantáneo en snapshot_json (útil para historial y comparativa mes anterior)
-    computed = compute_monthly_closing(mes, tipo_cambio_override=row.tipo_cambio, comision_pos_override=row.comision_pos_pct)
+    computed = compute_monthly_closing(
+        mes,
+        tipo_cambio_override=row.tipo_cambio,
+        comision_pos_override=row.comision_pos_pct,
+        comision_shap_override=row.comision_shap_pct,
+    )
     snap = {
         'periodo_label': computed['periodo_label'],
         'cantidad_vendida': computed['resumen']['cantidad_vendida'],
@@ -2094,7 +2150,12 @@ def save_monthly_closing():
     row.snapshot_json = json.dumps(snap, ensure_ascii=False)
     db.session.commit()
 
-    refreshed = compute_monthly_closing(mes, tipo_cambio_override=row.tipo_cambio, comision_pos_override=row.comision_pos_pct)
+    refreshed = compute_monthly_closing(
+        mes,
+        tipo_cambio_override=row.tipo_cambio,
+        comision_pos_override=row.comision_pos_pct,
+        comision_shap_override=row.comision_shap_pct,
+    )
     msg = f'Cierre de mes {refreshed["periodo_label"]} cerrado y guardado.' if estado == 'cerrado' else f'Borrador de cierre {refreshed["periodo_label"]} guardado.'
     return jsonify({'mensaje': msg, 'data': refreshed}), 200
 
@@ -2117,11 +2178,18 @@ def download_closing_excel():
     mes = (request.args.get('mes') or '').strip() or month_ni()
     tc_raw = request.args.get('tipo_cambio')
     com_raw = request.args.get('comision_pos_pct')
+    shap_raw = request.args.get('comision_shap_pct')
     tc_override = _safe_float(tc_raw, None) if (tc_raw not in (None, '')) else None
     com_override = _safe_float(com_raw, None) if (com_raw not in (None, '')) else None
+    shap_override = _safe_float(shap_raw, None) if (shap_raw not in (None, '')) else None
 
     try:
-        data = compute_monthly_closing(mes, tipo_cambio_override=tc_override, comision_pos_override=com_override)
+        data = compute_monthly_closing(
+            mes,
+            tipo_cambio_override=tc_override,
+            comision_pos_override=com_override,
+            comision_shap_override=shap_override,
+        )
     except ValueError as err:
         return jsonify({'error': str(err)}), 400
 

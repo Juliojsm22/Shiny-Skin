@@ -1158,7 +1158,8 @@ class MonthlyClosing(db.Model):
     mes = db.Column(db.String(7), unique=True, nullable=False, index=True)  # YYYY-MM
     estado = db.Column(db.String(20), default='abierto', nullable=False)    # abierto, cerrado
     tipo_cambio = db.Column(db.Float, default=37.0, nullable=False)         # C$ por $1 USD
-    comision_pos_pct = db.Column(db.Float, default=0.0, nullable=False)     # % comisión POS tarjeta opcional
+    comision_shap_pct = db.Column(db.Float, default=2.0, nullable=False)    # % comisión Tienda/Colectivo SHAP (2%)
+    comision_pos_pct = db.Column(db.Float, default=6.0, nullable=False)     # % comisión POS tarjeta adicional (6%)
     capital_json = db.Column(db.Text, nullable=True)
     snapshot_json = db.Column(db.Text, nullable=True)
     notas = db.Column(db.Text, nullable=True)
@@ -1190,7 +1191,8 @@ class MonthlyClosing(db.Model):
             'mes': self.mes,
             'estado': self.estado or 'abierto',
             'tipo_cambio': round(float(self.tipo_cambio or 37.0), 4),
-            'comision_pos_pct': round(float(self.comision_pos_pct or 0.0), 4),
+            'comision_shap_pct': round(float(self.comision_shap_pct if self.comision_shap_pct is not None else 2.0), 4),
+            'comision_pos_pct': round(float(self.comision_pos_pct if self.comision_pos_pct is not None else 6.0), 4),
             'capital': self.get_capital(),
             'snapshot': self.get_snapshot(),
             'notas': self.notas or '',

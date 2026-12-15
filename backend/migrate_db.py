@@ -2,7 +2,7 @@ import json
 import re
 from sqlalchemy import inspect, text
 from werkzeug.security import generate_password_hash, check_password_hash
-from models import db, Product, Category, Motorizado, User, Expense, SystemState
+from models import db, Product, Category, Motorizado, User, Expense, SystemState, MonthlyClosing
 from catalog_data import CATALOG_VERSION, CATALOG_MEDIA_VERSION, CATALOG_STOCK_SYNC_VERSION
 from christmas_combos_data import CATALOG_HOLIDAY_SYNC_VERSION
 
@@ -117,6 +117,9 @@ def run_schema_migrations() -> bool:
             ('referencia', 'VARCHAR(100)'),
             ('notas', 'TEXT'),
             ('user_id', 'INTEGER'),
+        ],
+        'monthly_closings': [
+            ('comision_shap_pct', 'FLOAT DEFAULT 2.0'),
         ],
     }
 
@@ -341,6 +344,16 @@ def run_data_migrations():
             changed = True
         if changed:
             db.session.add(g)
+
+    # 8. Inicialización única de comisiones por defecto en Cierre de Mes (2% SHAP + 6% POS Tarjeta) para cierres abiertos
+    cierre_comm_mig = db.session.get(SystemState, 'cierre_shap_pos_defaults_v1')
+    if not cierre_comm_mig:
+        for mc in MonthlyClosing.query.all():
+            if mc.comision_shap_pct is None:
+                mc.comision_shap_pct = 2.0
+            if (mc.estado or 'abierto') == 'abierto' and float(mc.comision_pos_pct or 0.0) == 0.0:
+                mc.comision_pos_pct = 6.0
+        db.session.add(SystemState(key='cierre_shap_pos_defaults_v1', value='done'))
 
     db.session.commit()
 

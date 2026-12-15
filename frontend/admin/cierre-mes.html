@@ -577,8 +577,13 @@
         </div>
 
         <div class="cierre-field">
-          <label for="cierreComPos" title="Opcional: descuenta comisión bancaria solo a ventas pagadas con Tarjeta/POS (ej. 6%)">Comisión POS (%)</label>
-          <input type="number" step="0.1" min="0" max="25" class="admin-form-control cierre-ctrl" id="cierreComPos" value="0" style="width:96px;text-align:right;" onchange="loadClosing(true)" />
+          <label for="cierreComShap" title="Comisión de Tienda / Colectivo SHAP aplicada a cada producto vendido en TIENDA (SHAP) (por defecto 2%)">Com. SHAP (%)</label>
+          <input type="number" step="0.1" min="0" max="25" class="admin-form-control cierre-ctrl" id="cierreComShap" value="2" style="width:86px;text-align:right;" onchange="loadClosing(true)" />
+        </div>
+
+        <div class="cierre-field">
+          <label for="cierreComPos" title="Comisión bancaria adicional por ventas pagadas con Tarjeta/POS (por defecto 6%; en SHAP suma 2% + 6% = 8%)">Com. Tarjeta POS (%)</label>
+          <input type="number" step="0.1" min="0" max="25" class="admin-form-control cierre-ctrl" id="cierreComPos" value="6" style="width:86px;text-align:right;" onchange="loadClosing(true)" />
         </div>
 
         <div class="cierre-field">
@@ -683,7 +688,8 @@
                 </tbody>
               </table>
             </div>
-            <div id="enviosCobradosNote" style="display:none;margin:12px 16px 14px;font-size:0.8rem;color:#bae6fd;padding:10px 14px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.28);border-radius:10px;"></div>
+            <div id="enviosCobradosNote" style="display:none;margin:12px 16px 0;font-size:0.8rem;color:#bae6fd;padding:10px 14px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.28);border-radius:10px;"></div>
+            <div id="comisionesNote" style="display:none;margin:10px 16px 14px;font-size:0.8rem;color:#fde68a;padding:10px 14px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.28);border-radius:10px;"></div>
           </div>
         </div>
 
@@ -1429,9 +1435,14 @@ function getTC() {
   return (isFinite(v) && v > 0) ? v : 37.0;
 }
 
+function getComShap() {
+  const v = parseFloat(document.getElementById('cierreComShap')?.value);
+  return (isFinite(v) && v >= 0) ? Math.min(25, v) : 2;
+}
+
 function getComPos() {
   const v = parseFloat(document.getElementById('cierreComPos')?.value);
-  return (isFinite(v) && v >= 0) ? Math.min(25, v) : 0;
+  return (isFinite(v) && v >= 0) ? Math.min(25, v) : 6;
 }
 
 function switchTab(tabId) {
@@ -1453,13 +1464,15 @@ async function loadClosing(useCustomRates = false) {
   const params = { mes };
   if (useCustomRates) {
     params.tipo_cambio = getTC();
+    params.comision_shap_pct = getComShap();
     params.comision_pos_pct = getComPos();
   }
   try {
     currentData = await api.cierre.obtener(params);
     if (!useCustomRates) {
       document.getElementById('cierreTC').value = Number(currentData.tipo_cambio || 37).toFixed(2);
-      document.getElementById('cierreComPos').value = Number(currentData.comision_pos_pct || 0);
+      document.getElementById('cierreComShap').value = Number(currentData.comision_shap_pct ?? 2);
+      document.getElementById('cierreComPos').value = Number(currentData.comision_pos_pct ?? 6);
     }
     populateCapitalInputs(currentData);
     renderAllTabs();
@@ -1652,6 +1665,22 @@ function renderReportesTab() {
     envNote.style.display = 'none';
   }
 
+  const comNote = document.getElementById('comisionesNote');
+  if (comNote) {
+    const cTot = Number(r.comisiones_totales_c || 0);
+    if (cTot > 0) {
+      const pShap = Number(currentData.comision_shap_pct ?? 2);
+      const pPos = Number(currentData.comision_pos_pct ?? 6);
+      comNote.style.display = 'block';
+      comNote.innerHTML = `<strong>Comisiones descontadas en ventas netas:</strong> ` +
+        `SHAP (${pShap}%): <strong>-${fmtUsd(r.comisiones_shap_usd || 0)}</strong> (${fmtNio(r.comisiones_shap_c || 0)}) · ` +
+        `Tarjeta POS (${pPos}%): <strong>-${fmtUsd(r.comisiones_pos_usd || 0)}</strong> (${fmtNio(r.comisiones_pos_c || 0)}) · ` +
+        `Total: <strong>-${fmtUsd(r.comisiones_totales_usd || 0)}</strong> (-${fmtNio(cTot)})`;
+    } else {
+      comNote.style.display = 'none';
+    }
+  }
+
   const tbMet = document.getElementById('tblMetodosBody');
   if (!currentData.resumen_metodos.length) {
     tbMet.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:34px 16px;color:#94a3b8;">Sin ingresos registrados en este mes</td></tr>';
@@ -1735,7 +1764,10 @@ function renderVentasTab() {
       <td class="num">${v.cantidad}</td>
       <td><span class="badge ${v.tienda === 'EN LINEA' ? 'badge-info' : 'badge-warning'}" style="font-size:0.7rem;">${escapeHtml(v.tienda)}</span></td>
       <td style="font-size:0.78rem;">${escapeHtml(v.metodo)}</td>
-      <td class="num" style="font-weight:700;">${fmtDual(v.total_venta_usd, v.total_venta_c)}</td>
+      <td class="num" style="font-weight:700;">
+        ${fmtDual(v.total_venta_usd, v.total_venta_c)}
+        ${Number(v.comision_total_c || 0) > 0 ? `<div style="font-size:0.68rem;color:#fbbf24;font-weight:600;margin-top:2px;">${[Number(v.comision_shap_c || 0) > 0 ? `SHAP -${fmtNio(v.comision_shap_c)}` : '', Number(v.comision_pos_c || 0) > 0 ? `POS -${fmtNio(v.comision_pos_c)}` : ''].filter(Boolean).join(' · ')}</div>` : ''}
+      </td>
       <td class="num" style="color:#cbd5e1;">${fmtDual(v.costo_total_usd, v.costo_total_c)}</td>
       <td class="num" style="color:${v.utilidad_usd >= 0 ? '#6ee7b7' : '#fda4af'};font-weight:700;">${fmtDual(v.utilidad_usd, v.utilidad_c)}</td>
       <td class="num">${fmtPct(v.pct_utilidad)}</td>
@@ -1981,6 +2013,7 @@ async function saveClosing(targetState) {
     mes,
     estado: targetState || (currentData?.cierre?.estado || 'abierto'),
     tipo_cambio: getTC(),
+    comision_shap_pct: getComShap(),
     comision_pos_pct: getComPos(),
     capital: collectCapitalInputs(),
     notas: (document.getElementById('cierreNotas')?.value || '').trim(),
@@ -2015,6 +2048,7 @@ async function exportClosingExcel(overrideMes = null) {
   const params = { mes };
   if (!overrideMes) {
     params.tipo_cambio = getTC();
+    params.comision_shap_pct = getComShap();
     params.comision_pos_pct = getComPos();
   }
   if (btn) {
@@ -2027,6 +2061,7 @@ async function exportClosingExcel(overrideMes = null) {
         mes,
         estado: currentData?.cierre?.estado || 'abierto',
         tipo_cambio: getTC(),
+        comision_shap_pct: getComShap(),
         comision_pos_pct: getComPos(),
         capital: collectCapitalInputs(),
         notas: (document.getElementById('cierreNotas')?.value || '').trim(),
