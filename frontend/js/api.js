@@ -2211,8 +2211,10 @@ async function request(method, path, body = null, auth = false) {
   const maxAttempts = (method === 'POST' && path.startsWith('/pedidos')) ? 2 : 1;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 25000) : null;
     try {
-      res = await fetch(url, opts);
+      res = await fetch(url, ctrl ? { ...opts, signal: ctrl.signal } : opts);
       lastNetErr = null;
       break;
     } catch (netErr) {
@@ -2220,6 +2222,8 @@ async function request(method, path, body = null, auth = false) {
       if (attempt < maxAttempts) {
         await new Promise(r => setTimeout(r, 1800));
       }
+    } finally {
+      if (timer) clearTimeout(timer);
     }
   }
 
