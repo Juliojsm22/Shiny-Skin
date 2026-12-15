@@ -122,6 +122,7 @@ def create_app(config_name='default'):
             'version': '2.1.0',
             'database': db_engine,
             'db_ready': bool(getattr(app, '_db_ready', False)),
+            'db_step': getattr(app, '_db_step', None),
             'db_error': getattr(app, '_db_last_error', None),
             'pid': os.getpid(),
             'realtime_sse': True,
@@ -194,6 +195,7 @@ def create_app(config_name='default'):
 
     # Estado de inicialización seguro frente a os.fork() en Gunicorn (--preload o workers)
     app._db_ready = False
+    app._db_step = 'init'
     app._db_last_error = None
     app._lock_pid = os.getpid()
     app._db_init_lock = threading.Lock()
@@ -204,6 +206,7 @@ def create_app(config_name='default'):
             app._lock_pid = cur_pid
             app._db_init_lock = threading.Lock()
             app._db_ready = False
+            app._db_step = 'post_fork'
             try:
                 with app.app_context():
                     db.engine.dispose()
@@ -211,35 +214,46 @@ def create_app(config_name='default'):
                 pass
         return app._db_init_lock
 
-    def _run_db_bootstrap() -> bool:
+    def _run_db_bootstrap(wait_timeout: float = 15.0) -> bool:
         lock = _ensure_process_local_lock()
         if app._db_ready:
             return True
-        if not lock.acquire(timeout=25):
-            app._db_last_error = 'Inicialización de BD ocupada; reintentando...'
+        if not lock.acquire(timeout=wait_timeout):
+            app._db_last_error = f'Inicialización de BD ocupada en paso "{app._db_step}"; reintentando...'
             return False
         try:
             if app._db_ready:
                 return True
             try:
                 with app.app_context():
+                    app._db_step = 'create_all'
                     db.create_all()
+                    db.session.remove()
+
+                    app._db_step = 'schema_migrations'
                     schema_ok = run_schema_migrations()
                     if not schema_ok:
                         app._db_last_error = 'Migración de esquema pendiente de reintento.'
                         db.session.remove()
                         return False
+
+                    app._db_step = 'seed_db'
                     seed_db()
+
+                    app._db_step = 'data_migrations'
                     run_data_migrations()
+
                     db.session.remove()
+                    app._db_step = 'ready'
                     app._db_ready = True
                     app._db_last_error = None
                     return True
             except Exception as exc:
-                app._db_last_error = str(exc)[:220]
-                print(f"[BOOT pid={os.getpid()}] Aviso al inicializar BD (se reintentará): {exc}", flush=True)
+                app._db_last_error = f'[{app._db_step}] {str(exc)[:180]}'
+                print(f"[BOOT pid={os.getpid()} step={app._db_step}] Aviso al inicializar BD (se reintentará): {exc}", flush=True)
                 try:
                     with app.app_context():
+                        db.session.rollback()
                         db.session.remove()
                 except Exception:
                     pass
@@ -260,55 +274,33 @@ def create_app(config_name='default'):
                     cursor.execute('PRAGMA foreign_keys=ON')
                 finally:
                     cursor.close()
-        elif db_uri_now.startswith('postgresql'):
-            @event.listens_for(db.engine, 'connect')
-            def _set_pg_timeouts(dbapi_connection, connection_record):
-                cursor = dbapi_connection.cursor()
-                try:
-                    cursor.execute("SET lock_timeout = '4000ms'")
-                    cursor.execute("SET idle_in_transaction_session_timeout = '30000ms'")
-                    try:
-                        dbapi_connection.commit()
-                    except Exception:
-                        pass
-                except Exception:
-                    try:
-                        dbapi_connection.rollback()
-                    except Exception:
-                        pass
-                finally:
-                    cursor.close()
 
     def _start_background_bootstrap():
         def _deferred_bootstrap_worker():
+            # Breve pausa inicial para terminar el import del módulo antes de abrir conexiones de BD en segundo plano
+            time.sleep(0.35)
             for attempt in range(60):
                 if attempt > 0:
                     time.sleep(2)
-                if _run_db_bootstrap():
+                if _run_db_bootstrap(wait_timeout=15.0):
                     print(f"[BOOT pid={os.getpid()}] Inicialización y migraciones de BD completadas con éxito.", flush=True)
                     break
 
         threading.Thread(target=_deferred_bootstrap_worker, daemon=True).start()
 
-    # Si Gunicorn hace fork() con --preload, reiniciar lock/pool de PostgreSQL y bootstrap en el worker hijo
-    if hasattr(os, 'register_at_fork'):
-        def _on_after_fork_child():
-            _ensure_process_local_lock()
-            _start_background_bootstrap()
-        os.register_at_fork(after_in_child=_on_after_fork_child)
-
     # En Render: NO bloquear create_app() antes de abrir $PORT (evita Port Scan Timeout en zero-downtime deploys)
     if os.getenv('RENDER'):
         _start_background_bootstrap()
-    elif not _run_db_bootstrap():
+    elif not _run_db_bootstrap(wait_timeout=15.0):
         _start_background_bootstrap()
 
     @app.before_request
     def _ensure_db_ready_before_api():
         if not app._db_ready and request.path.startswith('/api/') and request.path != '/api/health':
-            if not _run_db_bootstrap():
+            if not _run_db_bootstrap(wait_timeout=4.0):
                 return jsonify({
                     'error': 'La base de datos se está inicializando en este momento. Intenta nuevamente en unos segundos.',
+                    'paso': getattr(app, '_db_step', None),
                     'detalle': getattr(app, '_db_last_error', None)
                 }), 503
 

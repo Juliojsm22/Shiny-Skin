@@ -7,11 +7,24 @@ from catalog_data import CATALOG_VERSION, CATALOG_MEDIA_VERSION, CATALOG_STOCK_S
 from christmas_combos_data import CATALOG_HOLIDAY_SYNC_VERSION
 
 
+SCHEMA_MIGRATIONS_VERSION = '2026-schema-v2'
+DATA_MIGRATIONS_VERSION = '2026-data-v10'
+
+
 def run_schema_migrations() -> bool:
     """
     Agrega de forma segura columnas nuevas a tablas existentes (SQLite y PostgreSQL)
     y amplía products.tono a TEXT en PostgreSQL para soportar listas completas de tonos.
     """
+    try:
+        st_schema = db.session.get(SystemState, 'schema_migrations_version')
+        if st_schema and st_schema.value == SCHEMA_MIGRATIONS_VERSION:
+            db.session.remove()
+            return True
+    except Exception:
+        db.session.rollback()
+    db.session.remove()
+
     inspector = inspect(db.engine)
     existing_tables = set(inspector.get_table_names())
     is_pg = db.engine.dialect.name == 'postgresql'
@@ -160,6 +173,17 @@ def run_schema_migrations() -> bool:
             pending += 1
             print(f"[MIGRATE] Aviso ampliando products.tono (se reintentará): {exc}", flush=True)
 
+    if pending == 0:
+        try:
+            st_schema = db.session.get(SystemState, 'schema_migrations_version')
+            if st_schema:
+                st_schema.value = SCHEMA_MIGRATIONS_VERSION
+            else:
+                db.session.add(SystemState(key='schema_migrations_version', value=SCHEMA_MIGRATIONS_VERSION))
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
     return pending == 0
 
 
@@ -168,6 +192,19 @@ def run_data_migrations():
     Normaliza cuentas base y ejecuta una sola vez la sincronización limpia
     del Catálogo Oficial 2026 (tanto en SQLite local como en PostgreSQL/Render).
     """
+    # Fast-path: si todas las versiones de catálogo y datos ya están aplicadas, evitar escaneos completos en cada arranque
+    try:
+        states = {s.key: s.value for s in SystemState.query.all()}
+        if (
+            states.get('data_migrations_version') == DATA_MIGRATIONS_VERSION
+            and states.get('catalog_sync_version') == CATALOG_VERSION
+            and states.get('catalog_media_version') == CATALOG_MEDIA_VERSION
+            and states.get('catalog_stock_sync_version') == CATALOG_STOCK_SYNC_VERSION
+            and states.get('catalog_holiday_sync_version') == CATALOG_HOLIDAY_SYNC_VERSION
+        ):
+            return
+    except Exception:
+        db.session.rollback()
     # 1. Asignar usernames iniciales únicos si faltan y normalizar correos heredados (.com -> .ni)
     used_usernames = {u.username.lower() for u in User.query.all() if u.username}
     for u in User.query.all():
@@ -354,6 +391,12 @@ def run_data_migrations():
             if (mc.estado or 'abierto') == 'abierto' and float(mc.comision_pos_pct or 0.0) == 0.0:
                 mc.comision_pos_pct = 6.0
         db.session.add(SystemState(key='cierre_shap_pos_defaults_v1', value='done'))
+
+    st_data = db.session.get(SystemState, 'data_migrations_version')
+    if st_data:
+        st_data.value = DATA_MIGRATIONS_VERSION
+    else:
+        db.session.add(SystemState(key='data_migrations_version', value=DATA_MIGRATIONS_VERSION))
 
     db.session.commit()
 

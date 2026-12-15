@@ -39,8 +39,10 @@ def _build_engine_options(db_uri: str) -> dict:
         return {
             'pool_pre_ping': True,
             'pool_recycle': 280,
+            'pool_timeout': 8,
             'connect_args': {
-                'connect_timeout': 10,
+                'connect_timeout': 8,
+                'options': '-c lock_timeout=4000 -c statement_timeout=15000 -c idle_in_transaction_session_timeout=20000',
             }
         }
     return {
