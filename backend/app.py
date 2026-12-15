@@ -1,8 +1,17 @@
+import codecs
+import encodings.ascii  # noqa: F401
+import encodings.idna  # noqa: F401
+import encodings.latin_1  # noqa: F401
+import encodings.utf_8  # noqa: F401
 import os
 import socket
 import threading
 import time
 from flask import Flask, Response, jsonify, request, send_from_directory
+
+# Pre-cargar codec IDNA en el hilo principal antes de abrir hilos en Gunicorn gthread (evita LookupError: unknown encoding: idna)
+codecs.lookup('idna')
+'localhost'.encode('idna')
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
 from sqlalchemy import event
@@ -24,6 +33,8 @@ from routes.loyalty import loyalty_bp
 from routes.colectivo import colectivo_bp
 from routes.closing import closing_bp
 from routes.utils import now_ni
+from migrate_db import run_schema_migrations, run_data_migrations
+from seed import seed_db
 
 
 def _get_lan_ip() -> str:
@@ -190,12 +201,10 @@ def create_app(config_name='default'):
             try:
                 with app.app_context():
                     db.create_all()
-                    from migrate_db import run_schema_migrations, run_data_migrations
                     schema_ok = run_schema_migrations()
                     if not schema_ok:
                         db.session.remove()
                         return False
-                    from seed import seed_db
                     seed_db()
                     run_data_migrations()
                     db.session.remove()
