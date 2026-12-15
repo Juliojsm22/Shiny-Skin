@@ -527,6 +527,16 @@ def update_estado(id):
     estado_anterior = order.estado
     user = get_current_user_obj()
 
+    recalc_totals = False
+    if 'descuento' in data and data.get('descuento') not in (None, ''):
+        try:
+            nuevo_desc = max(0.0, round(float(data.get('descuento') or 0), 2))
+        except (TypeError, ValueError):
+            return jsonify({'error': 'El descuento indicado no es válido.'}), 400
+        sub_actual = float(order.subtotal or 0)
+        order.descuento = min(sub_actual, nuevo_desc)
+        recalc_totals = True
+
     if 'costo_envio' in data and data.get('costo_envio') not in (None, ''):
         try:
             nuevo_envio = max(0.0, round(float(data.get('costo_envio') or 0), 2))
@@ -535,8 +545,13 @@ def update_estado(id):
         if order.metodo_entrega == 'retiro':
             nuevo_envio = 0.0
         order.costo_envio = nuevo_envio
+        recalc_totals = True
+
+    if recalc_totals:
         base_imp = max(0.0, round(float(order.subtotal or 0) - float(order.descuento or 0), 2))
-        order.total = round(base_imp + order.costo_envio + float(order.iva or 0), 2)
+        iva_rate = float(current_app.config.get('IVA_RATE', 0.0))
+        order.iva = round(base_imp * iva_rate, 2)
+        order.total = round(base_imp + float(order.costo_envio or 0) + order.iva, 2)
         if order.monto_pago_cliente is not None and float(order.monto_pago_cliente) > 0:
             order.cambio_entregar = max(0.0, round(float(order.monto_pago_cliente) - order.total, 2))
 

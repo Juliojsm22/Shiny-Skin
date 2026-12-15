@@ -1007,11 +1007,21 @@
           <input type="text" class="pos-input-sm" id="posClienteNombre" maxlength="100" placeholder="Nombre del cliente (opcional · Consumidor Final)" oninput="sanitizeFullNameInput(this)"/>
         </div>
 
-        <div id="posDiscountWrap" style="display:none;">
-          <div style="display:flex;align-items:center;gap:8px;">
-            <label style="font-size:0.76rem;font-weight:700;color:var(--pos-navy);white-space:nowrap;" id="posDiscountLbl">Descuento (%):</label>
-            <input type="number" class="pos-input-sm" id="posDiscountPct" min="0" max="50" step="1" value="0" oninput="renderTicket()"/>
+        <div id="posDiscountWrap" style="display:none;background:#f8fafc;border:1px solid #dbe4f0;border-radius:12px;padding:9px 10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+            <label style="font-size:0.75rem;font-weight:800;color:var(--pos-navy);margin:0;" id="posDiscountLbl">Descuento en venta</label>
+            <span id="posDiscountMaxBadge" style="font-size:0.68rem;font-weight:700;color:#0369a1;background:#e0f2fe;padding:2px 7px;border-radius:999px;">Máx. 20%</span>
           </div>
+          <div id="posDiscountPresets" class="quick-bills" style="margin-bottom:6px;"></div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <select class="pos-input-sm" id="posDiscountType" onchange="onPosDiscountTypeChange()" style="width:104px;flex:0 0 auto;font-weight:700;">
+              <option value="porcentaje">Porc. (%)</option>
+              <option value="monto">Monto (C$)</option>
+            </select>
+            <input type="number" class="pos-input-sm" id="posDiscountVal" min="0" max="100" step="0.5" value="0" placeholder="0" oninput="renderTicket()" style="flex:1;"/>
+          </div>
+          <input type="text" class="pos-input-sm" id="posDiscountNote" maxlength="100" placeholder="Motivo del descuento (opcional)" style="margin-top:6px;font-size:0.76rem;"/>
+          <div id="posDiscountCapHint" style="display:none;margin-top:5px;font-size:0.71rem;font-weight:700;color:#b45309;"></div>
         </div>
 
         <div>
@@ -1144,7 +1154,7 @@ let pinSubmitting = false;
 
 let colToken = sessionStorage.getItem(COL_TOKEN_KEY) || '';
 let colSeller = (() => { try { return JSON.parse(sessionStorage.getItem(COL_USER_KEY) || 'null'); } catch { return null; } })();
-let colConfig = { activo: true, permitir_descuentos: false, max_descuento_pct: 10, ver_ventas_hoy: false };
+let colConfig = { activo: true, permitir_descuentos: true, max_descuento_pct: 20, ver_ventas_hoy: false };
 
 let rawProducts = [];
 let groupedProducts = [];
@@ -1322,19 +1332,53 @@ async function enterWorkspace() {
 
 function applyPosConfig() {
   const discWrap = document.getElementById('posDiscountWrap');
-  const discLbl = document.getElementById('posDiscountLbl');
-  const discInput = document.getElementById('posDiscountPct');
+  const discBadge = document.getElementById('posDiscountMaxBadge');
+  const discPresets = document.getElementById('posDiscountPresets');
+  const discVal = document.getElementById('posDiscountVal');
+  const discNote = document.getElementById('posDiscountNote');
   if (colConfig && colConfig.permitir_descuentos) {
     discWrap.style.display = 'block';
-    const maxP = Number(colConfig.max_descuento_pct || 10);
-    discLbl.textContent = `Descuento (máx. ${maxP}%):`;
-    discInput.max = maxP;
+    const maxP = Math.max(0, Math.min(100, Number(colConfig.max_descuento_pct ?? 20)));
+    if (discBadge) discBadge.textContent = `Máx. ${maxP}%`;
+    if (discPresets) {
+      const steps = [0, 5, 10, 15, 20, 25, 30].filter(v => v === 0 || v <= maxP);
+      discPresets.innerHTML = steps.map(v =>
+        `<button type="button" class="bill-btn" onclick="setPosDiscountPreset(${v})">${v === 0 ? '0%' : `-${v}%`}</button>`
+      ).join('');
+    }
+    onPosDiscountTypeChange(false);
   } else {
     discWrap.style.display = 'none';
-    discInput.value = '0';
+    if (discVal) discVal.value = '0';
+    if (discNote) discNote.value = '';
   }
   const btnHoy = document.getElementById('btnMisVentasHoy');
   if (btnHoy) btnHoy.style.display = (colConfig && colConfig.ver_ventas_hoy) ? 'inline-flex' : 'none';
+}
+
+function setPosDiscountPreset(pct) {
+  const typeEl = document.getElementById('posDiscountType');
+  const valEl = document.getElementById('posDiscountVal');
+  if (typeEl) typeEl.value = 'porcentaje';
+  if (valEl) valEl.value = String(pct);
+  onPosDiscountTypeChange(true);
+}
+
+function onPosDiscountTypeChange(triggerRender = true) {
+  const typeEl = document.getElementById('posDiscountType');
+  const valEl = document.getElementById('posDiscountVal');
+  if (!typeEl || !valEl) return;
+  const maxP = Math.max(0, Math.min(100, Number(colConfig?.max_descuento_pct ?? 20)));
+  if (typeEl.value === 'porcentaje') {
+    valEl.max = String(maxP);
+    valEl.step = '0.5';
+    valEl.placeholder = `0 a ${maxP}%`;
+  } else {
+    valEl.removeAttribute('max');
+    valEl.step = '1';
+    valEl.placeholder = 'Monto en C$';
+  }
+  if (triggerRender) renderTicket();
 }
 
 function lockPos(noticeMsg = '') {
@@ -1668,7 +1712,13 @@ function clearCart() {
   cart = [];
   document.getElementById('posClienteNombre').value = '';
   document.getElementById('posCashInput').value = '';
-  document.getElementById('posDiscountPct').value = '0';
+  const dType = document.getElementById('posDiscountType');
+  const dVal = document.getElementById('posDiscountVal');
+  const dNote = document.getElementById('posDiscountNote');
+  if (dType) dType.value = 'porcentaje';
+  if (dVal) dVal.value = '0';
+  if (dNote) dNote.value = '';
+  onPosDiscountTypeChange(false);
   renderTicket();
 }
 
@@ -1681,14 +1731,32 @@ function setPayMethod(m) {
 
 function getTotals() {
   const subtotal = Math.round(cart.reduce((s, i) => s + i.precio * i.cantidad, 0) * 100) / 100;
+  const maxP = Math.max(0, Math.min(100, Number(colConfig?.max_descuento_pct ?? 20)));
+  const maxAllowedC = Math.round(subtotal * (maxP / 100) * 100) / 100;
+  let descType = 'porcentaje';
   let descPct = 0;
-  if (colConfig && colConfig.permitir_descuentos) {
-    const rawPct = parseFloat(document.getElementById('posDiscountPct').value) || 0;
-    descPct = Math.max(0, Math.min(Number(colConfig.max_descuento_pct || 10), rawPct));
+  let descuento = 0;
+  let capExceeded = false;
+
+  if (colConfig && colConfig.permitir_descuentos && subtotal > 0) {
+    descType = document.getElementById('posDiscountType')?.value || 'porcentaje';
+    const rawVal = Math.max(0, parseFloat(document.getElementById('posDiscountVal')?.value || '0') || 0);
+    if (descType === 'monto') {
+      if (rawVal > maxAllowedC + 0.01) {
+        capExceeded = true;
+        descuento = maxAllowedC;
+      } else {
+        descuento = Math.min(subtotal, Math.round(rawVal * 100) / 100);
+      }
+      descPct = subtotal > 0 ? Math.round((descuento / subtotal) * 1000) / 10 : 0;
+    } else {
+      if (rawVal > maxP) capExceeded = true;
+      descPct = Math.max(0, Math.min(maxP, rawVal));
+      descuento = Math.min(subtotal, Math.round(subtotal * (descPct / 100) * 100) / 100);
+    }
   }
-  const descuento = Math.round(subtotal * (descPct / 100) * 100) / 100;
   const total = Math.max(0, Math.round((subtotal - descuento) * 100) / 100);
-  return { subtotal, descPct, descuento, total };
+  return { subtotal, descType, descPct, descuento, maxP, maxAllowedC, capExceeded, total };
 }
 
 function setQuickBill(val) {
@@ -1726,11 +1794,26 @@ function renderTicket() {
       </div>`).join('');
   }
 
-  const { subtotal, descuento, total } = getTotals();
+  const { subtotal, descType, descPct, descuento, maxP, maxAllowedC, capExceeded, total } = getTotals();
   document.getElementById('totSub').textContent = formatCurrency(subtotal);
   document.getElementById('totDescRow').style.display = descuento > 0 ? 'flex' : 'none';
-  document.getElementById('totDesc').textContent = `-${formatCurrency(descuento)}`;
+  document.getElementById('totDesc').textContent = `-${formatCurrency(descuento)}${descPct > 0 ? ` (${descPct}%)` : ''}`;
   document.getElementById('totGrand').textContent = formatCurrency(total);
+
+  const capHintEl = document.getElementById('posDiscountCapHint');
+  if (capHintEl) {
+    if (capExceeded && subtotal > 0) {
+      capHintEl.style.display = 'block';
+      capHintEl.style.color = '#b45309';
+      capHintEl.textContent = `Tope máximo aplicado: ${maxP}% (${formatCurrency(maxAllowedC)} en esta venta).`;
+    } else if (descType === 'monto' && subtotal > 0 && colConfig?.permitir_descuentos) {
+      capHintEl.style.display = 'block';
+      capHintEl.style.color = '#475569';
+      capHintEl.textContent = `Tope permitido en esta venta: hasta ${formatCurrency(maxAllowedC)} (${maxP}%).`;
+    } else {
+      capHintEl.style.display = 'none';
+    }
+  }
 
   const vueltoEl = document.getElementById('vueltoPill');
   const rawCash = document.getElementById('posCashInput').value.trim();
@@ -1771,8 +1854,9 @@ function toggleMobileTicket(open) {
 async function submitColectivoSale() {
   if (!cart.length) return;
   const btn = document.getElementById('btnCobrar');
-  const { descPct, total } = getTotals();
+  const { descType, descPct, descuento, total } = getTotals();
   const cliente = document.getElementById('posClienteNombre').value.trim() || 'Consumidor Final';
+  const motivoDesc = (document.getElementById('posDiscountNote')?.value || '').trim();
   const rawCash = document.getElementById('posCashInput').value.trim();
   const montoRecibido = (payMethod === 'efectivo' && rawCash !== '') ? parseFloat(rawCash) : null;
 
@@ -1785,13 +1869,18 @@ async function submitColectivoSale() {
   btn.textContent = 'Procesando venta...';
 
   try {
+    const discountPayload = descuento > 0
+      ? (descType === 'monto'
+        ? { tipo_descuento: 'monto', descuento: descuento, ...(motivoDesc ? { motivo_descuento: motivoDesc } : {}) }
+        : { tipo_descuento: 'porcentaje', descuento_pct: descPct, ...(motivoDesc ? { motivo_descuento: motivoDesc } : {}) })
+      : {};
     const res = await colFetch('/colectivo/venta', {
       method: 'POST',
       body: JSON.stringify({
         nombre_cliente: cliente,
         metodo_pago: payMethod,
         monto_recibido: montoRecibido,
-        ...(descPct > 0 ? { descuento_pct: descPct } : {}),
+        ...discountPayload,
         items: cart.map(it => ({
           product_id: it.product_id,
           cantidad: it.cantidad,
@@ -1868,6 +1957,10 @@ function shareReceiptWhatsApp() {
     ``,
     ...(f.items || []).map(it => `• ${it.cantidad}x ${it.nombre_producto} — ${formatCurrency(it.subtotal)}`),
     ``,
+    ...(Number(f.descuento || 0) > 0 ? [
+      `Subtotal: ${formatCurrency(f.subtotal)}`,
+      `Descuento: -${formatCurrency(f.descuento)}`,
+    ] : []),
     `*TOTAL: ${formatCurrency(f.total)}* (${formatPaymentMethodLabel(f.metodo_pago)})`,
     `¡Gracias por preferir Shiny Skin!`
   ];

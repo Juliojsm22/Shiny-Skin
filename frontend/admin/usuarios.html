@@ -68,11 +68,11 @@
         <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid var(--admin-border);margin-bottom:16px;font-size:0.82rem;">
           <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;">
             <input type="checkbox" id="chkColDesc" onchange="saveColectivoPerms()"/>
-            Permitir descuentos en caja
+            Permitir descuentos en caja (% o C$)
           </label>
           <label id="colMaxDescWrap" style="display:none;align-items:center;gap:6px;">
-            <span>Máx. %:</span>
-            <input type="number" id="inpColMaxDesc" min="1" max="50" value="10" style="width:62px;padding:4px 8px;" class="admin-form-control" onchange="saveColectivoPerms()"/>
+            <span>Tope máx. %:</span>
+            <input type="number" id="inpColMaxDesc" min="1" max="100" value="20" style="width:66px;padding:4px 8px;" class="admin-form-control" onchange="saveColectivoPerms()"/>
           </label>
           <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;">
             <input type="checkbox" id="chkColVerHoy" onchange="saveColectivoPerms()"/>
@@ -300,7 +300,7 @@ async function loadColectivoAdmin() {
     document.getElementById('colectivoSellersBody').innerHTML = `<tr><td colspan="6" style="text-align:center;padding:20px;color:#f87171;">${escapeHtml(err.message || 'No se pudo cargar el módulo Colectivo')}</td></tr>`;
     return;
   }
-  const cfg = colectivoData.config || { activo: true, permitir_descuentos: false, max_descuento_pct: 10, ver_ventas_hoy: false };
+  const cfg = colectivoData.config || { activo: true, permitir_descuentos: true, max_descuento_pct: 20, ver_ventas_hoy: false };
   const res = colectivoData.resumen_hoy || {};
   const badge = document.getElementById('colStatusBadge');
   const toggleBtn = document.getElementById('btnToggleColPos');

@@ -19,8 +19,8 @@ colectivo_bp = Blueprint('colectivo', __name__)
 PIN_RE = re.compile(r'^\d{4,6}$')
 DEFAULT_COLECTIVO_CONFIG = {
     'activo': True,
-    'permitir_descuentos': False,
-    'max_descuento_pct': 10.0,
+    'permitir_descuentos': True,
+    'max_descuento_pct': 20.0,
     'ver_ventas_hoy': False,
 }
 
@@ -61,8 +61,8 @@ def get_colectivo_config() -> dict:
             parsed = json.loads(row.value)
             if isinstance(parsed, dict):
                 cfg['activo'] = bool(parsed.get('activo', True))
-                cfg['permitir_descuentos'] = bool(parsed.get('permitir_descuentos', False))
-                cfg['max_descuento_pct'] = max(0.0, min(50.0, float(parsed.get('max_descuento_pct', 10.0))))
+                cfg['permitir_descuentos'] = bool(parsed.get('permitir_descuentos', True))
+                cfg['max_descuento_pct'] = max(0.0, min(100.0, float(parsed.get('max_descuento_pct', 20.0))))
                 cfg['ver_ventas_hoy'] = bool(parsed.get('ver_ventas_hoy', False))
         except Exception:
             pass
@@ -72,8 +72,8 @@ def get_colectivo_config() -> dict:
 def save_colectivo_config(cfg: dict) -> dict:
     clean = {
         'activo': bool(cfg.get('activo', True)),
-        'permitir_descuentos': bool(cfg.get('permitir_descuentos', False)),
-        'max_descuento_pct': round(max(0.0, min(50.0, float(cfg.get('max_descuento_pct', 10.0)))), 1),
+        'permitir_descuentos': bool(cfg.get('permitir_descuentos', True)),
+        'max_descuento_pct': round(max(0.0, min(100.0, float(cfg.get('max_descuento_pct', 20.0)))), 1),
         'ver_ventas_hoy': bool(cfg.get('ver_ventas_hoy', False)),
     }
     row = db.session.get(SystemState, 'colectivo_config')
@@ -329,20 +329,45 @@ def registrar_venta_colectivo():
         ))
     subtotal = round(subtotal, 2)
 
-    # Descuento manual solo si Admin lo habilitó explícitamente
+    # Descuento manual en caja Colectivo (soporta porcentaje % o monto fijo en C$, respetando el tope Admin)
     descuento_monto = 0.0
-    tipo_descuento = 'porcentaje'
+    tipo_descuento = (data.get('tipo_descuento') or '').strip().lower()
     raw_desc_pct = 0.0
-    if data.get('descuento_pct') not in (None, '', 0, '0'):
+    raw_desc_amt = data.get('descuento') if data.get('descuento') not in (None, '') else data.get('descuento_monto')
+    has_pct = data.get('descuento_pct') not in (None, '', 0, '0')
+    has_amt = raw_desc_amt not in (None, '', 0, '0')
+
+    if tipo_descuento not in ('porcentaje', 'monto'):
+        tipo_descuento = 'monto' if (has_amt and not has_pct) else 'porcentaje'
+
+    desc_tag = ''
+    if (tipo_descuento == 'porcentaje' and has_pct) or (tipo_descuento == 'monto' and has_amt):
         if not cfg['permitir_descuentos'] and user.rol != 'admin':
             return jsonify({'error': 'Los descuentos manuales en caja están deshabilitados por Administración.'}), 403
-        try:
-            raw_desc_pct = max(0.0, float(data.get('descuento_pct') or 0))
-        except (TypeError, ValueError):
-            return jsonify({'error': 'Porcentaje de descuento inválido.'}), 400
-        if raw_desc_pct > cfg['max_descuento_pct'] and user.rol != 'admin':
-            return jsonify({'error': f'El descuento máximo permitido en caja es {cfg["max_descuento_pct"]:g}%.'}), 400
-        descuento_monto = round(subtotal * (raw_desc_pct / 100.0), 2)
+        max_pct_cfg = float(cfg.get('max_descuento_pct', 20.0))
+        if tipo_descuento == 'monto':
+            try:
+                amt_val = max(0.0, round(float(raw_desc_amt or 0), 2))
+            except (TypeError, ValueError):
+                return jsonify({'error': 'Monto de descuento inválido.'}), 400
+            descuento_monto = min(subtotal, amt_val)
+            max_allowed_c = round(subtotal * (max_pct_cfg / 100.0), 2)
+            if user.rol != 'admin' and descuento_monto > max_allowed_c + 0.05:
+                return jsonify({
+                    'error': f'El descuento máximo permitido en caja es {max_pct_cfg:g}% (hasta C$ {max_allowed_c:.2f} en esta venta).'
+                }), 400
+            if descuento_monto > 0:
+                desc_tag = f'[Desc: -C$ {descuento_monto:.2f}]'
+        else:
+            try:
+                raw_desc_pct = max(0.0, float(data.get('descuento_pct') or 0))
+            except (TypeError, ValueError):
+                return jsonify({'error': 'Porcentaje de descuento inválido.'}), 400
+            if raw_desc_pct > max_pct_cfg and user.rol != 'admin':
+                return jsonify({'error': f'El descuento máximo permitido en caja es {max_pct_cfg:g}%.'}), 400
+            descuento_monto = min(subtotal, round(subtotal * (raw_desc_pct / 100.0), 2))
+            if descuento_monto > 0:
+                desc_tag = f'[Desc: -{raw_desc_pct:g}%]'
 
     base_imponible = max(0.0, round(subtotal - descuento_monto, 2))
     iva_rate = float(current_app.config.get('IVA_RATE', 0.0))
@@ -365,7 +390,9 @@ def registrar_venta_colectivo():
     client = upsert_client(nombre_cliente)
     numero_factura = generar_numero_factura()
     notas = (data.get('notas') or '').strip()
-    notas_full = f'[Colectivo · {user.nombre}]' + (f' {notas}' if notas else '')
+    motivo_desc = (data.get('motivo_descuento') or '').strip()
+    extra_notes = ' · '.join(x for x in (desc_tag, motivo_desc, notas) if x)
+    notas_full = f'[Colectivo · {user.nombre}]' + (f' {extra_notes}' if extra_notes else '')
 
     invoice = Invoice(
         numero_factura=numero_factura,

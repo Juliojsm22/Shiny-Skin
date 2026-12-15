@@ -130,15 +130,63 @@
         </div>
       </div>
 
-      <!-- Selector de productos -->
+      <!-- Selector de productos con buscador y filtro -->
       <div style="margin-top:16px;padding:14px;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);border-radius:var(--radius-md);">
-        <label class="admin-form-label" style="margin-bottom:8px;display:block;">Agregar Productos al Pedido *</label>
-        <div class="pos-add-row" style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
-          <select class="admin-form-control" id="moProdSelect" style="flex:1;"></select>
-          <input class="admin-form-control" type="number" id="moProdQty" min="1" value="1" style="width:82px;" />
+        <div class="flex-between" style="margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+          <label class="admin-form-label" style="margin:0;">Agregar Productos al Pedido *</label>
+          <span id="moProdMatchInfo" style="font-size:0.74rem;color:rgba(255,255,255,0.58);"></span>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+          <input class="admin-form-control" type="search" id="moProdSearch" placeholder="Buscar por nombre, marca, SKU o tono..." oninput="filterManualProducts()" style="flex:1;min-width:190px;" autocomplete="off" />
+          <select class="admin-form-control" id="moProdLineFilter" onchange="filterManualProducts()" style="width:175px;flex:0 0 auto;">
+            <option value="">Todas las líneas</option>
+            <option value="navidad">Combos Navideños</option>
+            <option value="skincare">Skincare</option>
+            <option value="makeup">Makeup</option>
+            <option value="selfcare">Self-Care</option>
+          </select>
+        </div>
+        <div class="pos-add-row" style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+          <select class="admin-form-control" id="moProdSelect" onchange="onManualProductChange()" style="flex:1;min-width:200px;"></select>
+          <input class="admin-form-control" type="number" id="moProdQty" min="1" value="1" style="width:76px;" title="Cantidad" />
           <button type="button" class="btn-admin-primary" onclick="addManualItem()">+ Agregar</button>
         </div>
-        <div id="moItemsList" style="font-size:0.84rem;"></div>
+        <div id="moToneWrap" style="display:none;margin-bottom:10px;align-items:center;gap:8px;flex-wrap:wrap;">
+          <label class="admin-form-label" for="moProdTone" style="margin:0;font-size:0.74rem;color:#93c5fd;">Tono / Aroma:</label>
+          <select class="admin-form-control" id="moProdTone" style="flex:1;min-width:180px;"></select>
+        </div>
+        <div id="moItemsList" style="font-size:0.84rem;margin-top:6px;"></div>
+      </div>
+
+      <!-- Apartado de Descuento -->
+      <div style="margin-top:14px;padding:13px 14px;background:rgba(245,158,11,0.06);border:1px solid rgba(245,158,11,0.24);border-radius:var(--radius-md);">
+        <div class="flex-between" style="margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+          <label class="admin-form-label" style="margin:0;color:#fde68a;">Descuento en Pedido (opcional)</label>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">
+            <button type="button" class="btn-admin-secondary" style="padding:3px 8px;font-size:0.72rem;" onclick="setManualDiscountPreset('monto', 0)">Sin desc.</button>
+            <button type="button" class="btn-admin-secondary" style="padding:3px 8px;font-size:0.72rem;" onclick="setManualDiscountPreset('porcentaje', 5)">5%</button>
+            <button type="button" class="btn-admin-secondary" style="padding:3px 8px;font-size:0.72rem;" onclick="setManualDiscountPreset('porcentaje', 10)">10%</button>
+            <button type="button" class="btn-admin-secondary" style="padding:3px 8px;font-size:0.72rem;" onclick="setManualDiscountPreset('porcentaje', 15)">15%</button>
+            <button type="button" class="btn-admin-secondary" style="padding:3px 8px;font-size:0.72rem;" onclick="setManualDiscountPreset('porcentaje', 20)">20%</button>
+          </div>
+        </div>
+        <div class="admin-form-grid" style="gap:10px;">
+          <div class="admin-form-group" style="margin:0;">
+            <label class="admin-form-label" for="moDescTipo">Tipo de Descuento</label>
+            <select class="admin-form-control" id="moDescTipo" onchange="recalcManualTotal()">
+              <option value="monto">Monto fijo (C$)</option>
+              <option value="porcentaje">Porcentaje (%)</option>
+            </select>
+          </div>
+          <div class="admin-form-group" style="margin:0;">
+            <label class="admin-form-label" for="moDescVal" id="moDescValLabel">Valor del Descuento (C$)</label>
+            <input class="admin-form-control" type="number" min="0" step="0.01" id="moDescVal" value="0" placeholder="0" oninput="recalcManualTotal()" />
+          </div>
+          <div class="admin-form-group admin-form-full" style="margin:0;">
+            <label class="admin-form-label" for="moNotas">Motivo del descuento / Notas del pedido (opcional)</label>
+            <input class="admin-form-control" id="moNotas" maxlength="200" placeholder="Ej. Descuento cliente frecuente, entrega después de las 3 pm..." />
+          </div>
+        </div>
       </div>
 
       <div class="admin-form-grid" style="margin-top:14px;">
@@ -164,8 +212,8 @@
         </div>
       </div>
 
-      <div class="flex-between" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--admin-border);">
-        <div id="moTotalSummary" style="font-size:0.95rem;font-weight:700;color:#34d399;">Total: C$ 0.00</div>
+      <div class="flex-between" style="margin-top:18px;padding-top:14px;border-top:1px solid var(--admin-border);gap:12px;flex-wrap:wrap;">
+        <div id="moTotalSummary" style="font-size:0.9rem;font-weight:700;color:#34d399;line-height:1.45;">Total: C$ 0.00</div>
         <div style="display:flex;gap:10px;">
           <button type="button" class="btn-admin-secondary" onclick="document.getElementById('manualModal').classList.remove('active')">Cancelar</button>
           <button type="submit" class="btn-admin-primary" id="btnCreateManual">Crear Pedido</button>
@@ -379,6 +427,7 @@ function openOrderDetail(id) {
       <div style="background:rgba(255,255,255,0.04);padding:12px;border-radius:12px;">
         <div><strong>Pago:</strong> ${o.metodo_pago || '—'}</div>
         ${o.monto_pago_cliente ? `<div><strong>Paga con:</strong> ${formatCurrency(o.monto_pago_cliente)} · <strong>Cambio:</strong> <span style="color:#fbbf24;">${formatCurrency(o.cambio_entregar)}</span></div>` : ''}
+        ${Number(o.descuento || 0) > 0 ? `<div><strong>Descuento:</strong> <span style="color:#fbbf24;font-weight:700;">-${formatCurrency(o.descuento)}</span></div>` : ''}
         <div><strong>Envío:</strong> ${o.metodo_entrega === 'retiro'
           ? 'Sin costo (retiro)'
           : (Number(o.costo_envio || 0) > 0
@@ -419,6 +468,11 @@ function openOrderDetail(id) {
         <input class="admin-form-control" type="number" min="0" step="0.01" id="detEnvioInput" value="${Number(o.costo_envio || 0)}" placeholder="0 = gratis o por consultar" />
         <small style="color:rgba(255,255,255,0.5);font-size:0.72rem;">Al guardar se recalcula el total del pedido y el mensaje de WhatsApp.</small>
       </div>` : ''}
+      <div class="admin-form-group">
+        <label class="admin-form-label">Descuento Aplicado (C$)</label>
+        <input class="admin-form-control" type="number" min="0" step="0.01" id="detDescInput" value="${Number(o.descuento || 0)}" placeholder="0.00" />
+        <small style="color:rgba(255,255,255,0.5);font-size:0.72rem;">Descuento en córdobas (máx. subtotal ${formatCurrency(o.subtotal || 0)}).</small>
+      </div>
     </div>
 
     <div class="flex-between" style="flex-wrap:wrap;gap:10px;">
@@ -442,9 +496,13 @@ async function saveOrderChanges(orderId) {
   const estado = document.getElementById('detEstadoSel').value;
   const motorizado_id = document.getElementById('detMotoSel').value || null;
   const envioEl = document.getElementById('detEnvioInput');
+  const descEl = document.getElementById('detDescInput');
   const extra = { motorizado_id };
   if (envioEl) {
     extra.costo_envio = Math.max(0, parseFloat(envioEl.value) || 0);
+  }
+  if (descEl) {
+    extra.descuento = Math.max(0, parseFloat(descEl.value) || 0);
   }
   try {
     await api.pedidos.updateEstado(orderId, estado, extra);
@@ -471,6 +529,101 @@ async function quickInvoice(orderId, closeDet = false) {
 }
 
 // ---- Pedido Manual ----
+function _normSearchStr(val) {
+  return String(val || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+function getManualProductTones(prod) {
+  if (!prod) return [];
+  const st = prod.stock_tonos;
+  if (st && typeof st === 'object' && Object.keys(st).length > 0) {
+    return Object.entries(st)
+      .map(([name, info]) => {
+        const stock = (info && typeof info === 'object') ? Number(info.stock ?? (Number(info.fisico || 0) + Number(info.online || 0))) : Number(info || 0);
+        return { name, stock: Math.max(0, stock) };
+      })
+      .filter(t => t.stock > 0);
+  }
+  return [];
+}
+
+function filterManualProducts() {
+  const q = _normSearchStr(document.getElementById('moProdSearch')?.value || '');
+  const line = _normSearchStr(document.getElementById('moProdLineFilter')?.value || '');
+  const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+
+  const inStock = allProducts.filter(p => Number(p.stock || 0) > 0);
+  const filtered = inStock.filter(p => {
+    if (line) {
+      const pLine = _normSearchStr(p.linea || '');
+      const pCat = _normSearchStr(p.categoria || '');
+      if (line === 'navidad') {
+        if (pLine !== 'navidad' && !pCat.includes('combo') && !pCat.includes('navidad')) return false;
+      } else if (pLine !== line) {
+        return false;
+      }
+    }
+    if (!tokens.length) return true;
+    const hay = _normSearchStr([p.nombre, p.marca, p.sku, p.categoria, p.linea, p.tono, p.tamano].filter(Boolean).join(' '));
+    return tokens.every(tk => hay.includes(tk));
+  });
+
+  const sel = document.getElementById('moProdSelect');
+  const prevVal = sel ? sel.value : '';
+  const infoEl = document.getElementById('moProdMatchInfo');
+  if (infoEl) {
+    infoEl.textContent = tokens.length || line
+      ? `Mostrando ${filtered.length} de ${inStock.length} con stock`
+      : `${inStock.length} productos con stock`;
+  }
+
+  if (!filtered.length) {
+    sel.innerHTML = '<option value="">— Sin resultados para esta búsqueda —</option>';
+    onManualProductChange();
+    return;
+  }
+
+  sel.innerHTML = filtered.map(p =>
+    `<option value="${p.id}">${escapeHtml(p.nombre)} — ${formatCurrency(p.precio_final)} (Stock: ${p.stock})</option>`
+  ).join('');
+
+  if (prevVal && filtered.some(p => String(p.id) === String(prevVal))) {
+    sel.value = prevVal;
+  }
+  onManualProductChange();
+}
+
+function onManualProductChange() {
+  const pid = parseInt(document.getElementById('moProdSelect')?.value || '0');
+  const prod = allProducts.find(p => p.id == pid);
+  const wrap = document.getElementById('moToneWrap');
+  const toneSel = document.getElementById('moProdTone');
+  if (!wrap || !toneSel) return;
+
+  const tones = getManualProductTones(prod);
+  if (tones.length > 0) {
+    toneSel.innerHTML = tones.map(t =>
+      `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)} (Disp: ${t.stock})</option>`
+    ).join('');
+    wrap.style.display = 'flex';
+  } else {
+    toneSel.innerHTML = '';
+    wrap.style.display = 'none';
+  }
+}
+
+function setManualDiscountPreset(tipo, val) {
+  const tipoEl = document.getElementById('moDescTipo');
+  const valEl = document.getElementById('moDescVal');
+  if (tipoEl) tipoEl.value = tipo;
+  if (valEl) valEl.value = val;
+  recalcManualTotal();
+}
+
 function openManualOrderModal() {
   manualItems = [];
   document.getElementById('moNombre').value = '';
@@ -478,11 +631,14 @@ function openManualOrderModal() {
   document.getElementById('moDir').value = '';
   document.getElementById('moEnvio').value = 0;
   document.getElementById('moMontoCliente').value = '';
+  document.getElementById('moProdSearch').value = '';
+  document.getElementById('moProdLineFilter').value = '';
+  document.getElementById('moDescTipo').value = 'monto';
+  document.getElementById('moDescVal').value = 0;
+  document.getElementById('moNotas').value = '';
+  document.getElementById('moProdQty').value = 1;
 
-  const sel = document.getElementById('moProdSelect');
-  sel.innerHTML = allProducts.filter(p => p.stock > 0).map(p =>
-    `<option value="${p.id}">${p.nombre} — ${formatCurrency(p.precio_final)} (Stock: ${p.stock})</option>`
-  ).join('');
+  filterManualProducts();
 
   document.getElementById('moMotorizado').innerHTML = `<option value="">— Sin asignar aún —</option>` +
     motorizadosList.filter(m => m.activo !== false).map(m => `<option value="${m.id}">${m.nombre} (${m.empresa || ''})</option>`).join('');
@@ -495,23 +651,47 @@ function addManualItem() {
   const pid = parseInt(document.getElementById('moProdSelect').value);
   const qty = parseInt(document.getElementById('moProdQty').value) || 1;
   const prod = allProducts.find(p => p.id == pid);
-  if (!prod) return;
+  if (!prod) {
+    showToast('Selecciona un producto válido de la lista.', 'error');
+    return;
+  }
 
-  const existing = manualItems.find(i => i.product_id == pid);
-  const newQty = (existing ? existing.cantidad : 0) + qty;
-  if (newQty > prod.stock) {
+  const tones = getManualProductTones(prod);
+  const toneSel = document.getElementById('moProdTone');
+  const chosenTone = (tones.length > 0 && toneSel) ? (toneSel.value || '') : '';
+  const toneObj = chosenTone ? tones.find(t => t.name === chosenTone) : null;
+
+  const totalSameProd = manualItems.filter(i => i.product_id == pid).reduce((s, i) => s + i.cantidad, 0);
+  if (totalSameProd + qty > prod.stock) {
     showToast(`Stock insuficiente para ${prod.nombre} (máx: ${prod.stock})`, 'error');
     return;
   }
-  if (existing) existing.cantidad = newQty;
-  else manualItems.push({ product_id: prod.id, nombre: prod.nombre, precio: prod.precio_final, cantidad: qty });
+
+  const existing = manualItems.find(i => i.product_id == pid && (i.tono || '') === chosenTone);
+  const newToneQty = (existing ? existing.cantidad : 0) + qty;
+  if (toneObj && newToneQty > toneObj.stock) {
+    showToast(`Stock insuficiente para "${chosenTone}" (máx: ${toneObj.stock})`, 'error');
+    return;
+  }
+
+  if (existing) {
+    existing.cantidad = newToneQty;
+  } else {
+    manualItems.push({
+      product_id: prod.id,
+      nombre: prod.nombre,
+      tono: chosenTone,
+      precio: prod.precio_final,
+      cantidad: qty
+    });
+  }
 
   document.getElementById('moProdQty').value = 1;
   renderManualItems();
 }
 
-function removeManualItem(pid) {
-  manualItems = manualItems.filter(i => i.product_id != pid);
+function removeManualItem(idx) {
+  manualItems.splice(idx, 1);
   renderManualItems();
 }
 
@@ -520,16 +700,30 @@ function renderManualItems() {
   if (!manualItems.length) {
     box.innerHTML = '<div style="color:rgba(255,255,255,0.4);">Aún no has agregado productos al pedido.</div>';
   } else {
-    box.innerHTML = manualItems.map(i => `
-      <div class="flex-between" style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
-        <span>${i.cantidad} × ${i.nombre} (${formatCurrency(i.precio)})</span>
-        <div style="display:flex;align-items:center;gap:10px;">
+    box.innerHTML = manualItems.map((i, idx) => `
+      <div class="flex-between" style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06);gap:8px;">
+        <span>${i.cantidad} × ${escapeHtml(i.nombre)}${i.tono ? ` <span style="color:#93c5fd;font-size:0.76rem;">(${escapeHtml(i.tono)})</span>` : ''} (${formatCurrency(i.precio)})</span>
+        <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
           <strong>${formatCurrency(i.cantidad * i.precio)}</strong>
-          <button type="button" onclick="removeManualItem(${i.product_id})" style="color:#f87171;">✕</button>
+          <button type="button" onclick="removeManualItem(${idx})" style="color:#f87171;">✕</button>
         </div>
       </div>`).join('');
   }
   recalcManualTotal();
+}
+
+function computeManualTotals() {
+  const entrega = document.getElementById('moEntrega').value;
+  const sub = Math.round(manualItems.reduce((s, i) => s + i.precio * i.cantidad, 0) * 100) / 100;
+  const descTipo = document.getElementById('moDescTipo')?.value || 'monto';
+  let rawDescVal = Math.max(0, parseFloat(document.getElementById('moDescVal')?.value) || 0);
+  if (descTipo === 'porcentaje' && rawDescVal > 100) rawDescVal = 100;
+  const descuento = descTipo === 'porcentaje'
+    ? Math.min(sub, Math.round(sub * (rawDescVal / 100) * 100) / 100)
+    : Math.min(sub, Math.round(rawDescVal * 100) / 100);
+  const env = entrega === 'retiro' ? 0 : Math.max(0, Math.round((parseFloat(document.getElementById('moEnvio').value) || 0) * 100) / 100);
+  const tot = Math.max(0, Math.round((sub - descuento + env) * 100) / 100);
+  return { entrega, sub, descTipo, rawDescVal, descuento, env, tot };
 }
 
 function recalcManualTotal() {
@@ -537,12 +731,24 @@ function recalcManualTotal() {
   document.getElementById('moDirGroup').style.display = entrega === 'retiro' ? 'none' : 'flex';
   if (entrega === 'retiro') document.getElementById('moEnvio').value = 0;
 
-  const sub = manualItems.reduce((s, i) => s + i.precio * i.cantidad, 0);
-  const env = entrega === 'retiro' ? 0 : (parseFloat(document.getElementById('moEnvio').value) || 0);
-  const tot = sub + env;
+  const descTipo = document.getElementById('moDescTipo')?.value || 'monto';
+  const lbl = document.getElementById('moDescValLabel');
+  if (lbl) lbl.textContent = descTipo === 'porcentaje' ? 'Porcentaje de Descuento (%)' : 'Valor del Descuento (C$)';
+
+  const { sub, rawDescVal, descuento, env, tot } = computeManualTotals();
   const paga = parseFloat(document.getElementById('moMontoCliente').value) || 0;
   const vuelto = paga > tot ? ` · Vuelto: ${formatCurrency(paga - tot)}` : '';
-  document.getElementById('moTotalSummary').textContent = `Total: ${formatCurrency(tot)}${vuelto}`;
+
+  const parts = [];
+  if (descuento > 0 || env > 0) parts.push(`<span style="color:rgba(255,255,255,0.65);font-weight:500;">Sub: ${formatCurrency(sub)}</span>`);
+  if (descuento > 0) {
+    const pctTag = descTipo === 'porcentaje' ? ` (${rawDescVal}%)` : '';
+    parts.push(`<span style="color:#fbbf24;">Desc: -${formatCurrency(descuento)}${pctTag}</span>`);
+  }
+  if (env > 0) parts.push(`<span style="color:#93c5fd;">Envío: +${formatCurrency(env)}</span>`);
+  parts.push(`<span>Total: ${formatCurrency(tot)}${vuelto}</span>`);
+
+  document.getElementById('moTotalSummary').innerHTML = parts.join(' · ');
 }
 
 async function submitManualOrder(e) {
@@ -556,19 +762,27 @@ async function submitManualOrder(e) {
   const phoneCheck = validateNicaraguaPhone(document.getElementById('moTel').value, true, 'El teléfono / WhatsApp');
   if (!phoneCheck.valid) { showToast(phoneCheck.error, 'error'); return; }
 
-  const entrega = document.getElementById('moEntrega').value;
+  const { entrega, descTipo, rawDescVal, descuento, env } = computeManualTotals();
+  const rawNotas = (document.getElementById('moNotas')?.value || '').trim();
+  const descNote = descuento > 0
+    ? (descTipo === 'porcentaje' ? `[Descuento manual: -${rawDescVal}% (-${formatCurrency(descuento)})]` : `[Descuento manual: -${formatCurrency(descuento)}]`)
+    : '';
+  const notasFinal = [rawNotas, descNote].filter(Boolean).join(' · ');
+
   const payload = {
     nombre_cliente: nameCheck.value,
     telefono_cliente: phoneCheck.value,
     canal: document.getElementById('moCanal').value,
     metodo_entrega: entrega,
     direccion_entrega: entrega === 'retiro' ? 'Retiro en Concept Store' : document.getElementById('moDir').value.trim(),
-    costo_envio: entrega === 'retiro' ? 0 : (parseFloat(document.getElementById('moEnvio').value) || 0),
+    descuento: descuento,
+    costo_envio: env,
     metodo_pago: document.getElementById('moPago').value,
     monto_pago_cliente: parseFloat(document.getElementById('moMontoCliente').value) || null,
     motorizado_id: document.getElementById('moMotorizado').value || null,
+    notas: notasFinal,
     estado: 'confirmado',
-    items: manualItems.map(i => ({ product_id: i.product_id, cantidad: i.cantidad }))
+    items: manualItems.map(i => ({ product_id: i.product_id, cantidad: i.cantidad, tono: i.tono || '' }))
   };
 
   const btn = document.getElementById('btnCreateManual');

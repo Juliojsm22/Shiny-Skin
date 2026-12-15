@@ -1560,9 +1560,17 @@ async function handleLocalApi(method, path, body) {
       });
     }
     o.estado = nuevo;
+    let recalcOrder = false;
+    if (data.descuento !== undefined && data.descuento !== null && data.descuento !== '') {
+      o.descuento = Math.min(Number(o.subtotal || 0), Math.max(0, parseFloat(data.descuento) || 0));
+      recalcOrder = true;
+    }
     if (data.costo_envio !== undefined && data.costo_envio !== null && data.costo_envio !== '') {
       o.costo_envio = o.metodo_entrega === 'retiro' ? 0 : Math.max(0, parseFloat(data.costo_envio) || 0);
-      o.total = Math.max(0, Number(o.subtotal || 0) - Number(o.descuento || 0) + o.costo_envio + Number(o.iva || 0));
+      recalcOrder = true;
+    }
+    if (recalcOrder) {
+      o.total = Math.max(0, Number(o.subtotal || 0) - Number(o.descuento || 0) + Number(o.costo_envio || 0) + Number(o.iva || 0));
       if (o.monto_pago_cliente && Number(o.monto_pago_cliente) > 0) {
         o.cambio_entregar = Math.max(0, Number(o.monto_pago_cliente) - o.total);
       }

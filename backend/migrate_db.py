@@ -266,15 +266,29 @@ def run_data_migrations():
     # 6. Inicialización única de configuración y PIN inicial del POS Colectivo
     col_cfg = db.session.get(SystemState, 'colectivo_config')
     if not col_cfg:
-        db.session.add(SystemState(
+        col_cfg = SystemState(
             key='colectivo_config',
             value=json.dumps({
                 'activo': True,
-                'permitir_descuentos': False,
-                'max_descuento_pct': 10.0,
+                'permitir_descuentos': True,
+                'max_descuento_pct': 20.0,
                 'ver_ventas_hoy': False,
             }, ensure_ascii=False)
-        ))
+        )
+        db.session.add(col_cfg)
+    col_disc_mig = db.session.get(SystemState, 'colectivo_discounts_enabled_v1')
+    if not col_disc_mig:
+        try:
+            parsed_cfg = json.loads(col_cfg.value or '{}') if col_cfg else {}
+            if not isinstance(parsed_cfg, dict):
+                parsed_cfg = {}
+            parsed_cfg['permitir_descuentos'] = True
+            if float(parsed_cfg.get('max_descuento_pct', 10.0)) <= 10.0:
+                parsed_cfg['max_descuento_pct'] = 20.0
+            col_cfg.value = json.dumps(parsed_cfg, ensure_ascii=False)
+        except Exception:
+            pass
+        db.session.add(SystemState(key='colectivo_discounts_enabled_v1', value='done'))
     col_seed = db.session.get(SystemState, 'colectivo_pos_seed_v1')
     if not col_seed:
         has_any_pin = User.query.filter(User.pos_pin_hash.isnot(None)).first()
