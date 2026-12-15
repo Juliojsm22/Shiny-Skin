@@ -184,6 +184,9 @@ function render() {
       <div class="summary-line summary-total" style="border-bottom:none;padding-top:14px;margin-top:6px;border-top:2px solid var(--color-surface-3);">
         <span>Total productos</span><span class="summary-total-value">${formatCurrency(totalConDescuento)}</span>
       </div>
+      ${totalConDescuento >= 1500
+        ? `<div style="margin-top:10px;padding:9px 12px;border-radius:10px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.28);font-size:0.76rem;color:#065f46;font-weight:600;text-align:center;">Tu compra califica para envío a domicilio GRATIS</div>`
+        : `<div style="margin-top:10px;padding:9px 12px;border-radius:10px;background:rgba(180,83,9,0.08);border:1px solid rgba(180,83,9,0.2);font-size:0.75rem;color:#78350f;text-align:center;line-height:1.45;">Delivery a domicilio: costo a consultar según zona · Agrega <strong>${formatCurrency(1500 - totalConDescuento)}</strong> más para <strong>envío gratis</strong>.</div>`}
 
       ${loyCfg && loyCfg.activo ? (loyAcc ? `
       <div style="margin-top:14px;padding:11px 12px;background:linear-gradient(135deg,rgba(37,99,153,0.09),rgba(245,158,11,0.12));border:1px solid rgba(37,99,153,0.22);border-radius:12px;font-size:0.78rem;line-height:1.5;">
@@ -208,7 +211,7 @@ function render() {
       <a href="tienda.html" class="btn btn-ghost btn-sm" style="width:100%;margin-top:10px;justify-content:center;">← Agregar más productos</a>
       <div style="margin-top:18px;padding:12px;background:var(--color-surface-2);border-radius:var(--radius-md);font-size:0.78rem;color:var(--color-text-muted);text-align:center;line-height:1.6;">
         Retiro sin costo en Concept Store (Camino de Oriente)<br>
-        Delivery a domicilio · Pago contra entrega o transferencia
+        Delivery a domicilio (costo a consultar · gratis en compras mayores a C$ 1,500)
       </div>
     </div>
   </div>`;

@@ -144,7 +144,7 @@
       <div class="admin-form-grid" style="margin-top:14px;">
         <div class="admin-form-group">
           <label class="admin-form-label">Costo de Envío (C$)</label>
-          <input class="admin-form-control" type="number" min="0" step="0.01" id="moEnvio" value="100" oninput="recalcManualTotal()" />
+          <input class="admin-form-control" type="number" min="0" step="0.01" id="moEnvio" value="0" placeholder="0 = gratis o por consultar" oninput="recalcManualTotal()" />
         </div>
         <div class="admin-form-group">
           <label class="admin-form-label">Método de Pago</label>
@@ -379,7 +379,13 @@ function openOrderDetail(id) {
       <div style="background:rgba(255,255,255,0.04);padding:12px;border-radius:12px;">
         <div><strong>Pago:</strong> ${o.metodo_pago || '—'}</div>
         ${o.monto_pago_cliente ? `<div><strong>Paga con:</strong> ${formatCurrency(o.monto_pago_cliente)} · <strong>Cambio:</strong> <span style="color:#fbbf24;">${formatCurrency(o.cambio_entregar)}</span></div>` : ''}
-        <div><strong>Envío:</strong> ${formatCurrency(o.costo_envio || 0)}</div>
+        <div><strong>Envío:</strong> ${o.metodo_entrega === 'retiro'
+          ? 'Sin costo (retiro)'
+          : (Number(o.costo_envio || 0) > 0
+            ? formatCurrency(o.costo_envio)
+            : (Math.max(0, Number(o.subtotal || 0) - Number(o.descuento || 0)) >= 1500
+              ? '<span style="color:#34d399;font-weight:700;">Gratis (compra ≥ C$ 1,500)</span>'
+              : '<span style="color:#fbbf24;font-weight:700;">Por consultar según zona</span>'))}</div>
         <div style="font-size:1rem;margin-top:4px;"><strong>Total:</strong> <strong style="color:#34d399;">${formatCurrency(o.total)}</strong></div>
         ${(o.puntos_usados > 0 || o.puntos_ganados > 0) ? `
           <div style="margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,255,255,0.12);font-size:0.78rem;color:#fde68a;">
@@ -407,6 +413,12 @@ function openOrderDetail(id) {
         <label class="admin-form-label">Motorizado Asignado (HU-09)</label>
         <select class="admin-form-control" id="detMotoSel">${motoOptions}</select>
       </div>
+      ${o.metodo_entrega !== 'retiro' ? `
+      <div class="admin-form-group">
+        <label class="admin-form-label">Costo de Delivery Cotizado (C$)</label>
+        <input class="admin-form-control" type="number" min="0" step="0.01" id="detEnvioInput" value="${Number(o.costo_envio || 0)}" placeholder="0 = gratis o por consultar" />
+        <small style="color:rgba(255,255,255,0.5);font-size:0.72rem;">Al guardar se recalcula el total del pedido y el mensaje de WhatsApp.</small>
+      </div>` : ''}
     </div>
 
     <div class="flex-between" style="flex-wrap:wrap;gap:10px;">
@@ -429,8 +441,13 @@ function openOrderDetail(id) {
 async function saveOrderChanges(orderId) {
   const estado = document.getElementById('detEstadoSel').value;
   const motorizado_id = document.getElementById('detMotoSel').value || null;
+  const envioEl = document.getElementById('detEnvioInput');
+  const extra = { motorizado_id };
+  if (envioEl) {
+    extra.costo_envio = Math.max(0, parseFloat(envioEl.value) || 0);
+  }
   try {
-    await api.pedidos.updateEstado(orderId, estado, { motorizado_id });
+    await api.pedidos.updateEstado(orderId, estado, extra);
     if (estado !== 'pendiente' && typeof dismissOrderAlertCard === 'function') dismissOrderAlertCard(orderId, true);
     showToast('Pedido actualizado correctamente', 'success');
     document.getElementById('detailModal').classList.remove('active');
@@ -459,7 +476,7 @@ function openManualOrderModal() {
   document.getElementById('moNombre').value = '';
   document.getElementById('moTel').value = '';
   document.getElementById('moDir').value = '';
-  document.getElementById('moEnvio').value = 100;
+  document.getElementById('moEnvio').value = 0;
   document.getElementById('moMontoCliente').value = '';
 
   const sel = document.getElementById('moProdSelect');

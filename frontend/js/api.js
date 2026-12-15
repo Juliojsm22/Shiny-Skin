@@ -307,12 +307,19 @@ function buildOrderWhatsAppMessage(o) {
   const envio = Number(o.costo_envio || 0);
   const total = Number(o.total || 0);
   const isRetiro = o.metodo_entrega === 'retiro';
+  const subNeto = Math.max(0, subtotal - descuento);
+  const envioPending = !isRetiro && envio === 0 && subNeto < 1500;
+  const envioText = isRetiro
+    ? '*Sin costo (retiro en tienda)*'
+    : (envio > 0
+      ? formatCurrency(envio)
+      : (subNeto >= 1500 ? '*GRATIS (compra mayor a C$ 1,500)*' : '*Por consultar según dirección*'));
 
   const pagoLines = [
     `- Subtotal: ${formatCurrency(subtotal)}`,
     ...(descuento > 0 ? [`- Descuento aplicado: *-${formatCurrency(descuento)}*`] : []),
-    `- Envío: ${envio === 0 ? '*GRATIS*' : formatCurrency(envio)}`,
-    `- *TOTAL: ${formatCurrency(total)}*`,
+    `- Envío: ${envioText}`,
+    `- *${envioPending ? 'TOTAL PRODUCTOS' : 'TOTAL'}: ${formatCurrency(total)}*${envioPending ? ' (+ delivery por consultar)' : ''}`,
     `- Método de pago: ${formatPaymentMethodLabel(o.metodo_pago)}`
   ];
 
@@ -1487,7 +1494,7 @@ async function handleLocalApi(method, path, body) {
       desc = Math.round(subtotal * Number(promo.porcentaje)) / 100;
     }
     const base = Math.max(0, subtotal - desc);
-    const envio = data.metodo_entrega === 'retiro' ? 0 : (data.costo_envio !== undefined ? (parseFloat(data.costo_envio) || 0) : (base >= 1500 ? 0 : 100));
+    const envio = data.metodo_entrega === 'retiro' ? 0 : (data.costo_envio !== undefined ? (parseFloat(data.costo_envio) || 0) : 0);
     const total = Math.max(0, base + envio);
     const pagoCli = parseFloat(data.monto_pago_cliente) || null;
     const cambio = pagoCli && pagoCli >= total ? pagoCli - total : 0;
@@ -1553,6 +1560,13 @@ async function handleLocalApi(method, path, body) {
       });
     }
     o.estado = nuevo;
+    if (data.costo_envio !== undefined && data.costo_envio !== null && data.costo_envio !== '') {
+      o.costo_envio = o.metodo_entrega === 'retiro' ? 0 : Math.max(0, parseFloat(data.costo_envio) || 0);
+      o.total = Math.max(0, Number(o.subtotal || 0) - Number(o.descuento || 0) + o.costo_envio + Number(o.iva || 0));
+      if (o.monto_pago_cliente && Number(o.monto_pago_cliente) > 0) {
+        o.cambio_entregar = Math.max(0, Number(o.monto_pago_cliente) - o.total);
+      }
+    }
     if (data.motorizado_id !== undefined) {
       const m = data.motorizado_id ? db.motorizados.find(x => Number(x.id) === Number(data.motorizado_id)) : null;
       o.motorizado_id = m ? m.id : null;

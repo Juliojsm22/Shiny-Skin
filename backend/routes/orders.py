@@ -23,7 +23,7 @@ import string
 orders_bp = Blueprint('orders', __name__)
 
 FREE_SHIPPING_THRESHOLD = 1500.0
-STANDARD_SHIPPING_COST = 100.0
+STANDARD_SHIPPING_COST = 0.0  # Delivery a consultar según zona (< C$ 1,500); gratis >= C$ 1,500
 
 
 def generar_numero_pedido():
@@ -526,6 +526,19 @@ def update_estado(id):
 
     estado_anterior = order.estado
     user = get_current_user_obj()
+
+    if 'costo_envio' in data and data.get('costo_envio') not in (None, ''):
+        try:
+            nuevo_envio = max(0.0, round(float(data.get('costo_envio') or 0), 2))
+        except (TypeError, ValueError):
+            return jsonify({'error': 'El costo de envío indicado no es válido.'}), 400
+        if order.metodo_entrega == 'retiro':
+            nuevo_envio = 0.0
+        order.costo_envio = nuevo_envio
+        base_imp = max(0.0, round(float(order.subtotal or 0) - float(order.descuento or 0), 2))
+        order.total = round(base_imp + order.costo_envio + float(order.iva or 0), 2)
+        if order.monto_pago_cliente is not None and float(order.monto_pago_cliente) > 0:
+            order.cambio_entregar = max(0.0, round(float(order.monto_pago_cliente) - order.total, 2))
 
     if 'motorizado_id' in data:
         mid = data.get('motorizado_id')

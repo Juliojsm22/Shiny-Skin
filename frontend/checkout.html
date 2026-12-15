@@ -72,7 +72,7 @@
                 <input type="radio" name="entrega" value="domicilio" checked onchange="updateDeliveryMode()" style="margin-top:4px;flex-shrink:0;"/>
                 <div style="min-width:0;">
                   <div style="font-weight:700;font-size:0.88rem;color:var(--color-primary-darker);">Envío a domicilio</div>
-                  <div style="font-size:0.76rem;color:var(--color-text-muted);">Managua C$ 100 (Gratis en compras mayores a C$ 1,500)</div>
+                  <div style="font-size:0.76rem;color:var(--color-text-muted);">Costo a consultar según zona (Gratis en compras mayores a C$ 1,500)</div>
                 </div>
               </label>
               <label id="optRetiro" style="display:flex;align-items:flex-start;gap:10px;padding:13px;border:1.5px solid var(--color-surface-3);border-radius:var(--radius-md);cursor:pointer;background:#ffffff;min-width:0;width:100%;">
@@ -213,10 +213,14 @@ function getTotals() {
     selectedRedeemBlocks = 0;
   }
 
+  const FREE_SHIPPING_MIN = 1500;
   const descuento = Math.round((descuentoCupon + descuentoPuntos) * 100) / 100;
   const subConDesc = Math.max(0, Math.round((subtotal - descuento) * 100) / 100);
   const entrega = document.querySelector('input[name="entrega"]:checked')?.value || 'domicilio';
-  const costoEnvio = entrega === 'retiro' ? 0 : (subConDesc >= 1500 ? 0 : 100);
+  const envioGratis = entrega === 'retiro' || subConDesc >= FREE_SHIPPING_MIN;
+  const envioPorConsultar = entrega === 'domicilio' && subConDesc < FREE_SHIPPING_MIN;
+  const faltanEnvioGratis = Math.max(0, Math.round((FREE_SHIPPING_MIN - subConDesc) * 100) / 100);
+  const costoEnvio = 0;
   const total = Math.round((subConDesc + costoEnvio) * 100) / 100;
   const puntosGanar = (loyCfg && loyCfg.activo && typeof estimatePointsForCordobas === 'function')
     ? estimatePointsForCordobas(subConDesc, loyCfg)
@@ -225,7 +229,7 @@ function getTotals() {
   return {
     cart, subtotal, storePromo, coupon, descuentoCupon,
     descuentoPuntos, puntosUsados, maxRedeemBlocks,
-    descuento, subConDesc, entrega, costoEnvio, total, puntosGanar
+    descuento, subConDesc, entrega, costoEnvio, envioGratis, envioPorConsultar, faltanEnvioGratis, total, puntosGanar
   };
 }
 
@@ -273,7 +277,7 @@ function renderSummary() {
   const {
     cart, subtotal, storePromo, coupon, descuentoCupon,
     descuentoPuntos, puntosUsados, maxRedeemBlocks,
-    descuento, entrega, costoEnvio, total, puntosGanar
+    descuento, subConDesc, entrega, costoEnvio, envioGratis, envioPorConsultar, faltanEnvioGratis, total, puntosGanar
   } = getTotals();
   if (cart.length === 0 && document.getElementById('confirmSection').style.display === 'none') {
     window.location = 'carrito.html';
@@ -294,7 +298,7 @@ function renderSummary() {
   const cambioEl = document.getElementById('cambioPreview');
   if (cambioEl) {
     if (montoPago > 0 && montoPago >= total) {
-      cambioEl.textContent = `Cambio a entregarte: ${formatCurrency(montoPago - total)}`;
+      cambioEl.textContent = `Cambio a entregarte: ${formatCurrency(montoPago - total)}${envioPorConsultar ? ' (sin incluir delivery a consultar)' : ''}`;
       cambioEl.style.color = 'var(--color-success)';
     } else if (montoPago > 0 && montoPago < total) {
       cambioEl.textContent = `El monto ingresado es menor al total (${formatCurrency(total)})`;
@@ -382,11 +386,20 @@ function renderSummary() {
     ${descuentoPuntos > 0 ? `<div class="summary-line" style="color:var(--color-success);font-weight:700;"><span>Canje Club Shiny (-${puntosUsados} pts)</span><span>-${formatCurrency(descuentoPuntos)}</span></div>` : ''}
     <div class="summary-line">
       <span>${entrega === 'retiro' ? 'Retiro en tienda' : 'Costo de envío'}</span>
-      <span style="color:${costoEnvio === 0 ? 'var(--color-success)' : 'var(--color-text)'};font-weight:600;">${costoEnvio === 0 ? 'Gratis' : formatCurrency(costoEnvio)}</span>
+      ${entrega === 'retiro'
+        ? `<span style="color:var(--color-success);font-weight:700;">Gratis</span>`
+        : (envioGratis
+          ? `<span style="color:var(--color-success);font-weight:700;">Gratis (compra ≥ C$ 1,500)</span>`
+          : `<span style="color:#b45309;font-weight:700;">A consultar según zona</span>`)}
     </div>
     <div class="summary-line summary-total" style="border-top:2px solid var(--color-surface-3);padding-top:12px;margin-top:6px;border-bottom:none;">
-      <span>Total Final</span><span class="summary-total-value">${formatCurrency(total)}</span>
-    </div>`;
+      <span>${envioPorConsultar ? 'Total productos' : 'Total Final'}</span><span class="summary-total-value">${formatCurrency(total)}</span>
+    </div>
+    ${envioPorConsultar ? `
+    <div style="margin-top:8px;padding:9px 11px;border-radius:10px;background:rgba(180,83,9,0.08);border:1px solid rgba(180,83,9,0.22);font-size:0.75rem;color:#78350f;line-height:1.45;">
+      El costo del delivery se consulta y confirma por WhatsApp según tu ubicación.
+      ${faltanEnvioGratis > 0 ? `Te faltan <strong>${formatCurrency(faltanEnvioGratis)}</strong> para <strong>envío gratis</strong>.` : ''}
+    </div>` : ''}`;
 }
 
 async function placeOrder(e) {
@@ -489,9 +502,16 @@ async function placeOrder(e) {
   const subWA = createdOrder?.subtotal ?? subtotal;
   const descWA = createdOrder?.descuento ?? descuento ?? 0;
   const envWA = createdOrder?.costo_envio ?? costoEnvio ?? 0;
+  const subNetoWA = Math.max(0, subWA - descWA);
+  const envioPendingWA = entrega !== 'retiro' && envWA === 0 && subNetoWA < 1500;
+  const envioLabelWA = entrega === 'retiro'
+    ? '*Sin costo (retiro en tienda)*'
+    : (envWA > 0
+      ? formatCurrency(envWA)
+      : (subNetoWA >= 1500 ? '*GRATIS (compra mayor a C$ 1,500)*' : '*A consultar según dirección*'));
   const pagoWA = typeof formatPaymentMethodLabel === 'function' ? formatPaymentMethodLabel(pago) : pago;
   const vueltoLine = (orderData.monto_pago_cliente && orderData.monto_pago_cliente >= finalTotal)
-    ? `\n- Paga con: ${formatCurrency(orderData.monto_pago_cliente)} (Vuelto: *${formatCurrency(orderData.monto_pago_cliente - finalTotal)}*)`
+    ? `\n- Paga con: ${formatCurrency(orderData.monto_pago_cliente)} (Vuelto: *${formatCurrency(orderData.monto_pago_cliente - finalTotal)}*${envioPendingWA ? ' sin incluir delivery' : ''})`
     : '';
   const msgWA = [
     '*NUEVO PEDIDO - SHINY SKIN*',
@@ -509,8 +529,8 @@ async function placeOrder(e) {
     '*RESUMEN:*',
     `- Subtotal: ${formatCurrency(subWA)}`,
     ...(descWA > 0 ? [`- Descuento${coupon ? ` (${coupon.code})` : ''}: *-${formatCurrency(descWA)}*`] : []),
-    `- Envío: ${envWA === 0 ? '*GRATIS*' : formatCurrency(envWA)}`,
-    `- *TOTAL: ${formatCurrency(finalTotal)}*`,
+    `- Envío: ${envioLabelWA}`,
+    `- *${envioPendingWA ? 'TOTAL PRODUCTOS' : 'TOTAL'}: ${formatCurrency(finalTotal)}*${envioPendingWA ? ' (+ delivery a consultar)' : ''}`,
     `- Pago: ${pagoWA}${vueltoLine}`,
     ...(orderData.notas ? [`- Notas: ${orderData.notas}`] : ''),
     '================================',
