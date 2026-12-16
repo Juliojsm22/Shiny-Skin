@@ -846,6 +846,7 @@ let _siscoPushState = {
   endpoint: '',
   totalDevices: 0,
   myDevices: [],
+  lastErrorHelp: '',
   reminderConfig: { enabled: true, interval_minutes: 10, max_reminders: 12 },
 };
 
@@ -998,13 +999,33 @@ function renderMobilePushPromptBar() {
   `;
 }
 
+async function _diagnosePushServiceError(err) {
+  const raw = String(err?.message || err || '');
+  const ua = navigator.userAgent || '';
+  let isBrave = false;
+  try { isBrave = Boolean(navigator.brave && await navigator.brave.isBrave()); } catch {}
+  const isInApp = /FBAN|FBAV|Instagram|WhatsApp|Line\/|MicroMessenger/i.test(ua);
+
+  if (isBrave) {
+    return 'Estás usando Brave, que bloquea el servicio Push de Google por defecto. Ábrelo en Google Chrome o activa en Brave: Configuración → Privacidad → "Usar servicios de Google para mensajería push".';
+  }
+  if (isInApp) {
+    return 'Abriste el enlace dentro del navegador de WhatsApp/Instagram. Toca el menú (⋮) → "Abrir en Chrome" y vuelve a activar las alertas ahí.';
+  }
+  if (/push service error|registration failed/i.test(raw)) {
+    return 'El navegador no pudo conectarse al servicio Push de Android (FCM). Verifica: 1) No estar en modo Incógnito, 2) Usar Google Chrome (no Brave/Opera/navegador interno), 3) Desactivar VPN o bloqueadores de DNS (AdGuard/NextDNS) y verificar que Servicios de Google Play esté actualizado.';
+  }
+  return raw || 'No se pudieron activar las notificaciones push en este dispositivo.';
+}
+
 async function enableMobilePushNotifications() {
+  _siscoPushState.lastErrorHelp = '';
   if (!window.isSecureContext) {
     showToast('Las notificaciones push requieren abrir la web en HTTPS (ej. tu link de Render).', 'error');
     return;
   }
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined') {
-    showToast('Este navegador no soporta Web Push. Abre el panel en Chrome en Android.', 'error');
+    showToast('Este navegador no soporta Web Push. Abre el panel en Google Chrome en Android.', 'error');
     return;
   }
 
@@ -1023,11 +1044,16 @@ async function enableMobilePushNotifications() {
       return;
     }
 
-    const reg = _siscoSwReg || await navigator.serviceWorker.register('/sw.js', { scope: '/' });
-    await navigator.serviceWorker.ready;
+    // Asegurar registro y esperar a que el Service Worker esté 100% ACTIVO antes de suscribir
+    await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    const reg = await navigator.serviceWorker.ready;
     _siscoSwReg = reg;
 
     const appServerKey = _urlBase64ToUint8Array(_siscoPushState.vapidPublicKey);
+    if (appServerKey.length !== 65 || appServerKey[0] !== 4) {
+      throw new Error('La llave pública VAPID del servidor tiene formato inválido.');
+    }
+
     let sub = await reg.pushManager.getSubscription();
     if (sub) {
       const existingKeyBuf = sub.options && sub.options.applicationServerKey;
@@ -1048,21 +1074,45 @@ async function enableMobilePushNotifications() {
         }
       }
     }
+
     if (!sub) {
-      sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: appServerKey,
-      });
+      try {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: appServerKey,
+        });
+      } catch (firstErr) {
+        // Reintento único automático si el servicio FCM tuvo un fallo transitorio o registro previo corrupto
+        if (/push service error|registration failed/i.test(String(firstErr?.message || ''))) {
+          try {
+            const stale = await reg.pushManager.getSubscription();
+            if (stale) await stale.unsubscribe();
+          } catch {}
+          await new Promise(r => setTimeout(r, 700));
+          sub = await reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: appServerKey,
+          });
+        } else {
+          throw firstErr;
+        }
+      }
       await api.push.subscribe({ subscription: sub.toJSON() });
     }
 
+    _siscoPushState.lastErrorHelp = '';
     await refreshSiscoPushState(false);
     showToast('¡Listo! Este celular recibirá alertas de pedidos pendientes incluso con pantalla bloqueada.', 'success');
     if (document.getElementById('siscoConnModal')?.classList.contains('active')) {
       openRealtimeConfigModal();
     }
   } catch (err) {
-    showToast(err?.message || 'No se pudieron activar las notificaciones push en este dispositivo.', 'error');
+    const helpMsg = await _diagnosePushServiceError(err);
+    _siscoPushState.lastErrorHelp = helpMsg;
+    showToast(helpMsg, 'error');
+    if (document.getElementById('siscoConnModal')?.classList.contains('active')) {
+      openRealtimeConfigModal();
+    }
   }
 }
 
@@ -1246,6 +1296,7 @@ async function openRealtimeConfigModal() {
       <div style="font-size:0.78rem;color:rgba(255,255,255,0.82);margin-bottom:10px;line-height:1.5;">
         Actívalo en tu celular Android para recibir notificaciones como una app normal (sonido + vibración en pantalla bloqueada) cada vez que haya un pedido pendiente.${notifPerm === 'denied' ? '<br><strong style="color:#fca5a5;">El permiso está bloqueado en Chrome:</strong> toca el candado junto a la URL → Permisos → Notificaciones → Permitir.' : ''}
       </div>
+      ${ps.lastErrorHelp ? `<div style="margin-bottom:10px;padding:9px 11px;border-radius:9px;background:rgba(239,68,68,0.14);border:1px solid rgba(248,113,113,0.4);font-size:0.76rem;color:#fecaca;line-height:1.45;">${escapeHtml(ps.lastErrorHelp)}</div>` : ''}
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" class="btn-admin-primary" onclick="enableMobilePushNotifications()">${uiIcon('bell', 14)} Activar Notificaciones Push en este Celular</button>
         ${!isStandalone ? `<button type="button" class="btn-admin-secondary" onclick="promptInstallSiscoApp()">Instalar App en Android</button>` : ''}
