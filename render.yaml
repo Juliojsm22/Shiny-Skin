@@ -40,3 +40,10 @@ services:
       #   sync: false
       # - key: MAIL_FROM
       #   value: "Shiny Skin <notificaciones@tudominio.com>"
+      # Web Push (opcional: si no se definen, SISCO genera y persiste llaves VAPID automáticamente en PostgreSQL)
+      # - key: VAPID_PUBLIC_KEY
+      #   sync: false
+      # - key: VAPID_PRIVATE_KEY
+      #   sync: false
+      # - key: VAPID_SUBJECT
+      #   value: "mailto:admin@shinyskin.ni"

@@ -32,7 +32,9 @@ from routes.promotions import promotions_bp
 from routes.loyalty import loyalty_bp
 from routes.colectivo import colectivo_bp
 from routes.closing import closing_bp
+from routes.push import push_bp
 from routes.utils import now_ni
+from push_service import start_pending_order_reminder_worker
 from migrate_db import run_schema_migrations, run_data_migrations
 from seed import seed_db
 
@@ -91,6 +93,7 @@ def create_app(config_name='default'):
     app.register_blueprint(loyalty_bp, url_prefix='/api/puntos')
     app.register_blueprint(colectivo_bp, url_prefix='/api/colectivo')
     app.register_blueprint(closing_bp, url_prefix='/api/cierre')
+    app.register_blueprint(push_bp, url_prefix='/api/push')
 
     # Manejadores de errores amigables en JSON para rutas API (NFR-0010)
     @app.errorhandler(404)
@@ -128,7 +131,7 @@ def create_app(config_name='default'):
             'realtime_sse': True,
             'sse_clients': order_event_bus.subscriber_count,
             'server_time': now_ni().isoformat(),
-            'modulos': ['auth', 'productos', 'inventario', 'pedidos', 'facturas', 'clientes', 'gastos', 'compras', 'cierre', 'dashboard', 'promocion', 'puntos']
+            'modulos': ['auth', 'productos', 'inventario', 'pedidos', 'facturas', 'clientes', 'gastos', 'compras', 'cierre', 'dashboard', 'promocion', 'puntos', 'push']
         })
 
     # Evitar que buscadores (Google/Bing) indexen accesos internos de Administración y Caja Colectivo
@@ -171,6 +174,20 @@ def create_app(config_name='default'):
         if os.path.isfile(candidate):
             return send_from_directory(upload_dir, safe_name)
         return '', 404
+
+    # Service Worker y Web App Manifest en la raíz para PWA + Web Push móvil
+    @app.route('/sw.js')
+    def serve_service_worker():
+        resp = send_from_directory(frontend_dir, 'sw.js', mimetype='application/javascript')
+        resp.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+        resp.headers['Service-Worker-Allowed'] = '/'
+        return resp
+
+    @app.route('/manifest.webmanifest')
+    def serve_web_manifest():
+        resp = send_from_directory(frontend_dir, 'manifest.webmanifest', mimetype='application/manifest+json')
+        resp.headers['Cache-Control'] = 'no-cache'
+        return resp
 
     # Servir archivos del frontend (tienda pública + panel admin)
     @app.route('/', defaults={'path': ''})
@@ -293,6 +310,9 @@ def create_app(config_name='default'):
         _start_background_bootstrap()
     elif not _run_db_bootstrap(wait_timeout=15.0):
         _start_background_bootstrap()
+
+    # Worker ligero en segundo plano para recordatorios Web Push de pedidos pendientes sin confirmar
+    start_pending_order_reminder_worker(app)
 
     @app.before_request
     def _ensure_db_ready_before_api():

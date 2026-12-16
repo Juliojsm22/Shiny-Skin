@@ -10,7 +10,7 @@ from catalog_data import (
 from christmas_combos_data import CATALOG_HOLIDAY_SYNC_VERSION
 
 
-SCHEMA_MIGRATIONS_VERSION = '2026-schema-v3'
+SCHEMA_MIGRATIONS_VERSION = '2026-schema-v4'
 DATA_MIGRATIONS_VERSION = '2026-data-v11'
 
 
@@ -71,6 +71,8 @@ def run_schema_migrations() -> bool:
             ('descuento_puntos', 'FLOAT DEFAULT 0'),
             ('puntos_ganados', 'INTEGER DEFAULT 0'),
             ('puntos_acreditados', 'BOOLEAN DEFAULT FALSE'),
+            ('last_push_reminder_at', 'TIMESTAMP'),
+            ('push_reminders_sent', 'INTEGER DEFAULT 0'),
         ],
         'invoices': [
             ('client_id', 'INTEGER'),
@@ -87,6 +89,8 @@ def run_schema_migrations() -> bool:
             ('descuento_puntos', 'FLOAT DEFAULT 0'),
             ('puntos_ganados', 'INTEGER DEFAULT 0'),
             ('puntos_acreditados', 'BOOLEAN DEFAULT FALSE'),
+            ('last_push_reminder_at', 'TIMESTAMP'),
+            ('push_reminders_sent', 'INTEGER DEFAULT 0'),
         ],
         'loyalty_config': [
             ('puntos_bienvenida', 'INTEGER DEFAULT 100'),

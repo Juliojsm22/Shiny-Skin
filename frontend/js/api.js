@@ -2456,6 +2456,15 @@ const api = {
     deleteVendedora:   (id)       => api.delete(`/colectivo/admin/vendedoras/${id}`, true),
   },
 
+  // ---- Notificaciones Web Push Nativo (Android / iOS PWA / Desktop) ----
+  push: {
+    config:               ()     => api.get('/push/config', true),
+    subscribe:            (data) => api.post('/push/subscribe', data, true),
+    unsubscribe:          (data) => api.post('/push/unsubscribe', data, true),
+    test:                 (data) => api.post('/push/test', data || {}, true),
+    updateReminderConfig: (data) => api.put('/push/reminder-config', data, true),
+  },
+
   // ---- Cierre de Mes & Exportación Excel (.xlsx) ----
   cierre: {
     obtener:   (params = {}) => api.get('/cierre' + buildQuery(params), true),

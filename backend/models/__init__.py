@@ -597,6 +597,8 @@ class Order(db.Model):
     canal = db.Column(db.String(30), default='web')  # web, whatsapp, instagram, tienda_fisica
     fecha = db.Column(db.DateTime, default=ni_now)
     fecha_entrega = db.Column(db.DateTime, nullable=True)
+    last_push_reminder_at = db.Column(db.DateTime, nullable=True)
+    push_reminders_sent = db.Column(db.Integer, default=0)
     items = db.relationship('OrderItem', backref='pedido', lazy=True, cascade='all, delete-orphan')
     invoice = db.relationship('Invoice', backref='pedido', lazy=True, uselist=False)
     historial = db.relationship('OrderStatusHistory', backref='pedido', lazy=True, cascade='all, delete-orphan')
@@ -1268,4 +1270,37 @@ class UploadedMedia(db.Model):
     data = db.Column(db.LargeBinary, nullable=False)
     size_bytes = db.Column(db.Integer, nullable=False, default=0)
     created_at = db.Column(db.DateTime, default=ni_now)
+
+
+class PushSubscription(db.Model):
+    """Suscripciones Web Push (VAPID) de celulares/dispositivos del personal para alertas de pedidos pendientes."""
+    __tablename__ = 'push_subscriptions'
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
+    endpoint = db.Column(db.Text, nullable=False, unique=True)
+    p256dh = db.Column(db.String(255), nullable=False)
+    auth = db.Column(db.String(255), nullable=False)
+    device_label = db.Column(db.String(120), nullable=True)
+    user_agent = db.Column(db.String(255), nullable=True)
+    activo = db.Column(db.Boolean, default=True, nullable=False)
+    last_success_at = db.Column(db.DateTime, nullable=True)
+    last_error = db.Column(db.String(255), nullable=True)
+    created_at = db.Column(db.DateTime, default=ni_now)
+    updated_at = db.Column(db.DateTime, default=ni_now, onupdate=ni_now)
+    usuario = db.relationship('User', foreign_keys=[user_id])
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'user_id': self.user_id,
+            'usuario': self.usuario.nombre if self.usuario else None,
+            'endpoint': self.endpoint,
+            'device_label': self.device_label or 'Dispositivo móvil',
+            'activo': bool(self.activo),
+            'last_success_at': self.last_success_at.isoformat() if self.last_success_at else None,
+            'last_error': self.last_error,
+            'created_at': self.created_at.isoformat() if self.created_at else None,
+            'updated_at': self.updated_at.isoformat() if self.updated_at else None,
+        }
+
 

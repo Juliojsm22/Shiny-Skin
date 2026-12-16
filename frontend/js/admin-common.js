@@ -134,6 +134,10 @@ function renderAdminSidebar(activePage) {
       <div class="sidebar-section">Tienda Pública</div>
       <a href="../index.html" class="sidebar-item"><span class="sidebar-icon">${uiIcon('home', 16)}</span> Inicio Web</a>
       <a href="../tienda.html" class="sidebar-item"><span class="sidebar-icon">${uiIcon('store', 16)}</span> Ver E-Commerce</a>` : `<div class="sidebar-section">Cuenta</div>`}
+      <button type="button" class="sidebar-item" onclick="openRealtimeConfigModal()" style="width:100%;text-align:left;">
+        <span class="sidebar-icon">${uiIcon('bell', 16)}</span> Alertas al Celular
+        <span class="sidebar-badge" id="pushSidebarBadge" style="display:none;background:#10b981;">ON</span>
+      </button>
       <button type="button" class="sidebar-item" onclick="logout()" style="width:100%;text-align:left;color:#f87171;">
         <span class="sidebar-icon">${uiIcon('logout', 16)}</span> Cerrar sesión
       </button>
@@ -261,6 +265,16 @@ function renderAdminSidebar(activePage) {
     topbar.insertAdjacentElement('afterend', banner);
   }
 
+  // Inyectar Franja discreta para activar Push móvil / instalar PWA cuando aún no está activo
+  if (topbar && !document.getElementById('siscoPushPromptBar')) {
+    const pushBar = document.createElement('div');
+    pushBar.id = 'siscoPushPromptBar';
+    pushBar.className = 'no-print';
+    pushBar.style.display = 'none';
+    const anchor = document.getElementById('siscoPendingBanner') || topbar;
+    anchor.insertAdjacentElement('afterend', pushBar);
+  }
+
   // Inyectar Stack Flotante para Tarjetas de Nuevo Pedido
   if (!document.getElementById('siscoOrderAlertStack')) {
     const stack = document.createElement('div');
@@ -270,6 +284,7 @@ function renderAdminSidebar(activePage) {
   }
 
   initOrderLiveWatcher();
+  initSiscoWebPush();
 }
 
 // =========================================================================
@@ -815,16 +830,321 @@ function stopTitleFlash() {
   document.title = _originalDocTitle;
 }
 
+// =========================================================================
+// MOTOR PWA + WEB PUSH NATIVO (ANDROID / IPHONE / ESCRITORIO + RECORDATORIOS)
+// =========================================================================
+let _siscoSwReg = null;
+let _siscoDeferredInstallPrompt = null;
+let _siscoPushInitDone = false;
+let _siscoPushState = {
+  loaded: false,
+  browserSupported: false,
+  secureContext: false,
+  serverSupported: false,
+  vapidPublicKey: null,
+  subscribed: false,
+  endpoint: '',
+  totalDevices: 0,
+  myDevices: [],
+  reminderConfig: { enabled: true, interval_minutes: 10, max_reminders: 12 },
+};
+
+window.addEventListener('beforeinstallprompt', (ev) => {
+  ev.preventDefault();
+  _siscoDeferredInstallPrompt = ev;
+  renderMobilePushPromptBar();
+});
+
+window.addEventListener('appinstalled', () => {
+  _siscoDeferredInstallPrompt = null;
+  renderMobilePushPromptBar();
+  showToast('¡App SISCO instalada en tu dispositivo!', 'success');
+});
+
+function _urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const raw = atob(base64);
+  const out = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+function _isRunningStandalonePwa() {
+  return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+    || window.navigator.standalone === true;
+}
+
+async function initSiscoWebPush() {
+  if (_siscoPushInitDone) {
+    renderMobilePushPromptBar();
+    return;
+  }
+  _siscoPushInitDone = true;
+
+  _siscoPushState.secureContext = Boolean(window.isSecureContext);
+  _siscoPushState.browserSupported = Boolean(
+    window.isSecureContext
+    && 'serviceWorker' in navigator
+    && 'PushManager' in window
+    && typeof Notification !== 'undefined'
+  );
+
+  if (_siscoPushState.browserSupported) {
+    try {
+      _siscoSwReg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+      navigator.serviceWorker.addEventListener('message', (ev) => {
+        if (ev.data && ev.data.type === 'SISCO_PUSH_RECEIVED') {
+          pollOrderAlerts({ initial: false });
+          refreshAdminNotifications();
+        }
+      });
+    } catch {
+      _siscoSwReg = null;
+    }
+  }
+
+  await refreshSiscoPushState(true);
+  renderMobilePushPromptBar();
+}
+
+async function refreshSiscoPushState(autoResync = false) {
+  try {
+    const cfg = await api.push.config();
+    _siscoPushState.serverSupported = Boolean(cfg && cfg.supported && cfg.vapid_public_key);
+    _siscoPushState.vapidPublicKey = cfg?.vapid_public_key || null;
+    _siscoPushState.totalDevices = Number(cfg?.total_active_devices || 0);
+    _siscoPushState.myDevices = Array.isArray(cfg?.my_devices) ? cfg.my_devices : [];
+    if (cfg && cfg.reminder_config) {
+      _siscoPushState.reminderConfig = cfg.reminder_config;
+    }
+  } catch {
+    _siscoPushState.serverSupported = false;
+  }
+
+  _siscoPushState.subscribed = false;
+  _siscoPushState.endpoint = '';
+  if (_siscoPushState.browserSupported) {
+    try {
+      const reg = _siscoSwReg || await navigator.serviceWorker.ready;
+      _siscoSwReg = reg;
+      const sub = await reg.pushManager.getSubscription();
+      if (sub && sub.endpoint) {
+        _siscoPushState.endpoint = sub.endpoint;
+        const knownOnServer = _siscoPushState.myDevices.some(d => d.endpoint === sub.endpoint && d.activo !== false);
+        if (knownOnServer) {
+          _siscoPushState.subscribed = true;
+        } else if (autoResync && _siscoPushState.serverSupported && Notification.permission === 'granted') {
+          // Resincronizar silenciosamente si el navegador ya tenía suscripción pero el servidor no
+          try {
+            await api.push.subscribe({ subscription: sub.toJSON() });
+            _siscoPushState.subscribed = true;
+            _siscoPushState.totalDevices = Math.max(1, _siscoPushState.totalDevices);
+          } catch {}
+        }
+      }
+    } catch {}
+  }
+  _siscoPushState.loaded = true;
+  const sideBadge = document.getElementById('pushSidebarBadge');
+  if (sideBadge) {
+    sideBadge.style.display = _siscoPushState.subscribed ? 'inline-flex' : 'none';
+  }
+  renderMobilePushPromptBar();
+  return _siscoPushState;
+}
+
+function dismissMobilePushPromptBar() {
+  try { sessionStorage.setItem('sisco_push_bar_dismissed', '1'); } catch {}
+  const bar = document.getElementById('siscoPushPromptBar');
+  if (bar) bar.style.display = 'none';
+}
+
+function renderMobilePushPromptBar() {
+  const bar = document.getElementById('siscoPushPromptBar');
+  if (!bar) return;
+  let dismissed = false;
+  try { dismissed = sessionStorage.getItem('sisco_push_bar_dismissed') === '1'; } catch {}
+
+  const needsPush = _siscoPushState.loaded
+    && _siscoPushState.browserSupported
+    && _siscoPushState.serverSupported
+    && !_siscoPushState.subscribed
+    && Notification.permission !== 'denied';
+  const canInstall = Boolean(_siscoDeferredInstallPrompt) && !_isRunningStandalonePwa();
+
+  if (dismissed || (!needsPush && !canInstall)) {
+    bar.style.display = 'none';
+    bar.innerHTML = '';
+    return;
+  }
+
+  bar.style.display = 'flex';
+  bar.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 18px;background:linear-gradient(90deg,rgba(37,99,153,0.28),rgba(16,185,129,0.2));border-bottom:1px solid rgba(125,211,252,0.28);font-size:0.82rem;color:#e2f1ff;';
+  bar.innerHTML = `
+    <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+      <span style="display:inline-flex;color:#7dd3fc;">${uiIcon('bell', 16)}</span>
+      <span>
+        ${needsPush
+          ? '<strong>Alertas al celular:</strong> Activa las notificaciones push para que te avise con pantalla bloqueada cuando entre un pedido pendiente.'
+          : '<strong>Instala SISCO como App</strong> en tu celular para abrir tus pedidos en 1 toque.'}
+      </span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      ${needsPush ? `<button type="button" class="btn-admin-primary" style="padding:6px 13px;font-size:0.78rem;" onclick="enableMobilePushNotifications()">Activar en este celular</button>` : ''}
+      ${canInstall ? `<button type="button" class="btn-admin-secondary" style="padding:6px 12px;font-size:0.78rem;" onclick="promptInstallSiscoApp()">Instalar App</button>` : ''}
+      <button type="button" onclick="dismissMobilePushPromptBar()" title="Ocultar por ahora" style="border:none;background:transparent;color:rgba(255,255,255,0.65);cursor:pointer;font-size:0.95rem;padding:2px 6px;">✕</button>
+    </div>
+  `;
+}
+
+async function enableMobilePushNotifications() {
+  if (!window.isSecureContext) {
+    showToast('Las notificaciones push requieren abrir la web en HTTPS (ej. tu link de Render).', 'error');
+    return;
+  }
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || typeof Notification === 'undefined') {
+    showToast('Este navegador no soporta Web Push. Abre el panel en Chrome en Android.', 'error');
+    return;
+  }
+
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      showToast('Permiso de notificaciones bloqueado. Actívalo en los ajustes del navegador para este sitio.', 'error');
+      await refreshSiscoPushState(false);
+      if (document.getElementById('siscoConnModal')?.classList.contains('active')) openRealtimeConfigModal();
+      return;
+    }
+
+    await refreshSiscoPushState(false);
+    if (!_siscoPushState.serverSupported || !_siscoPushState.vapidPublicKey) {
+      showToast('El servidor aún no tiene Web Push habilitado (verifica que pywebpush esté instalado).', 'error');
+      return;
+    }
+
+    const reg = _siscoSwReg || await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    await navigator.serviceWorker.ready;
+    _siscoSwReg = reg;
+
+    const appServerKey = _urlBase64ToUint8Array(_siscoPushState.vapidPublicKey);
+    let sub = await reg.pushManager.getSubscription();
+    if (sub) {
+      const existingKeyBuf = sub.options && sub.options.applicationServerKey;
+      let keysMatch = true;
+      if (existingKeyBuf) {
+        const curBytes = new Uint8Array(existingKeyBuf);
+        keysMatch = curBytes.length === appServerKey.length && curBytes.every((b, idx) => b === appServerKey[idx]);
+      }
+      if (!keysMatch) {
+        try { await sub.unsubscribe(); } catch {}
+        sub = null;
+      } else {
+        try {
+          await api.push.subscribe({ subscription: sub.toJSON() });
+        } catch {
+          try { await sub.unsubscribe(); } catch {}
+          sub = null;
+        }
+      }
+    }
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: appServerKey,
+      });
+      await api.push.subscribe({ subscription: sub.toJSON() });
+    }
+
+    await refreshSiscoPushState(false);
+    showToast('¡Listo! Este celular recibirá alertas de pedidos pendientes incluso con pantalla bloqueada.', 'success');
+    if (document.getElementById('siscoConnModal')?.classList.contains('active')) {
+      openRealtimeConfigModal();
+    }
+  } catch (err) {
+    showToast(err?.message || 'No se pudieron activar las notificaciones push en este dispositivo.', 'error');
+  }
+}
+
+async function disableMobilePushNotifications() {
+  try {
+    const reg = _siscoSwReg || (await navigator.serviceWorker.getRegistration('/'));
+    const sub = reg ? await reg.pushManager.getSubscription() : null;
+    const ep = sub?.endpoint || _siscoPushState.endpoint;
+    if (sub) {
+      try { await sub.unsubscribe(); } catch {}
+    }
+    if (ep) {
+      await api.push.unsubscribe({ endpoint: ep });
+    }
+    await refreshSiscoPushState(false);
+    showToast('Notificaciones push desactivadas en este dispositivo.', 'info');
+    if (document.getElementById('siscoConnModal')?.classList.contains('active')) {
+      openRealtimeConfigModal();
+    }
+  } catch (err) {
+    showToast(err?.message || 'No se pudo desactivar el push en este dispositivo.', 'error');
+  }
+}
+
+async function sendTestMobilePush() {
+  try {
+    const res = await api.push.test(_siscoPushState.endpoint ? { endpoint: _siscoPushState.endpoint } : {});
+    showToast(res.message || 'Notificación push de prueba enviada. Revisa tu celular.', 'success');
+  } catch (err) {
+    showToast(err?.message || 'No se pudo enviar el push de prueba.', 'error');
+  }
+}
+
+async function savePushReminderSettings() {
+  const enabled = Boolean(document.getElementById('chkPushRemEnabled')?.checked);
+  const interval_minutes = parseInt(document.getElementById('selPushRemInterval')?.value || '10', 10) || 10;
+  const max_reminders = parseInt(document.getElementById('selPushRemMax')?.value || '12', 10) || 12;
+  try {
+    const res = await api.push.updateReminderConfig({ enabled, interval_minutes, max_reminders });
+    if (res && res.reminder_config) _siscoPushState.reminderConfig = res.reminder_config;
+    showToast(
+      enabled
+        ? `Recordatorios activos cada ${interval_minutes} min mientras haya pedidos pendientes.`
+        : 'Recordatorios periódicos pausados (seguirás recibiendo el aviso inicial al instante).',
+      'success'
+    );
+  } catch (err) {
+    showToast(err?.message || 'No se pudo guardar la configuración de recordatorios.', 'error');
+  }
+}
+
+async function promptInstallSiscoApp() {
+  if (_siscoDeferredInstallPrompt) {
+    _siscoDeferredInstallPrompt.prompt();
+    try { await _siscoDeferredInstallPrompt.userChoice; } catch {}
+    _siscoDeferredInstallPrompt = null;
+    renderMobilePushPromptBar();
+    return;
+  }
+  showToast('En Android Chrome: toca el menú ⋮ arriba a la derecha → "Agregar a pantalla de inicio" / "Instalar app".', 'info');
+}
+
 function sendDesktopOrderNotification(order) {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+  const itemsTxt = (order.items || []).map(i => `${i.cantidad}x ${i.nombre_producto}`).join(', ');
+  const title = `Nuevo Pedido ${order.numero_pedido} (${formatCurrency(order.total)})`;
+  const opts = {
+    body: `${order.nombre_cliente} · ${order.metodo_entrega === 'retiro' ? 'Retiro en tienda' : 'Domicilio'}\n${itemsTxt}`,
+    icon: '/img/icon-192.png',
+    badge: '/img/badge-96.png',
+    tag: `sisco-order-${order.id}`,
+    renotify: true,
+    requireInteraction: true,
+    vibrate: [240, 100, 240],
+    data: { url: `/admin/pedidos.html?highlight=${order.id}`, order_id: order.id },
+  };
+  if (_siscoSwReg && typeof _siscoSwReg.showNotification === 'function') {
+    _siscoSwReg.showNotification(title, opts).catch(() => {});
+    return;
+  }
   try {
-    const itemsTxt = (order.items || []).map(i => `${i.cantidad}x ${i.nombre_producto}`).join(', ');
-    const n = new Notification(`Nuevo Pedido ${order.numero_pedido} (${formatCurrency(order.total)})`, {
-      body: `${order.nombre_cliente} · ${order.metodo_entrega === 'retiro' ? 'Retiro en tienda' : 'Domicilio'}\n${itemsTxt}`,
-      icon: '../img/SHINY LOGO 1.jpg',
-      tag: `sisco-order-${order.id}`,
-      requireInteraction: true
-    });
+    const n = new Notification(title, opts);
     n.onclick = () => {
       window.focus();
       if (!String(order.id).startsWith('test_')) {
@@ -836,6 +1156,10 @@ function sendDesktopOrderNotification(order) {
 }
 
 async function requestDesktopNotifPermission() {
+  if (_siscoPushState.browserSupported && _siscoPushState.serverSupported) {
+    await enableMobilePushNotifications();
+    return;
+  }
   if (typeof Notification === 'undefined') {
     showToast('Este navegador no soporta notificaciones de escritorio.', 'error');
     return;
@@ -844,7 +1168,7 @@ async function requestDesktopNotifPermission() {
   if (perm === 'granted') {
     showToast('Notificaciones de escritorio activadas. Recibirás avisos incluso en otras pestañas.', 'success');
   } else {
-    showToast('Permiso de notificaciones de escritorio denegado en el navegador.', 'error');
+    showToast('Permiso de notificaciones denegado en el navegador.', 'error');
   }
   openRealtimeConfigModal();
 }
@@ -874,7 +1198,7 @@ function triggerTestOrderAlert() {
 }
 
 // ---- Modal de Estado del Servidor y Configuración Multi-Dispositivo ----
-function openRealtimeConfigModal() {
+async function openRealtimeConfigModal() {
   let modal = document.getElementById('siscoConnModal');
   if (!modal) {
     modal = document.createElement('div');
@@ -884,34 +1208,96 @@ function openRealtimeConfigModal() {
     document.body.appendChild(modal);
   }
 
+  if (window.SISCO_MODE === 'server') {
+    await refreshSiscoPushState(false);
+  }
+
   const isLive = window.SISCO_MODE === 'server';
   const dbEngine = window.SISCO_SERVER_INFO?.database || (isLive ? 'sqlite' : 'localStorage');
   const savedRemoteUrl = localStorage.getItem('sisco_api_server_url') || '';
   const notifPerm = typeof Notification !== 'undefined' ? Notification.permission : 'unsupported';
+  const ps = _siscoPushState;
+  const remCfg = ps.reminderConfig || { enabled: true, interval_minutes: 10, max_reminders: 12 };
+  const isStandalone = _isRunningStandalonePwa();
+
+  let pushStatusHtml = '';
+  if (!window.isSecureContext) {
+    pushStatusHtml = `<div style="font-size:0.78rem;color:#fcd34d;">Las notificaciones push con pantalla bloqueada solo funcionan cuando abres la web en <strong>HTTPS</strong> (tu enlace de Render) o <code>localhost</code>.</div>`;
+  } else if (!ps.browserSupported) {
+    pushStatusHtml = `<div style="font-size:0.78rem;color:#fcd34d;">Este navegador no soporta Web Push. Ábrelo en <strong>Chrome (Android)</strong> para activarlas.</div>`;
+  } else if (!ps.serverSupported) {
+    pushStatusHtml = `<div style="font-size:0.78rem;color:#fcd34d;">Web Push se habilitará automáticamente al desplegar la actualización en Render (requiere <code>pywebpush</code>).</div>`;
+  } else if (ps.subscribed) {
+    pushStatusHtml = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <span class="badge badge-success" style="padding:6px 11px;">PUSH ACTIVO EN ESTE DISPOSITIVO</span>
+        <span style="font-size:0.76rem;color:rgba(188,210,233,0.8);">${ps.totalDevices} dispositivo${ps.totalDevices !== 1 ? 's' : ''} conectado${ps.totalDevices !== 1 ? 's' : ''}</span>
+      </div>
+      <div style="font-size:0.78rem;color:rgba(255,255,255,0.82);margin-bottom:10px;line-height:1.5;">
+        Recibirás notificación en la barra del celular apenas entre un pedido pendiente y recordatorios mientras siga sin confirmar, <strong>incluso con el navegador cerrado</strong>.
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn-admin-primary" onclick="sendTestMobilePush()">${uiIcon('bell', 14)} Enviar Push de Prueba al Celular</button>
+        ${!isStandalone ? `<button type="button" class="btn-admin-secondary" onclick="promptInstallSiscoApp()">Instalar como App</button>` : ''}
+        <button type="button" class="btn-admin-secondary" style="color:#fca5a5;" onclick="disableMobilePushNotifications()">Desactivar aquí</button>
+      </div>`;
+  } else {
+    pushStatusHtml = `
+      <div style="font-size:0.78rem;color:rgba(255,255,255,0.82);margin-bottom:10px;line-height:1.5;">
+        Actívalo en tu celular Android para recibir notificaciones como una app normal (sonido + vibración en pantalla bloqueada) cada vez que haya un pedido pendiente.${notifPerm === 'denied' ? '<br><strong style="color:#fca5a5;">El permiso está bloqueado en Chrome:</strong> toca el candado junto a la URL → Permisos → Notificaciones → Permitir.' : ''}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn-admin-primary" onclick="enableMobilePushNotifications()">${uiIcon('bell', 14)} Activar Notificaciones Push en este Celular</button>
+        ${!isStandalone ? `<button type="button" class="btn-admin-secondary" onclick="promptInstallSiscoApp()">Instalar App en Android</button>` : ''}
+      </div>`;
+  }
 
   modal.innerHTML = `
-    <div class="admin-modal" style="max-width:580px;">
+    <div class="admin-modal" style="max-width:600px;">
       <div class="modal-header">
-        <div class="modal-title">Estado Multi-Dispositivo y Alertas en Tiempo Real</div>
+        <div class="modal-title">Notificaciones al Celular y Estado en Vivo</div>
         <button class="modal-close" onclick="document.getElementById('siscoConnModal').classList.remove('active')">✕</button>
       </div>
 
-      <div style="padding:14px 16px;border-radius:12px;margin-bottom:16px;background:${isLive ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.12)'};border:1px solid ${isLive ? 'rgba(52,211,153,0.4)' : 'rgba(251,191,36,0.45)'};">
-        <div style="font-weight:800;font-size:0.95rem;color:${isLive ? '#6ee7b7' : '#fcd34d'};margin-bottom:4px;">
+      <div style="padding:14px 16px;border-radius:12px;margin-bottom:14px;background:${isLive ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.12)'};border:1px solid ${isLive ? 'rgba(52,211,153,0.4)' : 'rgba(251,191,36,0.45)'};">
+        <div style="font-weight:800;font-size:0.93rem;color:${isLive ? '#6ee7b7' : '#fcd34d'};margin-bottom:4px;">
           ${isLive ? 'Conectado al Servidor Real SISCO (Multi-Dispositivo Activo)' : 'Modo Demo Local (Solo este navegador)'}
         </div>
-        <div style="font-size:0.8rem;color:rgba(255,255,255,0.78);line-height:1.55;">
+        <div style="font-size:0.79rem;color:rgba(255,255,255,0.78);line-height:1.5;">
           ${isLive
-            ? `Cualquier pedido hecho desde celulares, tablets u otras PCs caerá al instante aquí.<br>Base de datos: <strong>${escapeHtml(dbEngine.toUpperCase())}</strong> · Canal en vivo: <strong>${_sseConnected ? 'SSE Tiempo Real' : 'Polling automático cada 5s'}</strong>`
-            : `Actualmente estás en un hosting estático o sin servidor backend conectado. En este modo los pedidos hechos en otros celulares NO llegan aquí. Despliega el backend en <strong>Render</strong> o ejecuta <code>iniciar_servidor.bat</code> y conecta su URL abajo.`}
+            ? `Base de datos: <strong>${escapeHtml(dbEngine.toUpperCase())}</strong> · Canal en vivo: <strong>${_sseConnected ? 'SSE Tiempo Real' : 'Sync automático cada 5s'}</strong>`
+            : `Actualmente estás en modo local sin backend conectado. Despliega en Render o ejecuta <code>iniciar_servidor.bat</code>.`}
         </div>
       </div>
 
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;">
-        <button type="button" class="btn-admin-primary" onclick="triggerTestOrderAlert()">${uiIcon('bell', 15)} Probar Alerta + Sonido</button>
-        ${notifPerm !== 'granted' && notifPerm !== 'unsupported'
-          ? `<button type="button" class="btn-admin-secondary" onclick="requestDesktopNotifPermission()">Activar Alertas de Escritorio (Windows/Móvil)</button>`
-          : (notifPerm === 'granted' ? `<span class="badge badge-success" style="padding:8px 12px;">Notificaciones de escritorio: ACTIVAS</span>` : '')}
+      ${isLive ? `
+      <div style="padding:14px 16px;border-radius:12px;margin-bottom:14px;background:rgba(56,189,248,0.08);border:1px solid rgba(125,211,252,0.3);">
+        <div style="font-weight:800;font-size:0.9rem;color:#7dd3fc;margin-bottom:8px;display:flex;align-items:center;gap:7px;">
+          ${uiIcon('bell', 15)} Notificaciones Push al Celular (como App)
+        </div>
+        ${pushStatusHtml}
+      </div>` : ''}
+
+      ${isLive && window.IS_ADMIN ? `
+      <div style="padding:14px 16px;border-radius:12px;margin-bottom:14px;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);">
+        <div style="font-weight:800;font-size:0.86rem;color:#e2f1ff;margin-bottom:8px;">Recordatorios Automáticos de Pedidos Pendientes</div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:0.8rem;color:rgba(255,255,255,0.88);cursor:pointer;margin-bottom:10px;">
+          <input type="checkbox" id="chkPushRemEnabled" ${remCfg.enabled ? 'checked' : ''} />
+          Seguir enviando recordatorio push mientras un pedido siga en estado <strong>Pendiente</strong>
+        </label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <select id="selPushRemInterval" class="admin-form-control" style="width:auto;padding:7px 10px;font-size:0.8rem;">
+            ${[5, 10, 15, 20, 30].map(m => `<option value="${m}" ${Number(remCfg.interval_minutes) === m ? 'selected' : ''}>Cada ${m} minutos</option>`).join('')}
+          </select>
+          <select id="selPushRemMax" class="admin-form-control" style="width:auto;padding:7px 10px;font-size:0.8rem;">
+            ${[6, 12, 18, 24].map(n => `<option value="${n}" ${Number(remCfg.max_reminders) === n ? 'selected' : ''}>Máx. ${n} recordatorios</option>`).join('')}
+          </select>
+          <button type="button" class="btn-admin-secondary" onclick="savePushReminderSettings()" style="padding:7px 13px;font-size:0.8rem;">Guardar</button>
+        </div>
+      </div>` : ''}
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;">
+        <button type="button" class="btn-admin-secondary" onclick="triggerTestOrderAlert()">${uiIcon('volume', 14)} Probar Alerta + Sonido en Pantalla</button>
       </div>
 
       ${window.IS_ADMIN ? `
@@ -1074,7 +1460,10 @@ async function openNotificationsModal() {
       </div>
 
       <div class="flex-between" style="flex-wrap:wrap;gap:8px;">
-        <button type="button" class="btn-admin-secondary" onclick="document.getElementById('siscoNotifModal').classList.remove('active');triggerTestOrderAlert();">${uiIcon('bell', 14)} Probar Alerta de Nuevo Pedido</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn-admin-primary" onclick="document.getElementById('siscoNotifModal').classList.remove('active');openRealtimeConfigModal();">${uiIcon('bell', 14)} Alertas al Celular</button>
+          <button type="button" class="btn-admin-secondary" onclick="document.getElementById('siscoNotifModal').classList.remove('active');triggerTestOrderAlert();">${uiIcon('volume', 14)} Probar Sonido</button>
+        </div>
         <button type="button" class="btn-admin-secondary" onclick="document.getElementById('siscoNotifModal').classList.remove('active')">Cerrar</button>
       </div>
     </div>

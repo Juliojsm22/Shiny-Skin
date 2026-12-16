@@ -14,6 +14,7 @@ from routes.loyalty import (
     calculate_points_earned, compute_redemption, apply_loyalty_tx
 )
 from events import order_event_bus
+from push_service import notify_new_pending_order_async
 from datetime import datetime
 import json
 import queue
@@ -505,6 +506,11 @@ def create_order():
     # Emitir notificación instantánea en tiempo real a todos los paneles administrativos abiertos
     try:
         order_event_bus.publish('new_order', order_dict)
+    except Exception:
+        pass
+    # Enviar notificación Web Push nativa a los celulares/dispositivos suscritos si el pedido nació pendiente
+    try:
+        notify_new_pending_order_async(current_app._get_current_object(), order_dict)
     except Exception:
         pass
 
