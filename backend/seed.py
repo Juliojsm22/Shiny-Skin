@@ -8,8 +8,9 @@ from models import (
 )
 from catalog_data import (
     CATALOG_VERSION, CATALOG_MEDIA_VERSION, CATALOG_STOCK_SYNC_VERSION,
-    MERGED_LEGACY_SKUS, CATEGORIES_DATA, BRANDS_DATA, PRODUCTS_DATA
+    CATALOG_CODES_SYNC_VERSION, MERGED_LEGACY_SKUS, CATEGORIES_DATA, BRANDS_DATA, PRODUCTS_DATA
 )
+from product_codes_data import PRODUCT_EXCEL_CODES
 from christmas_combos_data import (
     CATALOG_HOLIDAY_SYNC_VERSION, HOLIDAY_CATEGORIES_DATA,
     HOLIDAY_BRANDS_DATA, HOLIDAY_COMBOS_DATA
@@ -99,6 +100,7 @@ def replace_catalog_with_official_2026(clean_demo_transactions: bool = True) -> 
         prod = Product(
             nombre=pdata['nombre'],
             sku=pdata['sku'],
+            codigo=pdata.get('codigo'),
             descripcion=pdata.get('descripcion'),
             beneficios=pdata.get('beneficios'),
             ingredientes=pdata.get('ingredientes'),
@@ -119,6 +121,7 @@ def replace_catalog_with_official_2026(clean_demo_transactions: bool = True) -> 
             imagen_url2=pdata.get('imagen_url2'),
             imagenes_tonos=json.dumps(pdata['imagenes_tonos'], ensure_ascii=False) if pdata.get('imagenes_tonos') else None,
             stock_tonos=json.dumps(pdata['stock_tonos'], ensure_ascii=False) if pdata.get('stock_tonos') else None,
+            codigos_tonos=json.dumps(pdata['codigos_tonos'], ensure_ascii=False) if pdata.get('codigos_tonos') else None,
             es_nuevo=pdata.get('es_nuevo', False),
             es_destacado=pdata.get('es_destacado', False),
             activo=pdata.get('activo', True),
@@ -131,6 +134,7 @@ def replace_catalog_with_official_2026(clean_demo_transactions: bool = True) -> 
         ('catalog_sync_version', CATALOG_VERSION),
         ('catalog_media_version', CATALOG_MEDIA_VERSION),
         ('catalog_stock_sync_version', CATALOG_STOCK_SYNC_VERSION),
+        ('catalog_codes_sync_version', CATALOG_CODES_SYNC_VERSION),
     ):
         state = db.session.get(SystemState, k)
         if state:
@@ -302,6 +306,7 @@ def sync_november_inventory() -> dict:
             new_prod = Product(
                 nombre=pdata['nombre'],
                 sku=sku,
+                codigo=pdata.get('codigo'),
                 descripcion=pdata.get('descripcion'),
                 beneficios=pdata.get('beneficios'),
                 ingredientes=pdata.get('ingredientes'),
@@ -322,6 +327,7 @@ def sync_november_inventory() -> dict:
                 imagen_url2=pdata.get('imagen_url2'),
                 imagenes_tonos=json.dumps(pdata['imagenes_tonos'], ensure_ascii=False) if pdata.get('imagenes_tonos') else None,
                 stock_tonos=st_json,
+                codigos_tonos=json.dumps(pdata['codigos_tonos'], ensure_ascii=False) if pdata.get('codigos_tonos') else None,
                 es_nuevo=pdata.get('es_nuevo', False),
                 es_destacado=pdata.get('es_destacado', False),
                 activo=pdata.get('activo', True),
@@ -463,6 +469,39 @@ def sync_christmas_combos() -> dict:
         'total_combos': len(HOLIDAY_COMBOS_DATA),
     }
     print(f"[HOLIDAY SYNC] Combos Navideños ({CATALOG_HOLIDAY_SYNC_VERSION}) sincronizados: {summary}", flush=True)
+    return summary
+
+
+def sync_product_excel_codes() -> dict:
+    """
+    Sincronización NO destructiva de los códigos internos oficiales (SS### / LM###)
+    extraídos de SHINY SKIN 2026.xlsx (tanto código directo como mapa por tono/aroma).
+    Conserva stock, precios, pedidos, facturas y productos creados manualmente.
+    """
+    updated = 0
+    for prod in Product.query.all():
+        rec = PRODUCT_EXCEL_CODES.get(prod.sku)
+        if not rec:
+            continue
+        code_val = (rec.get('codigo') or '').strip().upper() or None
+        tone_map = rec.get('codigos_tonos')
+        prod.codigo = code_val
+        prod.set_codigos_tonos(tone_map if isinstance(tone_map, dict) else None)
+        updated += 1
+
+    state = db.session.get(SystemState, 'catalog_codes_sync_version')
+    if state:
+        state.value = CATALOG_CODES_SYNC_VERSION
+    else:
+        db.session.add(SystemState(key='catalog_codes_sync_version', value=CATALOG_CODES_SYNC_VERSION))
+
+    db.session.commit()
+    summary = {
+        'version': CATALOG_CODES_SYNC_VERSION,
+        'updated': updated,
+        'total_defined': len(PRODUCT_EXCEL_CODES),
+    }
+    print(f"[CODES SYNC] Códigos oficiales Excel ({CATALOG_CODES_SYNC_VERSION}) aplicados: {summary}", flush=True)
     return summary
 
 

@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import uuid
 from werkzeug.utils import secure_filename
 from flask import Blueprint, jsonify, request
@@ -181,6 +182,26 @@ def _parse_stock_tonos(raw):
     return clean if clean else None
 
 
+def _serialize_codigos_tonos(raw):
+    if raw is None or raw == '':
+        return None
+    obj = raw
+    if isinstance(raw, str):
+        try:
+            obj = json.loads(raw)
+        except Exception:
+            return None
+    if not isinstance(obj, dict):
+        return None
+    clean = {}
+    for k, v in obj.items():
+        key = str(k).strip()
+        val = str(v or '').strip().upper()
+        if key and val:
+            clean[key] = val
+    return json.dumps(clean, ensure_ascii=False) if clean else None
+
+
 def _parse_bool(val, default=False):
     if val is None:
         return default
@@ -330,6 +351,7 @@ def get_products():
     categoria = request.args.get('categoria') or request.args.get('linea')
     marca = request.args.get('marca')
     busqueda = request.args.get('q')
+    codigo_q = request.args.get('codigo')
     es_nuevo = request.args.get('nuevo') or request.args.get('nuevos')
     es_destacado = request.args.get('destacado') or request.args.get('destacados')
     incluir_inactivos = request.args.get('incluir_inactivos') == 'true'
@@ -355,6 +377,7 @@ def get_products():
     cat_norm = CATEGORY_ALIASES.get(strip_accents(categoria), strip_accents(categoria)) if categoria else ''
     marca_norm = strip_accents(marca) if marca else ''
     q_norm = strip_accents(busqueda) if busqueda else ''
+    code_norm = re.sub(r'[\s\-_]+', '', str(codigo_q or '')).upper()
 
     for p in products:
         p_dict = p.to_dict()
@@ -372,10 +395,17 @@ def get_products():
         if marca_norm:
             if strip_accents(p_dict.get('marca') or '') != marca_norm:
                 continue
+        if code_norm:
+            code_candidates = p.get_all_codes()
+            if p.sku:
+                code_candidates.append(str(p.sku).strip().upper())
+            if not any(code_norm in re.sub(r'[\s\-_]+', '', c).upper() for c in code_candidates):
+                continue
         if q_norm:
             searchable = ' '.join([
                 strip_accents(p.nombre or ''),
                 strip_accents(p.sku or ''),
+                strip_accents(' '.join(p.get_all_codes())),
                 strip_accents(p_dict.get('marca') or ''),
                 strip_accents(p_dict.get('categoria') or ''),
                 strip_accents(p.beneficios or ''),
@@ -461,6 +491,7 @@ def create_product():
     product = Product(
         nombre=nombre,
         sku=sku,
+        codigo=(data.get('codigo') or '').strip().upper() or None,
         descripcion=(data.get('descripcion') or '').strip() or None,
         beneficios=(data.get('beneficios') or '').strip() or None,
         ingredientes=(data.get('ingredientes') or '').strip() or None,
@@ -480,6 +511,7 @@ def create_product():
         imagen_url=imagen_url,
         imagen_url2=(data.get('imagen_url2') or '').strip() or None,
         imagenes_tonos=_serialize_imagenes_tonos(data.get('imagenes_tonos')),
+        codigos_tonos=_serialize_codigos_tonos(data.get('codigos_tonos')),
         es_nuevo=_parse_bool(data.get('es_nuevo'), False),
         es_destacado=_parse_bool(data.get('es_destacado'), False),
         activo=_parse_bool(data.get('activo'), True)
@@ -533,6 +565,9 @@ def update_product(id):
             product.sku = raw_sku
         elif not product.sku:
             product.sku = _generate_unique_sku(data.get('nombre') or product.nombre)
+
+    if 'codigo' in data:
+        product.codigo = (data.get('codigo') or '').strip().upper() or None
 
     if 'nombre' in data and (data['nombre'] or '').strip():
         product.nombre = data['nombre'].strip()
@@ -591,6 +626,8 @@ def update_product(id):
 
     if 'imagenes_tonos' in data:
         product.imagenes_tonos = _serialize_imagenes_tonos(data.get('imagenes_tonos'))
+    if 'codigos_tonos' in data:
+        product.codigos_tonos = _serialize_codigos_tonos(data.get('codigos_tonos'))
 
     if 'es_nuevo' in data:
         product.es_nuevo = _parse_bool(data['es_nuevo'])

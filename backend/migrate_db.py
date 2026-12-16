@@ -3,12 +3,15 @@ import re
 from sqlalchemy import inspect, text
 from werkzeug.security import generate_password_hash, check_password_hash
 from models import db, Product, Category, Motorizado, User, Expense, SystemState, MonthlyClosing
-from catalog_data import CATALOG_VERSION, CATALOG_MEDIA_VERSION, CATALOG_STOCK_SYNC_VERSION
+from catalog_data import (
+    CATALOG_VERSION, CATALOG_MEDIA_VERSION, CATALOG_STOCK_SYNC_VERSION,
+    CATALOG_CODES_SYNC_VERSION
+)
 from christmas_combos_data import CATALOG_HOLIDAY_SYNC_VERSION
 
 
-SCHEMA_MIGRATIONS_VERSION = '2026-schema-v2'
-DATA_MIGRATIONS_VERSION = '2026-data-v10'
+SCHEMA_MIGRATIONS_VERSION = '2026-schema-v3'
+DATA_MIGRATIONS_VERSION = '2026-data-v11'
 
 
 def run_schema_migrations() -> bool:
@@ -42,6 +45,7 @@ def run_schema_migrations() -> bool:
             ('linea', 'VARCHAR(30)'),
         ],
         'products': [
+            ('codigo', 'VARCHAR(50)'),
             ('tamano', 'VARCHAR(50)'),
             ('tono', 'TEXT'),
             ('fecha_vencimiento', 'VARCHAR(20)'),
@@ -50,6 +54,7 @@ def run_schema_migrations() -> bool:
             ('stock_online', 'INTEGER DEFAULT 0'),
             ('imagenes_tonos', 'TEXT'),
             ('stock_tonos', 'TEXT'),
+            ('codigos_tonos', 'TEXT'),
         ],
         'inventory_movements': [
             ('ubicacion', "VARCHAR(20) DEFAULT 'online'"),
@@ -201,6 +206,7 @@ def run_data_migrations():
             and states.get('catalog_media_version') == CATALOG_MEDIA_VERSION
             and states.get('catalog_stock_sync_version') == CATALOG_STOCK_SYNC_VERSION
             and states.get('catalog_holiday_sync_version') == CATALOG_HOLIDAY_SYNC_VERSION
+            and states.get('catalog_codes_sync_version') == CATALOG_CODES_SYNC_VERSION
         ):
             return
     except Exception:
@@ -254,6 +260,12 @@ def run_data_migrations():
     if not holiday_state or holiday_state.value != CATALOG_HOLIDAY_SYNC_VERSION:
         from seed import sync_christmas_combos
         sync_christmas_combos()
+
+    # 2e. Sincronización no destructiva de códigos oficiales de producto (Excel SHINY SKIN 2026: SS### / LM###)
+    codes_state = db.session.get(SystemState, 'catalog_codes_sync_version')
+    if not codes_state or codes_state.value != CATALOG_CODES_SYNC_VERSION:
+        from seed import sync_product_excel_codes
+        sync_product_excel_codes()
 
     # 3. Asegurar línea en categorías (Skincare, Makeup, Selfcare, Navidad)
     skincare_cat = Category.query.filter_by(nombre='Skincare').first()

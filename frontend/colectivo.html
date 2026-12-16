@@ -311,10 +311,85 @@
       gap: 10px;
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
     }
+    .pos-search-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .pos-code-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      width: 245px;
+      flex-shrink: 0;
+    }
+    .pos-code-input {
+      width: 100%;
+      padding: 12px 38px 12px 38px;
+      border-radius: 12px;
+      border: 1.5px solid #93c5fd;
+      font-size: 0.94rem;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      background: #eff6ff;
+      color: var(--pos-navy);
+      outline: none;
+    }
+    .pos-code-input::placeholder {
+      text-transform: none;
+      font-weight: 500;
+      letter-spacing: 0;
+      color: #64748b;
+    }
+    .pos-code-input:focus {
+      border-color: var(--pos-accent);
+      background: #ffffff;
+      box-shadow: 0 0 0 3px rgba(37, 99, 153, 0.16);
+    }
     .pos-search-wrap {
       position: relative;
       display: flex;
       align-items: center;
+      flex: 1;
+      min-width: 0;
+    }
+    .pos-code-match-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--pos-navy);
+    }
+    .pos-code-match-bar.warn {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+    .pos-code-match-bar button {
+      border: none;
+      background: rgba(15, 41, 66, 0.08);
+      color: inherit;
+      padding: 3px 9px;
+      border-radius: 7px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pos-code-match-bar button:hover { background: rgba(15, 41, 66, 0.16); }
+    @media (max-width: 680px) {
+      .pos-search-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      .pos-code-wrap { width: 100%; }
     }
     .pos-search-input {
       width: 100%;
@@ -461,12 +536,77 @@
       gap: 4px;
       flex: 1;
     }
+    .pos-card-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
     .pos-card-brand {
       font-size: 0.68rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.5px;
       color: var(--pos-accent);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .pos-code-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      color: var(--pos-navy);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.67rem;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .pos-code-badge.match {
+      background: var(--pos-navy);
+      border-color: var(--pos-navy);
+      color: #ffffff;
+    }
+    .pos-code-match-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 8px;
+      background: #dbeafe;
+      border: 1px solid #93c5fd;
+      color: #1e3a8a;
+      font-size: 0.7rem;
+      font-weight: 800;
+      line-height: 1.25;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .pos-code-match-pill.out {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+    .var-pill .v-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.68rem;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: rgba(15, 41, 66, 0.08);
+      color: var(--pos-navy);
+    }
+    .var-pill.active .v-code {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
     }
     .pos-card-name {
       font-size: 0.82rem;
@@ -964,11 +1104,19 @@
     <!-- Panel izquierdo: Catálogo visual -->
     <section class="pos-catalog-panel">
       <div class="pos-toolbar">
-        <div class="pos-search-wrap">
-          <span class="pos-search-ico" style="display:inline-flex;align-items:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
-          <input type="text" class="pos-search-input" id="posSearch" placeholder="Buscar producto, marca, tono o SKU..." oninput="onSearchInput()" autocomplete="off"/>
-          <button type="button" class="pos-search-clear" id="posSearchClear" onclick="clearSearch()">✕</button>
+        <div class="pos-search-row">
+          <div class="pos-code-wrap">
+            <span class="pos-search-ico" style="display:inline-flex;align-items:center;color:var(--pos-accent);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg></span>
+            <input type="text" class="pos-code-input" id="posCodeSearch" placeholder="Código (ej. SS001, LM092)..." oninput="onCodeSearchInput()" onkeydown="onCodeSearchKeydown(event)" autocomplete="off" spellcheck="false"/>
+            <button type="button" class="pos-search-clear" id="posCodeClear" onclick="clearCodeSearch()" title="Limpiar código">✕</button>
+          </div>
+          <div class="pos-search-wrap">
+            <span class="pos-search-ico" style="display:inline-flex;align-items:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+            <input type="text" class="pos-search-input" id="posSearch" placeholder="Buscar producto, marca, tono o código..." oninput="onSearchInput()" autocomplete="off"/>
+            <button type="button" class="pos-search-clear" id="posSearchClear" onclick="clearSearch()" title="Limpiar búsqueda">✕</button>
+          </div>
         </div>
+        <div class="pos-code-match-bar" id="posCodeMatchBar"></div>
         <div class="pos-filters">
           <div class="pos-cat-pills" id="posCatPills">
             <button type="button" class="pos-pill active" data-cat="all" onclick="setPosCat('all')">Todo</button>
@@ -1162,6 +1310,8 @@ let currentCat = 'all';
 let cart = [];
 let payMethod = 'efectivo';
 let lastReceipt = null;
+let lastCodeMatchesByGroupId = new Map();
+let lastRenderedList = [];
 
 // Estado del modal de variantes
 let vmGroup = null;
@@ -1386,6 +1536,14 @@ function lockPos(noticeMsg = '') {
   colSeller = null;
   cart = [];
   enteredPin = '';
+  const codeInp = document.getElementById('posCodeSearch');
+  const searchInp = document.getElementById('posSearch');
+  if (codeInp) codeInp.value = '';
+  if (searchInp) searchInp.value = '';
+  const codeClr = document.getElementById('posCodeClear');
+  const searchClr = document.getElementById('posSearchClear');
+  if (codeClr) codeClr.style.display = 'none';
+  if (searchClr) searchClr.style.display = 'none';
   sessionStorage.removeItem(COL_TOKEN_KEY);
   sessionStorage.removeItem(COL_USER_KEY);
   document.getElementById('posWorkspace').style.display = 'none';
@@ -1413,6 +1571,129 @@ async function loadCatalog(showNotice = false) {
   if (showNotice) showToast('Inventario actualizado', 'info');
 }
 
+function normalizeCodeStr(val) {
+  return String(val || '').trim().toUpperCase().replace(/[\s\-_]+/g, '');
+}
+
+function getProductToneCode(prod, tone) {
+  if (!prod) return '';
+  const map = (prod.codigos_tonos && typeof prod.codigos_tonos === 'object') ? prod.codigos_tonos : null;
+  if (map && tone) {
+    if (map[tone]) return String(map[tone]).trim().toUpperCase();
+    const target = String(tone).trim().toLowerCase().replace(/\u2019/g, "'");
+    for (const [k, v] of Object.entries(map)) {
+      if (String(k).trim().toLowerCase().replace(/\u2019/g, "'") === target && v) {
+        return String(v).trim().toUpperCase();
+      }
+    }
+  }
+  return prod.codigo ? String(prod.codigo).trim().toUpperCase() : '';
+}
+
+function getProductCodeEntries(prod) {
+  const entries = [];
+  if (!prod) return entries;
+  if (prod.codigo && String(prod.codigo).trim()) {
+    const code = String(prod.codigo).trim().toUpperCase();
+    entries.push({ code, norm: normalizeCodeStr(code), prod, tone: '' });
+  }
+  const map = (prod.codigos_tonos && typeof prod.codigos_tonos === 'object') ? prod.codigos_tonos : null;
+  if (map) {
+    for (const [tone, rawCode] of Object.entries(map)) {
+      const code = String(rawCode || '').trim().toUpperCase();
+      if (code) {
+        entries.push({ code, norm: normalizeCodeStr(code), prod, tone: String(tone).trim() });
+      }
+    }
+  }
+  return entries;
+}
+
+function getGroupCodeEntries(g) {
+  const sv = g?._sizeVariants || (g ? [g] : []);
+  const all = [];
+  const seen = new Set();
+  for (const v of sv) {
+    for (const e of getProductCodeEntries(v)) {
+      const k = `${e.code}::${v.id}::${e.tone}`;
+      if (!seen.has(k)) {
+        seen.add(k);
+        all.push(e);
+      }
+    }
+  }
+  return all;
+}
+
+function findCodeMatchInGroup(g, rawCodeQuery) {
+  const q = normalizeCodeStr(rawCodeQuery);
+  if (!q) return null;
+  const entries = getGroupCodeEntries(g);
+  const exact = [];
+  const prefix = [];
+  const sub = [];
+  for (const e of entries) {
+    if (e.norm === q) exact.push(e);
+    else if (e.norm.startsWith(q)) prefix.push(e);
+    else if (e.norm.includes(q)) sub.push(e);
+  }
+  if (exact.length) return { rank: 3, matches: exact, best: exact[0] };
+  if (prefix.length) return { rank: 2, matches: prefix, best: prefix[0] };
+  if (sub.length) return { rank: 1, matches: sub, best: sub[0] };
+
+  // Respaldo: coincidencia por SKU interno (ej. combos navideños NAV-CMB-001)
+  const sv = g?._sizeVariants || (g ? [g] : []);
+  const skuMatches = [];
+  for (const v of sv) {
+    if (!v.sku) continue;
+    const ns = normalizeCodeStr(v.sku);
+    if (ns === q || ns.includes(q)) {
+      skuMatches.push({ code: String(v.sku).trim().toUpperCase(), norm: ns, prod: v, tone: '', isSku: true });
+    }
+  }
+  if (skuMatches.length) {
+    const isExactSku = skuMatches.some(m => m.norm === q);
+    return { rank: isExactSku ? 2.5 : 0.5, matches: skuMatches, best: skuMatches[0] };
+  }
+  return null;
+}
+
+function onCodeSearchInput() {
+  const el = document.getElementById('posCodeSearch');
+  const val = el ? el.value : '';
+  document.getElementById('posCodeClear').style.display = val ? 'inline-block' : 'none';
+  renderCatalogGrid();
+}
+
+function clearCodeSearch() {
+  const el = document.getElementById('posCodeSearch');
+  if (el) el.value = '';
+  document.getElementById('posCodeClear').style.display = 'none';
+  renderCatalogGrid();
+  el?.focus();
+}
+
+function onCodeSearchKeydown(ev) {
+  if (ev.key === 'Escape') {
+    ev.preventDefault();
+    clearCodeSearch();
+    return;
+  }
+  if (ev.key === 'Enter') {
+    ev.preventDefault();
+    const rawCode = (document.getElementById('posCodeSearch')?.value || '').trim();
+    if (!rawCode || !lastRenderedList.length) return;
+    const exactOne = lastRenderedList.find(g => {
+      const m = lastCodeMatchesByGroupId.get(g.id);
+      return m && m.rank >= 3;
+    });
+    const target = exactOne || (lastRenderedList.length === 1 ? lastRenderedList[0] : null);
+    if (target) {
+      onProductCardTap(target.id);
+    }
+  }
+}
+
 function onSearchInput() {
   const val = document.getElementById('posSearch').value;
   document.getElementById('posSearchClear').style.display = val ? 'inline-block' : 'none';
@@ -1435,31 +1716,99 @@ function setPosCat(cat) {
 }
 
 function renderCatalogGrid() {
-  const q = normalizeText(document.getElementById('posSearch').value);
+  const rawCode = (document.getElementById('posCodeSearch')?.value || '').trim();
+  const codeQ = normalizeCodeStr(rawCode);
+  const rawSearch = (document.getElementById('posSearch')?.value || '').trim();
+  const q = normalizeText(rawSearch);
+  const qAsCode = normalizeCodeStr(rawSearch);
   const onlyInStock = document.getElementById('chkOnlyInStock').checked;
 
-  const list = groupedProducts.filter(g => {
-    if (onlyInStock && Number(g._totalStock || 0) <= 0) return false;
-    if (currentCat !== 'all' && !matchesCategoryFilter(g, currentCat)) return false;
-    if (q) {
-      const hay = normalizeText([
-        g._displayName, g.nombre, g.marca, g.categoria, g.sku,
-        ...g._sizeVariants.map(v => `${v.sku || ''} ${v.tamano || ''} ${v.tono || ''}`)
-      ].join(' '));
-      if (!hay.includes(q)) return false;
+  lastCodeMatchesByGroupId = new Map();
+  let revealedOutOfStockByCode = false;
+
+  // Paso 1: evaluar filtros con y sin "Solo disponibles" para no ocultar un código exacto agotado
+  const evaluateList = (respectStock) => {
+    const out = [];
+    for (const g of groupedProducts) {
+      if (respectStock && Number(g._totalStock || 0) <= 0) continue;
+      if (!codeQ && currentCat !== 'all' && !matchesCategoryFilter(g, currentCat)) continue;
+
+      let codeMatch = null;
+      if (codeQ) {
+        codeMatch = findCodeMatchInGroup(g, codeQ);
+        if (!codeMatch) continue;
+      } else if (qAsCode && /^(LM|SS)\d+/i.test(qAsCode)) {
+        codeMatch = findCodeMatchInGroup(g, qAsCode);
+      }
+
+      if (q) {
+        const allCodeEntries = getGroupCodeEntries(g);
+        const hay = normalizeText([
+          g._displayName, g.nombre, g.marca, g.categoria, g.sku, g.codigo,
+          ...allCodeEntries.map(e => `${e.code} ${e.tone}`),
+          ...g._sizeVariants.map(v => `${v.sku || ''} ${v.codigo || ''} ${v.tamano || ''} ${v.tono || ''}`)
+        ].join(' '));
+        const codeMatchedInSearch = qAsCode && !!findCodeMatchInGroup(g, qAsCode);
+        if (!hay.includes(q) && !codeMatchedInSearch) continue;
+      }
+
+      if (codeMatch) lastCodeMatchesByGroupId.set(g.id, codeMatch);
+      out.push(g);
     }
-    return true;
-  }).sort((a, b) => {
+    return out;
+  };
+
+  let list = evaluateList(onlyInStock);
+  if (onlyInStock && !list.length && (codeQ || (qAsCode && /^(LM|SS)\d+/i.test(qAsCode)))) {
+    // Si el código existe pero el producto está agotado, mostrarlo igualmente con aviso claro
+    const fallbackOut = evaluateList(false);
+    if (fallbackOut.length) {
+      list = fallbackOut;
+      revealedOutOfStockByCode = true;
+    }
+  }
+
+  list.sort((a, b) => {
+    const ma = lastCodeMatchesByGroupId.get(a.id);
+    const mb = lastCodeMatchesByGroupId.get(b.id);
+    const rankDiff = (mb ? mb.rank : 0) - (ma ? ma.rank : 0);
+    if (rankDiff !== 0) return rankDiff;
     return (Number(b._totalStock || 0) > 0 ? 1 : 0) - (Number(a._totalStock || 0) > 0 ? 1 : 0)
       || a._displayName.localeCompare(b._displayName);
   });
+
+  lastRenderedList = list;
+
+  // Barra informativa de filtro por código activo
+  const matchBar = document.getElementById('posCodeMatchBar');
+  if (matchBar) {
+    if (codeQ) {
+      matchBar.style.display = 'flex';
+      if (revealedOutOfStockByCode) {
+        matchBar.className = 'pos-code-match-bar warn';
+        matchBar.innerHTML = `
+          <span>Código <strong>${escapeHtml(rawCode.toUpperCase())}</strong> encontrado, pero está <strong>agotado</strong> actualmente (${list.length}).</span>
+          <button type="button" onclick="clearCodeSearch()">Limpiar código</button>`;
+      } else {
+        matchBar.className = 'pos-code-match-bar';
+        const exactMatch = list.length ? lastCodeMatchesByGroupId.get(list[0].id) : null;
+        const enterHint = (exactMatch && exactMatch.rank >= 3) || list.length === 1 ? ' · Presiona Enter para seleccionar' : '';
+        matchBar.innerHTML = `
+          <span>Código <strong>${escapeHtml(rawCode.toUpperCase())}</strong> · ${list.length} ${list.length === 1 ? 'producto' : 'productos'}${enterHint}</span>
+          <button type="button" onclick="clearCodeSearch()">Limpiar</button>`;
+      }
+    } else {
+      matchBar.style.display = 'none';
+      matchBar.innerHTML = '';
+    }
+  }
 
   const grid = document.getElementById('posCatalogGrid');
   if (!list.length) {
     grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:44px 16px;color:var(--pos-muted);">
       <div style="margin-bottom:8px;color:var(--pos-muted);">${uiIcon('search', 30)}</div>
-      <div style="font-weight:700;color:var(--pos-navy);">No se encontraron productos</div>
-      <div style="font-size:0.82rem;margin-top:4px;">Prueba otro nombre, marca o desmarca "Solo disponibles".</div>
+      <div style="font-weight:700;color:var(--pos-navy);">No se encontraron productos${codeQ ? ` con el código "${escapeHtml(rawCode.toUpperCase())}"` : ''}</div>
+      <div style="font-size:0.82rem;margin-top:4px;">${codeQ ? 'Verifica el código (ej. SS001, LM092) o limpia el filtro.' : 'Prueba otro nombre, marca, código o desmarca "Solo disponibles".'}</div>
     </div>`;
     return;
   }
@@ -1467,12 +1816,66 @@ function renderCatalogGrid() {
   grid.innerHTML = list.map(g => {
     const sv = g._sizeVariants || [g];
     const multiSize = sv.length > 1;
-    const totalAll = Number(g._totalStock || 0);
-    const isOut = totalAll <= 0;
+    const codeEntries = getGroupCodeEntries(g);
+    const codeMatch = lastCodeMatchesByGroupId.get(g.id) || null;
+    const bestMatch = codeMatch ? codeMatch.best : null;
+    const isExactSingleCode = Boolean(codeMatch && codeMatch.matches.length === 1 && bestMatch && !bestMatch.isSku);
 
+    // Determinar imagen, precio y stock mostrados en la tarjeta (refleja la variante exacta si se filtró por código)
+    let cardImg = g.imagen_url;
+    let totalAll = Number(g._totalStock || 0);
+    let priceTxt = (multiSize && g._minPrice < g._maxPrice)
+      ? `Desde ${formatCurrency(g._minPrice)}`
+      : formatCurrency(g.precio_final);
+    let matchedDetailHtml = '';
+
+    if (bestMatch && !bestMatch.isSku) {
+      const mp = bestMatch.prod || g;
+      if (bestMatch.tone) {
+        const shImgs = mp.imagenes_tonos || {};
+        if (shImgs[bestMatch.tone]) cardImg = shImgs[bestMatch.tone];
+        else if (mp.imagen_url) cardImg = mp.imagen_url;
+        const stTone = getProductShadeStockInfo(mp, bestMatch.tone);
+        if (isExactSingleCode) {
+          totalAll = stTone.stock;
+          priceTxt = formatCurrency(mp.precio_final);
+        }
+        const lbl = codeMatch.matches.length === 1
+          ? `${bestMatch.code} · ${bestMatch.tone}${multiSize && mp.tamano ? ` (${mp.tamano})` : ''}`
+          : `${codeMatch.matches.slice(0, 2).map(m => m.code).join(', ')}${codeMatch.matches.length > 2 ? ` +${codeMatch.matches.length - 2}` : ''}`;
+        matchedDetailHtml = `<div class="pos-code-match-pill ${isExactSingleCode && stTone.stock <= 0 ? 'out' : ''}" title="${escapeHtml(lbl)}">${escapeHtml(lbl)}</div>`;
+      } else {
+        if (mp.imagen_url) cardImg = mp.imagen_url;
+        if (multiSize && isExactSingleCode) {
+          totalAll = Number(mp.stock || 0);
+          priceTxt = formatCurrency(mp.precio_final);
+          const lbl = `${bestMatch.code}${mp.tamano ? ` · ${mp.tamano}` : ''}`;
+          matchedDetailHtml = `<div class="pos-code-match-pill ${totalAll <= 0 ? 'out' : ''}" title="${escapeHtml(lbl)}">${escapeHtml(lbl)}</div>`;
+        }
+      }
+    }
+
+    const isOut = totalAll <= 0;
     const stockBadge = totalAll > 0
       ? `<span class="pos-stock-tag shap">${totalAll} ${totalAll === 1 ? 'ud' : 'uds'}</span>`
       : `<span class="pos-stock-tag zero">Agotado</span>`;
+
+    // Badge compacto de código en la cabecera de la tarjeta
+    let codeBadgeHtml = '';
+    if (bestMatch) {
+      const allCodesTitle = codeEntries.map(e => e.tone ? `${e.code}: ${e.tone}` : e.code).join(' | ');
+      codeBadgeHtml = `<span class="pos-code-badge match" title="${escapeHtml(allCodesTitle)}">${escapeHtml(bestMatch.code)}</span>`;
+    } else if (codeEntries.length === 1) {
+      codeBadgeHtml = `<span class="pos-code-badge" title="Código ${escapeHtml(codeEntries[0].code)}">${escapeHtml(codeEntries[0].code)}</span>`;
+    } else if (codeEntries.length > 1) {
+      const allCodesTitle = codeEntries.map(e => e.tone ? `${e.code}: ${e.tone}` : `${e.code}${e.prod?.tamano ? ` (${e.prod.tamano})` : ''}`).join(' | ');
+      const shortTxt = codeEntries.length === 2
+        ? `${codeEntries[0].code}·${codeEntries[1].code}`
+        : `${codeEntries[0].code} +${codeEntries.length - 1}`;
+      codeBadgeHtml = `<span class="pos-code-badge" title="${escapeHtml(allCodesTitle)}">${escapeHtml(shortTxt)}</span>`;
+    } else if (g.sku) {
+      codeBadgeHtml = `<span class="pos-code-badge" title="SKU ${escapeHtml(g.sku)}">${escapeHtml(g.sku)}</span>`;
+    }
 
     const shadeSum = getAvailableShadesSummary(g);
     const multiShade = shadeSum.total > 1;
@@ -1482,20 +1885,20 @@ function renderCatalogGrid() {
     else if (g.tamano) metaParts.push(g.tamano);
     if (multiShade) metaParts.push(`${shadeSum.tracked ? `${shadeSum.available}/${shadeSum.total}` : shadeSum.total} ${isAroma ? 'aromas' : 'tonos'}`);
 
-    const priceTxt = (multiSize && g._minPrice < g._maxPrice)
-      ? `Desde ${formatCurrency(g._minPrice)}`
-      : formatCurrency(g.precio_final);
-
     return `
       <div class="pos-card ${isOut ? 'out' : ''}" onclick="onProductCardTap(${g.id})">
         <div class="pos-card-img">
-          <img src="${resolveImageUrl(g.imagen_url)}" onerror="handleImgError(this)" alt="${escapeHtml(g._displayName)}" loading="lazy"/>
+          <img src="${resolveImageUrl(cardImg)}" onerror="handleImgError(this)" alt="${escapeHtml(g._displayName)}" loading="lazy"/>
           ${Number(g._maxDiscount || 0) > 0 ? `<span class="pos-disc-tag">-${g._maxDiscount}%</span>` : ''}
           ${stockBadge}
         </div>
         <div class="pos-card-body">
-          <div class="pos-card-brand">${escapeHtml(g.marca || 'Shiny Skin')}</div>
+          <div class="pos-card-top-row">
+            <div class="pos-card-brand">${escapeHtml(g.marca || 'Shiny Skin')}</div>
+            ${codeBadgeHtml}
+          </div>
           <div class="pos-card-name">${escapeHtml(g._displayName)}</div>
+          ${matchedDetailHtml}
           ${metaParts.length ? `<div class="pos-card-meta">${escapeHtml(metaParts.join(' · '))}</div>` : ''}
           <div class="pos-card-foot">
             <div class="pos-card-price">${priceTxt}</div>
@@ -1508,7 +1911,28 @@ function renderCatalogGrid() {
 
 function onProductCardTap(repId) {
   const g = groupedProducts.find(x => x.id === repId);
-  if (!g || Number(g._totalStock || 0) <= 0) return;
+  if (!g) return;
+
+  const codeMatch = lastCodeMatchesByGroupId.get(g.id) || null;
+  const best = (codeMatch && codeMatch.matches.length === 1 && codeMatch.best && !codeMatch.best.isSku)
+    ? codeMatch.best
+    : null;
+
+  // Si se filtró por código exacto de una variante agotada, notificar con claridad
+  if (best) {
+    const mp = best.prod || g;
+    const stCheck = best.tone
+      ? getProductShadeStockInfo(mp, best.tone).stock
+      : Number(mp.stock || 0);
+    if (stCheck <= 0) {
+      showToast(`Código ${best.code}${best.tone ? ` (${best.tone})` : ''} está agotado.`, 'error');
+      if (Number(g._totalStock || 0) <= 0) return;
+      openVariantModal(g, mp, best.tone || '');
+      return;
+    }
+  } else if (Number(g._totalStock || 0) <= 0) {
+    return;
+  }
 
   const sv = g._sizeVariants || [g];
   const shades = g.tono ? String(g.tono).split(',').map(s => s.trim()).filter(Boolean) : [];
@@ -1517,24 +1941,34 @@ function onProductCardTap(repId) {
     addLineToCart(g, '', 1);
     return;
   }
-  openVariantModal(g);
+  openVariantModal(g, best ? best.prod : null, best ? (best.tone || '') : '');
 }
 
-function openVariantModal(g) {
+function openVariantModal(g, preferredProd = null, preferredShade = '') {
   vmGroup = g;
   const sv = g._sizeVariants || [g];
-  vmActiveProd = sv.find(v => Number(v.stock || 0) > 0) || sv[0];
-  pickDefaultVmShade();
+  vmActiveProd = (preferredProd && sv.find(v => v.id === preferredProd.id))
+    || sv.find(v => Number(v.stock || 0) > 0)
+    || sv[0];
+  pickDefaultVmShade(preferredShade);
   vmQty = 1;
   renderVariantModal();
   document.getElementById('variantModal').classList.add('open');
 }
 
-function pickDefaultVmShade() {
+function pickDefaultVmShade(preferredShade = '') {
   const shades = vmActiveProd && vmActiveProd.tono
     ? String(vmActiveProd.tono).split(',').map(s => s.trim()).filter(Boolean)
     : [];
   if (shades.length > 1) {
+    if (preferredShade) {
+      const target = String(preferredShade).trim().toLowerCase().replace(/\u2019/g, "'");
+      const matched = shades.find(sh => sh.trim().toLowerCase().replace(/\u2019/g, "'") === target);
+      if (matched) {
+        vmSelectedShade = matched;
+        return;
+      }
+    }
     const firstAny = shades.find(sh => getProductShadeStockInfo(vmActiveProd, sh).stock > 0);
     vmSelectedShade = firstAny || shades[0];
   } else {
@@ -1586,7 +2020,12 @@ function renderVariantModal() {
   document.getElementById('vmTitle').textContent = sv.length > 1 ? vmGroup._displayName : vmActiveProd.nombre;
   document.getElementById('vmImg').src = resolveImageUrl(previewUrl);
   document.getElementById('vmPrice').textContent = formatCurrency(vmActiveProd.precio_final);
-  document.getElementById('vmSkuLine').textContent = `SKU: ${vmActiveProd.sku || '—'}${vmActiveProd.tamano ? ` · ${vmActiveProd.tamano}` : ''}`;
+  const activeCode = getProductToneCode(vmActiveProd, chosenTono);
+  document.getElementById('vmSkuLine').textContent = [
+    activeCode ? `Código: ${activeCode}` : null,
+    vmActiveProd.tamano || null,
+    vmActiveProd.sku ? `SKU: ${vmActiveProd.sku}` : null,
+  ].filter(Boolean).join(' · ') || '—';
 
   const stEl = document.getElementById('vmStockLine');
   if (stInfo.stock > 0) {
@@ -1604,8 +2043,10 @@ function renderVariantModal() {
     document.getElementById('vmSizePills').innerHTML = sv.map(v => {
       const lbl = getSizeVariantLabel(v) || v.nombre;
       const out = Number(v.stock || 0) <= 0;
+      const vCode = v.codigo ? String(v.codigo).trim().toUpperCase() : '';
       return `<button type="button" class="var-pill ${v.id === vmActiveProd.id ? 'active' : ''} ${out ? 'out' : ''}" onclick="selectVmSize(${v.id})">
         <span class="v-lbl">${escapeHtml(lbl)}</span>
+        ${vCode ? `<span class="v-code">${escapeHtml(vCode)}</span>` : ''}
         <span style="opacity:0.85;">· ${formatCurrency(v.precio_final)}</span>
         ${out ? '<span style="font-size:0.68rem;">(Agotado)</span>' : ''}
       </button>`;
@@ -1623,8 +2064,10 @@ function renderVariantModal() {
     document.getElementById('vmShadePills').innerHTML = shades.map(sh => {
       const si = getProductShadeStockInfo(vmActiveProd, sh);
       const out = si.stock <= 0;
+      const shCode = getProductToneCode(vmActiveProd, sh);
       return `<button type="button" class="var-pill ${sh === vmSelectedShade ? 'active' : ''} ${out ? 'out' : ''}" onclick="selectVmShade('${escapeHtml(sh).replace(/'/g, "\\'")}')">
         <span class="v-lbl">${escapeHtml(sh)}</span>
+        ${shCode ? `<span class="v-code">${escapeHtml(shCode)}</span>` : ''}
         <span style="font-size:0.7rem;opacity:0.85;">${out ? '(Agotado)' : `· ${si.stock}`}</span>
       </button>`;
     }).join('');
@@ -1669,13 +2112,16 @@ function addLineToCart(prod, tono, qty) {
   }
   const shImgs = prod.imagenes_tonos || {};
   const imgUrl = (tono && shImgs[tono]) ? shImgs[tono] : prod.imagen_url;
+  const itemCode = getProductToneCode(prod, tono);
   if (existing) {
     existing.cantidad += qty;
     existing.stock_max = stInfo.stock;
+    if (itemCode && !existing.codigo) existing.codigo = itemCode;
   } else {
     cart.push({
       product_id: prod.id,
       nombre: prod.nombre,
+      codigo: itemCode || '',
       tono: tono || '',
       tamano: prod.tamano || '',
       precio: Number(prod.precio_final || 0),
@@ -1779,6 +2225,7 @@ function renderTicket() {
         <div class="ticket-row-info">
           <div class="ticket-row-name">${escapeHtml(it.nombre)}</div>
           <div class="ticket-row-sub">
+            ${it.codigo ? `<span style="font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:800;color:var(--pos-navy);background:#e2e8f0;padding:1px 5px;border-radius:4px;margin-right:4px;">${escapeHtml(it.codigo)}</span>` : ''}
             ${it.tono ? `<strong style="color:var(--pos-accent);">${escapeHtml(it.tono)}</strong> · ` : ''}
             ${formatCurrency(it.precio)} c/u
           </div>

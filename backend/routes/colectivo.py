@@ -121,6 +121,7 @@ def _sale_safe_product(p: Product) -> dict:
         'id': p.id,
         'nombre': p.nombre,
         'sku': p.sku,
+        'codigo': (p.codigo or '').strip().upper() or None,
         'marca': p.marca.nombre if p.marca else None,
         'linea': p.linea_nombre,
         'categoria': p.categoria.nombre if p.categoria else None,
@@ -135,6 +136,7 @@ def _sale_safe_product(p: Product) -> dict:
         'imagen_url': p.imagen_url,
         'imagenes_tonos': p.get_imagenes_tonos(),
         'stock_tonos': p.get_stock_tonos(),
+        'codigos_tonos': p.get_codigos_tonos(),
         'es_nuevo': bool(p.es_nuevo),
         'es_destacado': bool(p.es_destacado),
         'activo': bool(p.activo),
@@ -237,6 +239,17 @@ def catalogo_colectivo():
         return jsonify({'error': 'El Punto de Venta del Colectivo fue bloqueado por Administración.'}), 403
 
     products = Product.query.filter_by(activo=True).order_by(Product.nombre.asc()).all()
+    raw_codigo = (request.args.get('codigo') or '').strip()
+    if raw_codigo:
+        needle = re.sub(r'[\s\-_]+', '', raw_codigo).upper()
+        filtered = []
+        for p in products:
+            candidates = p.get_all_codes()
+            if p.sku:
+                candidates.append(str(p.sku).strip().upper())
+            if any(needle in re.sub(r'[\s\-_]+', '', c).upper() for c in candidates):
+                filtered.append(p)
+        products = filtered
     return jsonify({
         'config': cfg,
         'productos': [_sale_safe_product(p) for p in products],

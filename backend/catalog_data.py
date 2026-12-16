@@ -8,6 +8,7 @@ Fuente única de verdad para seed.py, migración automática de Render/PostgreSQ
 """
 
 from november_inventory_data import CATALOG_STOCK_SYNC_VERSION, NOVEMBER_2026_INVENTORY
+from product_codes_data import CATALOG_CODES_SYNC_VERSION, PRODUCT_EXCEL_CODES
 
 CATALOG_VERSION = '2026-canva-v1'
 CATALOG_MEDIA_VERSION = '2026-hq-nov-v8'
@@ -420,9 +421,15 @@ def _make_product(
         stock_online = DEFAULT_STOCK_ONLINE
         stock_tonos = None
 
+    code_rec = PRODUCT_EXCEL_CODES.get(sku) or {}
+    codigo_val = (code_rec.get('codigo') or '').strip().upper() or None
+    codigos_tonos_val = dict(code_rec['codigos_tonos']) if code_rec.get('codigos_tonos') else None
+
     default_shades_key = 'p54_01_tirtir_mini' if sku == 'MKP-TIR-002' else img_slug
     return {
         'sku': sku,
+        'codigo': codigo_val,
+        'codigos_tonos': codigos_tonos_val,
         'nombre': nombre,
         'marca': marca,
         'categoria': categoria,

@@ -148,6 +148,7 @@ class Product(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     nombre = db.Column(db.String(200), nullable=False)
     sku = db.Column(db.String(50), unique=True, nullable=True)
+    codigo = db.Column(db.String(50), nullable=True, index=True)  # Código oficial Excel Shiny Skin (ej. SS001, LM002)
     descripcion = db.Column(db.Text)
     beneficios = db.Column(db.Text)
     ingredientes = db.Column(db.Text)
@@ -168,6 +169,7 @@ class Product(db.Model):
     imagen_url2 = db.Column(db.String(500))
     imagenes_tonos = db.Column(db.Text, nullable=True)  # JSON dict: {"Nombre Tono": "/img/productos/tonos/...jpg"}
     stock_tonos = db.Column(db.Text, nullable=True)     # JSON dict: {"Nombre Tono": {"fisico": 2, "online": 1, "stock": 3}}
+    codigos_tonos = db.Column(db.Text, nullable=True)   # JSON dict: {"Nombre Tono": "LM001"}
     es_nuevo = db.Column(db.Boolean, default=False)
     es_destacado = db.Column(db.Boolean, default=False)
     activo = db.Column(db.Boolean, default=True)
@@ -218,6 +220,59 @@ class Product(db.Model):
             return parsed if isinstance(parsed, dict) else {}
         except Exception:
             return {}
+
+    def get_codigos_tonos(self) -> dict:
+        if not self.codigos_tonos:
+            return {}
+        try:
+            parsed = json.loads(self.codigos_tonos)
+            if not isinstance(parsed, dict):
+                return {}
+            clean = {}
+            for k, v in parsed.items():
+                key = str(k).strip()
+                val = str(v or '').strip().upper()
+                if key and val:
+                    clean[key] = val
+            return clean
+        except Exception:
+            return {}
+
+    def set_codigos_tonos(self, mapping):
+        if not mapping or not isinstance(mapping, dict):
+            self.codigos_tonos = None
+            return
+        clean = {}
+        for k, v in mapping.items():
+            key = str(k).strip()
+            val = str(v or '').strip().upper()
+            if key and val:
+                clean[key] = val
+        self.codigos_tonos = json.dumps(clean, ensure_ascii=False) if clean else None
+
+    def get_all_codes(self) -> list:
+        codes = []
+        if self.codigo and str(self.codigo).strip():
+            codes.append(str(self.codigo).strip().upper())
+        for v in self.get_codigos_tonos().values():
+            if v and v not in codes:
+                codes.append(v)
+        return codes
+
+    def resolve_tone_code(self, tone_name: str):
+        if not tone_name:
+            return (self.codigo or '').strip().upper() or None
+        ct = self.get_codigos_tonos()
+        if not ct:
+            return (self.codigo or '').strip().upper() or None
+        raw = str(tone_name).strip()
+        if raw in ct:
+            return ct[raw]
+        low = raw.lower().replace('\u2019', "'")
+        for k, v in ct.items():
+            if k.lower().replace('\u2019', "'") == low:
+                return v
+        return (self.codigo or '').strip().upper() or None
 
     def get_stock_tonos(self) -> dict:
         if not self.stock_tonos:
@@ -392,6 +447,7 @@ class Product(db.Model):
             'id': self.id,
             'nombre': self.nombre,
             'sku': self.sku,
+            'codigo': (self.codigo or '').strip().upper() or None,
             'descripcion': self.descripcion,
             'beneficios': self.beneficios,
             'ingredientes': self.ingredientes,
@@ -422,6 +478,7 @@ class Product(db.Model):
             'imagen_url2': self.imagen_url2,
             'imagenes_tonos': self.get_imagenes_tonos(),
             'stock_tonos': self.get_stock_tonos(),
+            'codigos_tonos': self.get_codigos_tonos(),
             'es_nuevo': bool(self.es_nuevo),
             'es_destacado': bool(self.es_destacado),
             'activo': bool(self.activo),

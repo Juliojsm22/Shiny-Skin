@@ -137,9 +137,9 @@
         <div id="posLoyaltyPanel" style="display:none;padding:11px 13px;background:rgba(245,158,11,0.12);border:1px solid rgba(251,191,36,0.38);border-radius:12px;margin-bottom:14px;font-size:0.82rem;"></div>
 
         <div style="padding:14px;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);border-radius:var(--radius-md);margin-bottom:14px;">
-          <label class="admin-form-label" style="display:block;margin-bottom:8px;">Buscar Producto por Nombre o SKU *</label>
+          <label class="admin-form-label" style="display:block;margin-bottom:8px;">Buscar Producto por Código, Nombre o SKU *</label>
           <div class="pos-add-row" style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-            <input class="admin-form-control" id="posSkuFilter" placeholder="Filtrar rápido..." oninput="filterPosSelect()" style="width:160px;" />
+            <input class="admin-form-control" id="posSkuFilter" placeholder="Código (SS/LM) o nombre..." oninput="filterPosSelect()" style="width:190px;" />
             <select class="admin-form-control" id="posProdSelect" style="flex:1;min-width:220px;"></select>
             <input class="admin-form-control" type="number" id="posQty" min="1" value="1" style="width:76px;" />
             <button type="button" class="btn-admin-primary" onclick="addPosItem()">+ Añadir</button>
@@ -333,10 +333,16 @@ function switchPosMode(mode) {
 
 function filterPosSelect() {
   const q = normalizeText(document.getElementById('posSkuFilter').value);
-  const avail = allProducts.filter(p => p.stock > 0 && (!q || normalizeText(`${p.nombre} ${p.sku || ''} ${p.marca || ''}`).includes(q)));
-  document.getElementById('posProdSelect').innerHTML = avail.map(p =>
-    `<option value="${p.id}">${p.sku ? `[${p.sku}] ` : ''}${p.nombre} — ${formatCurrency(p.precio_final)} (Disp: ${p.stock})</option>`
-  ).join('');
+  const avail = allProducts.filter(p => {
+    if (p.stock <= 0) return false;
+    if (!q) return true;
+    const toneCodes = (p.codigos_tonos && typeof p.codigos_tonos === 'object') ? Object.values(p.codigos_tonos).join(' ') : '';
+    return normalizeText(`${p.nombre} ${p.codigo || ''} ${toneCodes} ${p.sku || ''} ${p.marca || ''} ${p.tono || ''}`).includes(q);
+  });
+  document.getElementById('posProdSelect').innerHTML = avail.map(p => {
+    const codeTag = p.codigo || (p.codigos_tonos && Object.values(p.codigos_tonos)[0]) || p.sku || '';
+    return `<option value="${p.id}">${codeTag ? `[${codeTag}] ` : ''}${p.nombre} — ${formatCurrency(p.precio_final)} (Disp: ${p.stock})</option>`;
+  }).join('');
 }
 
 function addPosItem() {

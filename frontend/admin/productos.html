@@ -28,7 +28,7 @@
       <div class="actions-bar-left">
         <div class="search-wrapper">
           <span class="search-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
-          <input class="search-input-admin" type="text" id="searchProd" placeholder="Buscar nombre, SKU o marca..." oninput="renderTable()" />
+          <input class="search-input-admin" type="text" id="searchProd" placeholder="Buscar nombre, código (SS/LM), SKU o marca..." oninput="renderTable()" />
         </div>
         <select class="admin-form-control" style="width:auto;padding:9px 14px;" id="filterCat" onchange="renderTable()">
           <option value="">Todas las categorías</option>
@@ -83,10 +83,14 @@
         </div>
 
         <div class="admin-form-group">
+          <label class="admin-form-label">Código Shiny Skin (Excel SS / LM)</label>
+          <input class="admin-form-control" id="fCodigo" placeholder="Ej. SS001, LM002" style="text-transform:uppercase;" />
+        </div>
+        <div class="admin-form-group">
           <label class="admin-form-label">SKU (dejar vacío para autogenerar)</label>
           <input class="admin-form-control" id="fSku" placeholder="Ej. SKN-TON-005" />
         </div>
-        <div class="admin-form-group">
+        <div class="admin-form-group admin-form-full">
           <label class="admin-form-label">Marca *</label>
           <input class="admin-form-control" id="fMarca" list="brandSuggestions" required placeholder="Ej. ANUA, COSRX, rom&nd..." />
           <datalist id="brandSuggestions"></datalist>
@@ -154,7 +158,7 @@
 
         <div class="admin-form-full" id="stockTonosBox" style="display:none;background:rgba(188,210,233,0.06);border:1px solid var(--admin-border);border-radius:var(--radius-md);padding:12px 14px;">
           <div style="font-size:0.76rem;font-weight:700;color:var(--color-brand-pastel);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.6px;">
-            Stock individual por Tono / Aroma (suma automáticamente al total)
+            Código y Stock individual por Tono / Aroma (suma automáticamente al total)
           </div>
           <div id="stockTonosGrid" style="display:grid;gap:6px;max-height:210px;overflow-y:auto;padding-right:4px;"></div>
         </div>
@@ -246,12 +250,29 @@ async function loadProducts() {
   renderTable();
 }
 
+function getProductCodesSummary(p) {
+  const ct = (p && p.codigos_tonos && typeof p.codigos_tonos === 'object') ? p.codigos_tonos : {};
+  const toneCodes = Object.values(ct).filter(Boolean);
+  const all = [...(p && p.codigo ? [p.codigo] : []), ...toneCodes];
+  return {
+    all,
+    searchable: all.join(' '),
+    label: p && p.codigo
+      ? p.codigo
+      : (toneCodes.length ? `${toneCodes[0]}${toneCodes.length > 1 ? ` +${toneCodes.length - 1}` : ''}` : ''),
+    title: Object.entries(ct).length
+      ? Object.entries(ct).map(([k, v]) => `${v}: ${k}`).join(' | ')
+      : (p && p.codigo ? `Código ${p.codigo}` : '')
+  };
+}
+
 function renderTable() {
   const q = normalizeText(document.getElementById('searchProd').value);
   const cat = document.getElementById('filterCat').value;
 
   const filtered = allProducts.filter(p => {
-    if (q && !normalizeText(`${p.nombre} ${p.sku || ''} ${p.marca || ''}`).includes(q)) return false;
+    const codeInfo = getProductCodesSummary(p);
+    if (q && !normalizeText(`${p.nombre} ${p.sku || ''} ${codeInfo.searchable} ${p.marca || ''} ${p.tono || ''}`).includes(q)) return false;
     if (cat && !matchesCategoryFilter(p, cat)) return false;
     return true;
   });
@@ -267,6 +288,7 @@ function renderTable() {
   tbody.innerHTML = filtered.map(p => {
     const crit = p.stock <= (p.stock_minimo ?? 5);
     const venc = p.por_vencer ? `<span class="badge badge-warning" title="Próximo a vencer">${p.fecha_vencimiento}</span>` : (p.fecha_vencimiento || '—');
+    const codeInfo = getProductCodesSummary(p);
     return `
       <tr style="${!p.activo ? 'opacity:0.55;' : ''}">
         <td>
@@ -274,7 +296,7 @@ function renderTable() {
             <img src="${resolveImageUrl(p.imagen_url)}" onerror="handleImgError(this)" style="width:42px;height:42px;border-radius:10px;object-fit:cover;background:#1e293b;" alt=""/>
             <div>
               <div class="table-product-name">${p.nombre}</div>
-              <div class="table-product-sku" title="${escapeHtml(p.tono || '')}">${escapeHtml(p.sku || 'Sin SKU')} ${p.tamano ? `· ${escapeHtml(p.tamano)}` : ''} ${p.tono ? `· ${escapeHtml(String(p.tono).length > 36 ? String(p.tono).split(',').length + ' tonos' : p.tono)}` : ''}</div>
+              <div class="table-product-sku" title="${escapeHtml(codeInfo.title || p.tono || '')}">${codeInfo.label ? `<span style="color:#7dd3fc;font-weight:700;">${escapeHtml(codeInfo.label)}</span> · ` : ''}${escapeHtml(p.sku || 'Sin SKU')} ${p.tamano ? `· ${escapeHtml(p.tamano)}` : ''} ${p.tono ? `· ${escapeHtml(String(p.tono).length > 36 ? String(p.tono).split(',').length + ' tonos' : p.tono)}` : ''}</div>
             </div>
           </div>
         </td>
@@ -355,8 +377,9 @@ function previewFileImg() {
 }
 
 let editingStockTonos = null;
+let editingCodigosTonos = null;
 
-function renderStockTonosEditor(stockTonosMap) {
+function renderStockTonosEditor(stockTonosMap, codigosTonosMap = null) {
   const box = document.getElementById('stockTonosBox');
   const grid = document.getElementById('stockTonosGrid');
   const fisInput = document.getElementById('fStockFisico');
@@ -364,33 +387,50 @@ function renderStockTonosEditor(stockTonosMap) {
   const entries = (stockTonosMap && typeof stockTonosMap === 'object') ? Object.entries(stockTonosMap) : [];
   if (!entries.length) {
     editingStockTonos = null;
+    editingCodigosTonos = null;
     box.style.display = 'none';
     grid.innerHTML = '';
     fisInput.readOnly = false;
     onlInput.readOnly = false;
     return;
   }
+  const ctMap = (codigosTonosMap && typeof codigosTonosMap === 'object') ? codigosTonosMap : {};
   editingStockTonos = {};
+  editingCodigosTonos = {};
   entries.forEach(([k, v]) => {
     const fis = Math.max(0, parseInt(v?.fisico || 0) || 0);
     const onl = Math.max(0, parseInt(v?.online || 0) || 0);
     editingStockTonos[k] = { fisico: fis, online: onl, stock: fis + onl };
+    const codeVal = String(ctMap[k] || '').trim().toUpperCase();
+    if (codeVal) editingCodigosTonos[k] = codeVal;
   });
   box.style.display = 'block';
   fisInput.readOnly = true;
   onlInput.readOnly = true;
   grid.innerHTML = entries.map(([shade, v], idx) => `
-    <div style="display:grid;grid-template-columns:1fr 82px 82px 58px;gap:8px;align-items:center;font-size:0.8rem;">
+    <div style="display:grid;grid-template-columns:1fr 88px 74px 74px 52px;gap:8px;align-items:center;font-size:0.8rem;">
       <span style="font-weight:600;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(shade)}">${escapeHtml(shade)}</span>
+      <input type="text" class="admin-form-control" style="padding:5px 8px;font-size:0.78rem;text-transform:uppercase;font-weight:700;" data-st-idx="${idx}" value="${escapeHtml(editingCodigosTonos[shade] || '')}" placeholder="LM/SS" title="Código Excel" oninput="onShadeCodeInput(this)" />
       <input type="number" min="0" class="admin-form-control" style="padding:5px 8px;font-size:0.8rem;" data-st-idx="${idx}" data-st-field="fisico" value="${v.fisico || 0}" title="Tienda" oninput="onShadeStockInput(this)" />
       <input type="number" min="0" class="admin-form-control" style="padding:5px 8px;font-size:0.8rem;" data-st-idx="${idx}" data-st-field="online" value="${v.online || 0}" title="Casa" oninput="onShadeStockInput(this)" />
       <span id="stRowTot_${idx}" style="font-weight:700;text-align:right;color:${(v.stock || 0) > 0 ? '#34d399' : '#f87171'};">${(v.fisico || 0) + (v.online || 0)} u</span>
     </div>`).join('');
   grid.insertAdjacentHTML('afterbegin', `
-    <div style="display:grid;grid-template-columns:1fr 82px 82px 58px;gap:8px;font-size:0.7rem;color:rgba(188,210,233,0.7);font-weight:700;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.08);">
-      <span>Variante</span><span>Tienda</span><span>Casa</span><span style="text-align:right;">Total</span>
+    <div style="display:grid;grid-template-columns:1fr 88px 74px 74px 52px;gap:8px;font-size:0.7rem;color:rgba(188,210,233,0.7);font-weight:700;padding-bottom:4px;border-bottom:1px solid rgba(255,255,255,0.08);">
+      <span>Variante</span><span>Código</span><span>Tienda</span><span>Casa</span><span style="text-align:right;">Total</span>
     </div>`);
   recalcTotalsFromShadeStock();
+}
+
+function onShadeCodeInput(el) {
+  if (!editingStockTonos || !editingCodigosTonos) return;
+  const keys = Object.keys(editingStockTonos);
+  const idx = parseInt(el.dataset.stIdx);
+  const key = keys[idx];
+  if (!key) return;
+  const clean = String(el.value || '').trim().toUpperCase();
+  if (clean) editingCodigosTonos[key] = clean;
+  else delete editingCodigosTonos[key];
 }
 
 function onShadeStockInput(el) {
@@ -431,6 +471,7 @@ function openModal(prod = null) {
     document.getElementById('modalTitle').textContent = 'Editar Producto';
     document.getElementById('prodId').value = prod.id;
     document.getElementById('fNombre').value = prod.nombre || '';
+    document.getElementById('fCodigo').value = prod.codigo || '';
     document.getElementById('fSku').value = prod.sku || '';
     document.getElementById('fMarca').value = prod.marca || '';
     document.getElementById('fCategoria').value = prod.categoria || '';
@@ -452,12 +493,13 @@ function openModal(prod = null) {
     document.getElementById('fDestacado').checked = !!prod.es_destacado;
     document.getElementById('fActivo').checked = prod.activo !== false;
     calcMarginFromSale();
-    renderStockTonosEditor(prod.stock_tonos);
+    renderStockTonosEditor(prod.stock_tonos, prod.codigos_tonos);
     if (prod.imagen_url) { img.src = resolveImageUrl(prod.imagen_url); img.style.display = 'block'; }
     else img.style.display = 'none';
   } else {
     document.getElementById('modalTitle').textContent = 'Registrar Nuevo Producto';
     document.getElementById('prodId').value = '';
+    document.getElementById('fCodigo').value = '';
     document.getElementById('fMargen').value = 75;
     document.getElementById('fStockFisico').value = 5;
     document.getElementById('fStockOnline').value = 5;
@@ -486,6 +528,7 @@ async function saveProduct(e) {
 
   const payload = {
     nombre: document.getElementById('fNombre').value.trim(),
+    codigo: document.getElementById('fCodigo').value.trim().toUpperCase(),
     sku: document.getElementById('fSku').value.trim(),
     marca_nombre: document.getElementById('fMarca').value.trim(),
     categoria_nombre: document.getElementById('fCategoria').value.trim(),
@@ -510,6 +553,9 @@ async function saveProduct(e) {
   };
   if (editingStockTonos) {
     payload.stock_tonos = editingStockTonos;
+  }
+  if (editingCodigosTonos) {
+    payload.codigos_tonos = editingCodigosTonos;
   }
 
   let bodyToSend = payload;
@@ -560,9 +606,9 @@ async function deactivateProduct(id) {
 }
 
 function exportProductsCSV() {
-  const headers = ['SKU', 'Nombre Producto', 'Marca', 'Línea', 'Categoría', 'Tamaño', 'Tono', 'Costo (C$)', 'Precio Venta (C$)', 'Descuento (%)', 'Precio Final (C$)', 'Stock Tienda', 'Stock Casa', 'Stock Total', 'Vencimiento', 'Estado'];
+  const headers = ['Código', 'SKU', 'Nombre Producto', 'Marca', 'Línea', 'Categoría', 'Tamaño', 'Tono', 'Costo (C$)', 'Precio Venta (C$)', 'Descuento (%)', 'Precio Final (C$)', 'Stock Tienda', 'Stock Casa', 'Stock Total', 'Vencimiento', 'Estado'];
   const rows = allProducts.map(p => [
-    p.sku || '', p.nombre, p.marca || '', p.linea || 'Skincare', p.categoria || '',
+    getProductCodesSummary(p).searchable || '', p.sku || '', p.nombre, p.marca || '', p.linea || 'Skincare', p.categoria || '',
     p.tamano || '', p.tono || '', p.precio_costo, p.precio_venta, p.descuento || 0,
     p.precio_final, p.stock_fisico ?? p.stock, p.stock_online ?? 0, p.stock,
     p.fecha_vencimiento || '', p.activo ? 'Activo' : 'Inactivo'
