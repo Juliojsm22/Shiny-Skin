@@ -71,7 +71,7 @@
         <div class="actions-bar-left">
           <div class="search-wrapper">
             <span class="search-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
-            <input class="search-input-admin" type="text" id="invSearch" placeholder="Buscar producto o SKU..." oninput="renderStockTable()" />
+            <input class="search-input-admin" type="text" id="invSearch" placeholder="Buscar por código (SS/LM), tono, tamaño, nombre o SKU..." oninput="renderStockTable()" />
           </div>
           <select class="admin-form-control" style="width:auto;padding:9px 14px;" id="invFilterState" onchange="renderStockTable()">
             <option value="all">Todos los niveles</option>
@@ -169,9 +169,20 @@
     <form id="movForm" onsubmit="submitMovimiento(event)">
       <input type="hidden" id="movMode" value="entrada" />
       <div class="admin-form-group" style="margin-bottom:14px;">
-        <label class="admin-form-label">Producto *</label>
+        <div class="flex-between" style="margin-bottom:6px;gap:8px;flex-wrap:wrap;">
+          <label class="admin-form-label" for="movProdSearch" style="margin:0;">Buscar Producto (código, tono, tamaño o nombre)</label>
+          <span id="movProdMatchInfo" style="font-size:0.73rem;color:rgba(255,255,255,0.58);"></span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap;">
+          <input class="admin-form-control" type="search" id="movProdSearch" placeholder="Ej. SS035, LM094, Candy Apple, Bioderma 500..." oninput="filterMovProducts()" onkeydown="if(event.key==='Enter'){event.preventDefault();}" autocomplete="off" style="flex:1;min-width:200px;" />
+          <label id="movOnlyStockWrap" style="display:none;align-items:center;gap:5px;font-size:0.75rem;color:rgba(255,255,255,0.78);white-space:nowrap;cursor:pointer;">
+            <input type="checkbox" id="movOnlyWithStock" onchange="filterMovProducts()" />
+            Solo con stock
+          </label>
+        </div>
+        <label class="admin-form-label" for="movProdId">Producto *</label>
         <select class="admin-form-control" id="movProdId" required onchange="updateMovProdInfo()"></select>
-        <div id="movProdHint" style="font-size:0.78rem;color:var(--color-brand-pastel);margin-top:4px;"></div>
+        <div id="movProdHint" style="font-size:0.78rem;color:var(--color-brand-pastel);margin-top:5px;"></div>
       </div>
 
       <div class="admin-form-group" id="movTonoGroup" style="display:none;margin-bottom:14px;">
@@ -182,7 +193,7 @@
       <div class="admin-form-grid" style="margin-bottom:14px;">
         <div class="admin-form-group" id="ubicacionGroup">
           <label class="admin-form-label" id="ubicacionLabel">Ubicación destino *</label>
-          <select class="admin-form-control" id="movUbicacion" onchange="updateMovProdInfo()">
+          <select class="admin-form-control" id="movUbicacion" onchange="updateMovTonoInfo()">
             <option value="fisico">Tienda (Colectivo)</option>
             <option value="online">Casa</option>
           </select>
@@ -190,15 +201,18 @@
 
         <div class="admin-form-group" id="origenGroup" style="display:none;">
           <label class="admin-form-label">Trasladar desde *</label>
-          <select class="admin-form-control" id="movOrigen">
-            <option value="fisico_a_online">Tienda → Casa</option>
+          <select class="admin-form-control" id="movOrigen" onchange="onMovOrigenManualChange()">
             <option value="online_a_fisico">Casa → Tienda</option>
+            <option value="fisico_a_online">Tienda → Casa</option>
           </select>
         </div>
 
         <div class="admin-form-group">
-          <label class="admin-form-label" id="cantidadLabel">Cantidad *</label>
-          <input class="admin-form-control" type="number" min="0" id="movCantidad" required value="5" />
+          <div class="flex-between" style="margin-bottom:6px;gap:6px;">
+            <label class="admin-form-label" id="cantidadLabel" for="movCantidad" style="margin:0;">Cantidad *</label>
+            <button type="button" id="movQtyAllBtn" class="btn-admin-secondary" style="display:none;padding:2px 8px;font-size:0.7rem;" onclick="setMovQtyMax()">Todo</button>
+          </div>
+          <input class="admin-form-control" type="number" min="0" id="movCantidad" required value="1" />
         </div>
       </div>
 
@@ -222,6 +236,8 @@
 renderAdminSidebar('inventario');
 
 let allProducts = [];
+let movSearchMatchMeta = new Map();
+let movOrigenTouched = false;
 
 async function init() {
   await refreshAll();
@@ -252,11 +268,171 @@ function renderKPIs() {
   document.getElementById('invPorVencerLbl').textContent = `${porVencer} próximos a vencer`;
 }
 
+function _normInvCode(val) {
+  return String(val || '').trim().toUpperCase().replace(/[\s\-_]+/g, '');
+}
+
+function _normInvToneKey(val) {
+  return String(val || '').trim().toLowerCase().replace(/\u2019/g, "'");
+}
+
+function _formatInvTitleWithSize(nombre, tamano) {
+  const n = String(nombre || '').trim();
+  const t = String(tamano || '').trim();
+  if (!t) return n;
+  if (normalizeText(n).includes(normalizeText(t))) return n;
+  return `${n} (${t})`;
+}
+
+function _getInvToneCode(prod, toneName) {
+  if (!prod) return '';
+  const map = (prod.codigos_tonos && typeof prod.codigos_tonos === 'object') ? prod.codigos_tonos : null;
+  if (map && toneName) {
+    if (map[toneName]) return String(map[toneName]).trim().toUpperCase();
+    const target = _normInvToneKey(toneName);
+    for (const [k, v] of Object.entries(map)) {
+      if (_normInvToneKey(k) === target && v) return String(v).trim().toUpperCase();
+    }
+  }
+  return prod.codigo ? String(prod.codigo).trim().toUpperCase() : '';
+}
+
+function _scoreInvProduct(p, rawQ, normCodeQ, q, tokens) {
+  if (!rawQ) return { rank: 1, matchedTone: '', matchedCode: p.codigo ? String(p.codigo).trim().toUpperCase() : '' };
+  const pCode = p.codigo ? String(p.codigo).trim().toUpperCase() : '';
+  const pNormCode = _normInvCode(pCode);
+  const pNormSku = _normInvCode(p.sku || '');
+  const stMap = (p.stock_tonos && typeof p.stock_tonos === 'object') ? p.stock_tonos : {};
+  const tones = Object.keys(stMap).map(name => ({
+    name,
+    code: _getInvToneCode(p, name),
+    stock: Number(stMap[name]?.stock ?? (Number(stMap[name]?.fisico || 0) + Number(stMap[name]?.online || 0))),
+  }));
+
+  if (normCodeQ && pNormCode && pNormCode === normCodeQ) return { rank: 100, matchedTone: '', matchedCode: pCode };
+  if (normCodeQ && tones.length) {
+    const exactTone = tones.find(t => t.code && _normInvCode(t.code) === normCodeQ);
+    if (exactTone) return { rank: 100, matchedTone: exactTone.name, matchedCode: exactTone.code };
+  }
+  if (normCodeQ && pNormSku && pNormSku === normCodeQ) return { rank: 90, matchedTone: '', matchedCode: String(p.sku).trim().toUpperCase() };
+
+  if (normCodeQ) {
+    if (pNormCode && pNormCode.startsWith(normCodeQ)) return { rank: 70, matchedTone: '', matchedCode: pCode };
+    const prefTone = tones.find(t => t.code && _normInvCode(t.code).startsWith(normCodeQ));
+    if (prefTone) return { rank: 70, matchedTone: prefTone.name, matchedCode: prefTone.code };
+    if (normCodeQ.length >= 2) {
+      if (pNormCode && pNormCode.includes(normCodeQ)) return { rank: 55, matchedTone: '', matchedCode: pCode };
+      const subTone = tones.find(t => t.code && _normInvCode(t.code).includes(normCodeQ));
+      if (subTone) return { rank: 55, matchedTone: subTone.name, matchedCode: subTone.code };
+    }
+  }
+
+  const toneCodes = (p.codigos_tonos && typeof p.codigos_tonos === 'object') ? Object.values(p.codigos_tonos).join(' ') : '';
+  const hay = normalizeText([p.nombre, p.marca, p.codigo, toneCodes, p.sku, p.categoria, p.tono, p.tamano].filter(Boolean).join(' '));
+  if (!tokens.every(tk => hay.includes(tk))) return null;
+
+  let matchedTone = '';
+  let matchedCode = pCode;
+  if (tones.length) {
+    const scoredTones = tones
+      .map(t => {
+        const tn = normalizeText(t.name);
+        if (!tn) return { t, s: 0 };
+        if (tn === q) return { t, s: 50 };
+        if (q.length >= 2 && tn.includes(q)) return { t, s: 40 };
+        const hits = tokens.filter(tk => tk.length >= 2 && tn.includes(tk)).length;
+        return { t, s: hits * 10 };
+      })
+      .filter(x => x.s > 0)
+      .sort((a, b) => (b.s - a.s) || (b.t.stock - a.t.stock));
+    if (scoredTones.length) {
+      matchedTone = scoredTones[0].t.name;
+      matchedCode = scoredTones[0].t.code || pCode;
+    }
+  }
+  const sizeBoost = p.tamano && tokens.some(tk => tk.length >= 2 && normalizeText(p.tamano).includes(tk)) ? 10 : 0;
+  const startsBoost = tokens[0] && normalizeText(p.nombre).startsWith(tokens[0]) ? 10 : 0;
+  const codeBoost = (pCode || tones.length) && !tokens.includes('combo') ? 5 : 0;
+  return { rank: (matchedTone ? 45 : 25) + sizeBoost + startsBoost + codeBoost, matchedTone, matchedCode };
+}
+
 function populateProductSelect(selectedId = null) {
+  filterMovProducts(selectedId);
+}
+
+function filterMovProducts(forceSelectedId = null) {
   const sel = document.getElementById('movProdId');
-  sel.innerHTML = allProducts.map(p =>
-    `<option value="${p.id}" ${selectedId == p.id ? 'selected' : ''}>${p.nombre} (${p.sku || 'S/SKU'}) — Total: ${p.stock}</option>`
-  ).join('');
+  const searchEl = document.getElementById('movProdSearch');
+  const onlyStockEl = document.getElementById('movOnlyWithStock');
+  const infoEl = document.getElementById('movProdMatchInfo');
+  if (!sel) return;
+
+  const rawQ = (searchEl?.value || '').trim();
+  const q = normalizeText(rawQ);
+  const normCodeQ = _normInvCode(rawQ);
+  const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+  const onlyWithStock = Boolean(onlyStockEl && onlyStockEl.checked && document.getElementById('movOnlyStockWrap')?.style.display !== 'none');
+  const prevVal = forceSelectedId != null ? String(forceSelectedId) : sel.value;
+
+  movSearchMatchMeta = new Map();
+
+  const scoredAll = [];
+  for (const p of allProducts) {
+    const res = _scoreInvProduct(p, rawQ, normCodeQ, q, tokens);
+    if (res) scoredAll.push({ p, ...res });
+  }
+
+  let list = scoredAll;
+  if (onlyWithStock) {
+    const withSt = scoredAll.filter(x => Number(x.p.stock || 0) > 0 || (forceSelectedId != null && String(x.p.id) === String(forceSelectedId)));
+    // Si escribió un código exacto sin stock, mostrarlo igualmente para que vea 0 uds
+    const exactMatch = rawQ ? scoredAll.filter(x => x.rank >= 90) : [];
+    list = withSt.length ? withSt : (exactMatch.length ? exactMatch : []);
+  }
+
+  list.sort((a, b) =>
+    (b.rank - a.rank)
+    || _formatInvTitleWithSize(a.p.nombre, a.p.tamano).localeCompare(_formatInvTitleWithSize(b.p.nombre, b.p.tamano))
+  );
+
+  for (const item of list) {
+    movSearchMatchMeta.set(String(item.p.id), {
+      matchedTone: item.matchedTone || '',
+      matchedCode: item.matchedCode || '',
+    });
+  }
+
+  if (infoEl) {
+    const baseCount = onlyWithStock ? allProducts.filter(p => Number(p.stock || 0) > 0).length : allProducts.length;
+    infoEl.textContent = rawQ
+      ? `Mostrando ${list.length} de ${baseCount}`
+      : `${baseCount} productos`;
+  }
+
+  if (!list.length) {
+    sel.innerHTML = '<option value="">— Sin coincidencias —</option>';
+    updateMovProdInfo();
+    return;
+  }
+
+  sel.innerHTML = list.map(item => {
+    const p = item.p;
+    const tonesCount = Object.keys(p.codigos_tonos || {}).length;
+    const codeTag = item.matchedCode || (p.codigo ? String(p.codigo).trim().toUpperCase() : '') || (tonesCount ? `${tonesCount} tonos` : (p.sku || 'S/SKU'));
+    const title = _formatInvTitleWithSize(p.nombre, p.tamano);
+    const toneHint = item.matchedTone ? ` · ${item.matchedTone}` : '';
+    const fis = p.stock_fisico ?? p.stock ?? 0;
+    const onl = p.stock_online ?? 0;
+    return `<option value="${p.id}">${escapeHtml(`[${codeTag}] ${title}${toneHint} — T:${fis} · C:${onl}`)}</option>`;
+  }).join('');
+
+  if (forceSelectedId != null && list.some(x => String(x.p.id) === String(forceSelectedId))) {
+    sel.value = String(forceSelectedId);
+  } else if (!rawQ && prevVal && list.some(x => String(x.p.id) === String(prevVal))) {
+    sel.value = prevVal;
+  } else {
+    sel.selectedIndex = 0;
+  }
   updateMovProdInfo();
 }
 
@@ -271,45 +447,121 @@ function updateMovProdInfo() {
   const stKeys = Object.keys(stMap);
   if (tonoGrp && tonoSel) {
     if (stKeys.length > 0) {
+      const meta = movSearchMatchMeta.get(String(id)) || {};
+      const wantedNorm = _normInvToneKey(meta.matchedTone || '');
       tonoGrp.style.display = 'block';
       tonoSel.innerHTML = stKeys.map(k => {
         const info = stMap[k] || {};
-        return `<option value="${escapeHtml(k)}">${escapeHtml(k)} — Tienda: ${info.fisico ?? 0} · Casa: ${info.online ?? 0} (Total: ${info.stock ?? 0})</option>`;
+        const tCode = _getInvToneCode(p, k);
+        const isMatched = wantedNorm && _normInvToneKey(k) === wantedNorm;
+        return `<option value="${escapeHtml(k)}"${isMatched ? ' selected' : ''}>${escapeHtml(`${tCode ? `[${tCode}] ` : ''}${k} — Tienda: ${info.fisico ?? 0} · Casa: ${info.online ?? 0} (Total: ${info.stock ?? 0})`)}</option>`;
       }).join('');
+      if (wantedNorm) {
+        const matchKey = stKeys.find(k => _normInvToneKey(k) === wantedNorm);
+        if (matchKey) tonoSel.value = matchKey;
+      }
     } else {
       tonoGrp.style.display = 'none';
       tonoSel.innerHTML = '';
     }
   }
 
-  if (p && hint) {
-    hint.textContent = `Actual → Tienda: ${p.stock_fisico ?? p.stock} uds. | Casa: ${p.stock_online ?? 0} uds. | Total: ${p.stock} uds.`;
+  if (!p && hint) {
+    hint.textContent = '';
   }
   updateMovTonoInfo();
 }
 
-function updateMovTonoInfo() {
+function _getCurrentMovStockPair() {
   const id = document.getElementById('movProdId').value;
   const p = allProducts.find(x => x.id == id);
+  if (!p) return null;
   const tonoSel = document.getElementById('movTono');
   const tono = (tonoSel && document.getElementById('movTonoGroup')?.style.display !== 'none') ? tonoSel.value : '';
-  if (p && document.getElementById('movMode')?.value === 'ajuste') {
+  if (tono && p.stock_tonos && p.stock_tonos[tono]) {
+    const ti = p.stock_tonos[tono];
+    return { p, tono, fis: Number(ti.fisico ?? 0), onl: Number(ti.online ?? 0), tot: Number(ti.stock ?? 0) };
+  }
+  return { p, tono: '', fis: Number(p.stock_fisico ?? p.stock ?? 0), onl: Number(p.stock_online ?? 0), tot: Number(p.stock ?? 0) };
+}
+
+function onMovOrigenManualChange() {
+  movOrigenTouched = true;
+  updateMovTonoInfo(false);
+}
+
+function setMovQtyMax() {
+  const pair = _getCurrentMovStockPair();
+  if (!pair) return;
+  const mode = document.getElementById('movMode')?.value;
+  if (mode === 'traslado') {
+    const dir = document.getElementById('movOrigen')?.value || 'online_a_fisico';
+    const avail = dir === 'fisico_a_online' ? pair.fis : pair.onl;
+    if (avail > 0) document.getElementById('movCantidad').value = avail;
+  }
+}
+
+function updateMovTonoInfo(allowAutoDir = true) {
+  const pair = _getCurrentMovStockPair();
+  const hint = document.getElementById('movProdHint');
+  const qtyAllBtn = document.getElementById('movQtyAllBtn');
+  const qtyEl = document.getElementById('movCantidad');
+  const mode = document.getElementById('movMode')?.value;
+
+  if (!pair) {
+    if (hint) hint.textContent = '';
+    if (qtyAllBtn) qtyAllBtn.style.display = 'none';
+    return;
+  }
+
+  const labelPref = pair.tono ? `Variante "${pair.tono}" → ` : 'Actual → ';
+  if (hint) {
+    hint.textContent = `${labelPref}Tienda: ${pair.fis} uds. | Casa: ${pair.onl} uds. | Total: ${pair.tot} uds.`;
+  }
+
+  if (mode === 'ajuste') {
     const ubi = document.getElementById('movUbicacion')?.value || 'fisico';
-    if (tono && p.stock_tonos && p.stock_tonos[tono]) {
-      const ti = p.stock_tonos[tono];
-      document.getElementById('movCantidad').value = ubi === 'online' ? (ti.online ?? 0) : (ti.fisico ?? 0);
-    } else {
-      document.getElementById('movCantidad').value = ubi === 'online' ? (p.stock_online ?? 0) : (p.stock_fisico ?? p.stock ?? 0);
+    qtyEl.value = ubi === 'online' ? pair.onl : pair.fis;
+    if (qtyAllBtn) qtyAllBtn.style.display = 'none';
+  } else if (mode === 'traslado') {
+    const origenSel = document.getElementById('movOrigen');
+    if (allowAutoDir && !movOrigenTouched && origenSel) {
+      if (pair.onl > 0 && pair.fis === 0) origenSel.value = 'online_a_fisico';
+      else if (pair.fis > 0 && pair.onl === 0) origenSel.value = 'fisico_a_online';
+      else origenSel.value = 'online_a_fisico';
     }
+    const dir = origenSel?.value || 'online_a_fisico';
+    const avail = dir === 'fisico_a_online' ? pair.fis : pair.onl;
+    if (qtyAllBtn) {
+      qtyAllBtn.style.display = avail > 0 ? 'inline-block' : 'none';
+      qtyAllBtn.textContent = `Todo (${avail})`;
+    }
+    const curVal = parseInt(qtyEl.value) || 0;
+    if (avail > 0 && (curVal <= 0 || curVal > avail)) {
+      qtyEl.value = Math.min(avail, Math.max(1, curVal || avail));
+    }
+  } else {
+    if (qtyAllBtn) qtyAllBtn.style.display = 'none';
   }
 }
 
 function renderStockTable() {
-  const q = normalizeText(document.getElementById('invSearch').value);
+  const rawQ = (document.getElementById('invSearch').value || '').trim();
+  const q = normalizeText(rawQ);
+  const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+  const normCodeQ = _normInvCode(rawQ);
   const st = document.getElementById('invFilterState').value;
 
   const list = allProducts.filter(p => {
-    if (q && !normalizeText(`${p.nombre} ${p.sku || ''} ${p.marca || ''}`).includes(q)) return false;
+    if (tokens.length) {
+      const toneCodes = (p.codigos_tonos && typeof p.codigos_tonos === 'object') ? Object.values(p.codigos_tonos).join(' ') : '';
+      const hay = normalizeText(`${p.nombre} ${p.codigo || ''} ${toneCodes} ${p.sku || ''} ${p.marca || ''} ${p.tono || ''} ${p.tamano || ''}`);
+      const codeHit = normCodeQ && (
+        _normInvCode(p.codigo || '').includes(normCodeQ)
+        || Object.values(p.codigos_tonos || {}).some(c => _normInvCode(c).includes(normCodeQ))
+      );
+      if (!tokens.every(tk => hay.includes(tk)) && !codeHit) return false;
+    }
     const minS = Number(p.stock_minimo ?? 5);
     if (st === 'critical' && p.stock > minS) return false;
     if (st === 'out' && p.stock > 0) return false;
@@ -329,11 +581,12 @@ function renderStockTable() {
     const pct = Math.min(100, Math.round((p.stock / Math.max(minS * 4, 20)) * 100));
     const stSum = typeof getAvailableShadesSummary === 'function' ? getAvailableShadesSummary(p) : { tracked: false };
     const stChip = stSum.tracked ? ` · ${stSum.available}/${stSum.total} variantes con stock` : '';
+    const codeLabel = p.codigo ? `[${p.codigo}] ` : '';
     return `
       <tr>
         <td>
-          <div class="table-product-name">${p.nombre}</div>
-          <div class="table-product-sku">${p.sku || ''} · ${p.marca || ''}${stChip}</div>
+          <div class="table-product-name">${escapeHtml(p.nombre)}</div>
+          <div class="table-product-sku">${escapeHtml(codeLabel)}${escapeHtml(p.sku || '')} · ${escapeHtml(p.marca || '')}${stChip}</div>
         </td>
         <td style="font-weight:700;">${p.stock_fisico ?? p.stock} uds.</td>
         <td style="font-weight:700;">${p.stock_online ?? 0} uds.</td>
@@ -432,7 +685,15 @@ function switchInvTab(tab) {
 
 function openMovModal(mode, prodId = null) {
   document.getElementById('movMode').value = mode;
-  populateProductSelect(prodId);
+  movOrigenTouched = false;
+
+  const searchEl = document.getElementById('movProdSearch');
+  if (searchEl) searchEl.value = '';
+  const onlyWrap = document.getElementById('movOnlyStockWrap');
+  const onlyChk = document.getElementById('movOnlyWithStock');
+  const showOnlyStock = (mode === 'traslado' || mode === 'salida');
+  if (onlyWrap) onlyWrap.style.display = showOnlyStock ? 'inline-flex' : 'none';
+  if (onlyChk) onlyChk.checked = showOnlyStock;
 
   const titles = {
     entrada: 'Registrar Entrada de Mercadería',
@@ -447,13 +708,12 @@ function openMovModal(mode, prodId = null) {
   document.getElementById('ubicacionLabel').textContent = mode === 'ajuste' ? 'Ubicación a ajustar *' : 'Ubicación *';
   document.getElementById('cantidadLabel').textContent = mode === 'ajuste' ? 'Nuevo conteo real *' : 'Cantidad de unidades *';
   document.getElementById('movCantidad').min = mode === 'ajuste' ? 0 : 1;
-  if (mode === 'ajuste') {
-    updateMovTonoInfo();
-  } else {
-    document.getElementById('movCantidad').value = 5;
-  }
-  document.getElementById('movMotivo').value = '';
+  document.getElementById('movCantidad').value = mode === 'entrada' ? 5 : 1;
+  document.getElementById('movMotivo').value = mode === 'traslado' ? 'Traslado entre Tienda y Casa' : '';
+
+  filterMovProducts(prodId);
   document.getElementById('movModal').classList.add('active');
+  if (!prodId && searchEl) setTimeout(() => searchEl.focus(), 40);
 }
 
 function closeMovModal() {
