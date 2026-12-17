@@ -160,7 +160,7 @@
           <span id="moProdMatchInfo" style="font-size:0.74rem;color:rgba(255,255,255,0.58);"></span>
         </div>
         <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
-          <input class="admin-form-control" type="search" id="moProdSearch" placeholder="Buscar por nombre, marca, SKU o tono..." oninput="filterManualProducts()" style="flex:1;min-width:190px;" autocomplete="off" />
+          <input class="admin-form-control" type="search" id="moProdSearch" placeholder="Buscar por código (SS/LM), tono, tamaño, nombre o SKU..." oninput="filterManualProducts()" onkeydown="if(event.key==='Enter'){event.preventDefault();}" style="flex:1;min-width:190px;" autocomplete="off" />
           <select class="admin-form-control" id="moProdLineFilter" onchange="filterManualProducts()" style="width:175px;flex:0 0 auto;">
             <option value="">Todas las líneas</option>
             <option value="navidad">Combos Navideños</option>
@@ -552,6 +552,8 @@ async function quickInvoice(orderId, closeDet = false) {
 }
 
 // ---- Pedido Manual ----
+let manualSearchMatchMeta = new Map();
+
 function _normSearchStr(val) {
   return String(val || '')
     .normalize('NFD')
@@ -560,63 +562,209 @@ function _normSearchStr(val) {
     .trim();
 }
 
-function getManualProductTones(prod) {
+function _normManualCode(val) {
+  return String(val || '').trim().toUpperCase().replace(/[\s\-_]+/g, '');
+}
+
+function _normManualToneKey(val) {
+  return String(val || '').trim().toLowerCase().replace(/\u2019/g, "'");
+}
+
+function _formatManualTitleWithSize(nombre, tamano) {
+  const n = String(nombre || '').trim();
+  const t = String(tamano || '').trim();
+  if (!t) return n;
+  if (_normSearchStr(n).includes(_normSearchStr(t))) return n;
+  return `${n} (${t})`;
+}
+
+function _getManualToneCode(prod, toneName) {
+  if (!prod) return '';
+  const map = (prod.codigos_tonos && typeof prod.codigos_tonos === 'object') ? prod.codigos_tonos : null;
+  if (map && toneName) {
+    if (map[toneName]) return String(map[toneName]).trim().toUpperCase();
+    const target = _normManualToneKey(toneName);
+    for (const [k, v] of Object.entries(map)) {
+      if (_normManualToneKey(k) === target && v) return String(v).trim().toUpperCase();
+    }
+  }
+  return prod.codigo ? String(prod.codigo).trim().toUpperCase() : '';
+}
+
+function getManualProductTones(prod, includeZero = false) {
   if (!prod) return [];
   const st = prod.stock_tonos;
   if (st && typeof st === 'object' && Object.keys(st).length > 0) {
     return Object.entries(st)
       .map(([name, info]) => {
         const stock = (info && typeof info === 'object') ? Number(info.stock ?? (Number(info.fisico || 0) + Number(info.online || 0))) : Number(info || 0);
-        return { name, stock: Math.max(0, stock) };
+        return { name, stock: Math.max(0, stock), code: _getManualToneCode(prod, name) };
       })
-      .filter(t => t.stock > 0);
+      .filter(t => includeZero || t.stock > 0);
   }
   return [];
 }
 
+function _scoreManualProduct(p, rawQ, normCodeQ, q, tokens) {
+  if (!rawQ) return { rank: 1, matchedTone: '', matchedCode: p.codigo ? String(p.codigo).trim().toUpperCase() : '' };
+
+  const pCode = p.codigo ? String(p.codigo).trim().toUpperCase() : '';
+  const pNormCode = _normManualCode(pCode);
+  const pNormSku = _normManualCode(p.sku || '');
+  const allTones = getManualProductTones(p, true);
+
+  // 1. Coincidencia exacta por código principal o código de tono (ej. LM065, SS138)
+  if (normCodeQ && pNormCode && pNormCode === normCodeQ) {
+    return { rank: 100, matchedTone: '', matchedCode: pCode };
+  }
+  if (normCodeQ && allTones.length) {
+    const exactTone = allTones.find(t => t.code && _normManualCode(t.code) === normCodeQ);
+    if (exactTone) return { rank: 100, matchedTone: exactTone.name, matchedCode: exactTone.code };
+  }
+  if (normCodeQ && pNormSku && pNormSku === normCodeQ) {
+    return { rank: 90, matchedTone: '', matchedCode: String(p.sku).trim().toUpperCase() };
+  }
+
+  // 2. Coincidencia por prefijo/subcadena de código
+  if (normCodeQ) {
+    if (pNormCode && pNormCode.startsWith(normCodeQ)) {
+      return { rank: 70, matchedTone: '', matchedCode: pCode };
+    }
+    const prefTone = allTones.find(t => t.code && _normManualCode(t.code).startsWith(normCodeQ));
+    if (prefTone) {
+      return { rank: 70, matchedTone: prefTone.name, matchedCode: prefTone.code };
+    }
+    if (normCodeQ.length >= 2) {
+      if (pNormCode && pNormCode.includes(normCodeQ)) {
+        return { rank: 55, matchedTone: '', matchedCode: pCode };
+      }
+      const subTone = allTones.find(t => t.code && _normManualCode(t.code).includes(normCodeQ));
+      if (subTone) {
+        return { rank: 55, matchedTone: subTone.name, matchedCode: subTone.code };
+      }
+    }
+  }
+
+  // 3. Coincidencia multi-token por nombre, tono, tamaño, marca, categoría o SKU
+  const toneCodes = (p.codigos_tonos && typeof p.codigos_tonos === 'object') ? Object.values(p.codigos_tonos).join(' ') : '';
+  const hay = _normSearchStr([p.nombre, p.marca, p.codigo, toneCodes, p.sku, p.categoria, p.linea, p.tono, p.tamano].filter(Boolean).join(' '));
+  if (!tokens.every(tk => hay.includes(tk))) return null;
+
+  // Detectar si el texto apunta a un tono específico (ej. "dark cocoa" o "elf dark cocoa")
+  let matchedTone = '';
+  let matchedCode = pCode;
+  if (allTones.length) {
+    const scoredTones = allTones
+      .map(t => {
+        const tn = _normSearchStr(t.name);
+        if (!tn) return { t, s: 0 };
+        if (tn === q) return { t, s: 50 };
+        if (q.length >= 2 && tn.includes(q)) return { t, s: 40 };
+        const matchedTokens = tokens.filter(tk => tk.length >= 2 && tn.includes(tk));
+        return { t, s: matchedTokens.length ? matchedTokens.length * 10 : 0 };
+      })
+      .filter(x => x.s > 0)
+      .sort((a, b) => (b.s - a.s) || (b.t.stock - a.t.stock));
+    if (scoredTones.length) {
+      matchedTone = scoredTones[0].t.name;
+      matchedCode = scoredTones[0].t.code || pCode;
+    }
+  }
+
+  const sizeBoost = p.tamano && tokens.some(tk => tk.length >= 2 && _normSearchStr(p.tamano).includes(tk)) ? 10 : 0;
+  const startsBoost = tokens[0] && _normSearchStr(p.nombre).startsWith(tokens[0]) ? 10 : 0;
+  const codeBoost = (pCode || allTones.length) && !tokens.includes('combo') ? 5 : 0;
+  return { rank: (matchedTone ? 45 : 25) + sizeBoost + startsBoost + codeBoost, matchedTone, matchedCode };
+}
+
 function filterManualProducts() {
-  const q = _normSearchStr(document.getElementById('moProdSearch')?.value || '');
+  const rawQ = (document.getElementById('moProdSearch')?.value || '').trim();
+  const q = _normSearchStr(rawQ);
+  const normCodeQ = _normManualCode(rawQ);
   const line = _normSearchStr(document.getElementById('moProdLineFilter')?.value || '');
   const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
 
-  const inStock = allProducts.filter(p => Number(p.stock || 0) > 0);
-  const filtered = inStock.filter(p => {
-    if (line) {
-      const pLine = _normSearchStr(p.linea || '');
-      const pCat = _normSearchStr(p.categoria || '');
-      if (line === 'navidad') {
-        if (pLine !== 'navidad' && !pCat.includes('combo') && !pCat.includes('navidad')) return false;
-      } else if (pLine !== line) {
-        return false;
-      }
-    }
-    if (!tokens.length) return true;
-    const toneCodes = (p.codigos_tonos && typeof p.codigos_tonos === 'object') ? Object.values(p.codigos_tonos).join(' ') : '';
-    const hay = _normSearchStr([p.nombre, p.marca, p.codigo, toneCodes, p.sku, p.categoria, p.linea, p.tono, p.tamano].filter(Boolean).join(' '));
-    return tokens.every(tk => hay.includes(tk));
-  });
+  manualSearchMatchMeta = new Map();
+
+  const matchesLine = (p) => {
+    if (!line) return true;
+    const pLine = _normSearchStr(p.linea || '');
+    const pCat = _normSearchStr(p.categoria || '');
+    if (line === 'navidad') return pLine === 'navidad' || pCat.includes('combo') || pCat.includes('navidad');
+    return pLine === line;
+  };
+
+  const scoredAll = [];
+  for (const p of allProducts) {
+    if (!matchesLine(p)) continue;
+    const res = _scoreManualProduct(p, rawQ, normCodeQ, q, tokens);
+    if (res) scoredAll.push({ p, ...res });
+  }
+
+  const sortScored = (arr) => arr.sort((a, b) =>
+    (b.rank - a.rank)
+    || _formatManualTitleWithSize(a.p.nombre, a.p.tamano).localeCompare(_formatManualTitleWithSize(b.p.nombre, b.p.tamano))
+  );
+
+  const exactOut = rawQ ? scoredAll.filter(x => x.rank >= 90 && Number(x.p.stock || 0) <= 0) : [];
+  const hasExactInStock = scoredAll.some(x => x.rank >= 90 && Number(x.p.stock || 0) > 0);
+  const inStockTotal = allProducts.filter(p => Number(p.stock || 0) > 0).length;
+  const filtered = (exactOut.length && !hasExactInStock)
+    ? []
+    : sortScored(scoredAll.filter(x => Number(x.p.stock || 0) > 0));
+
+  for (const item of filtered) {
+    manualSearchMatchMeta.set(String(item.p.id), {
+      matchedTone: item.matchedTone || '',
+      matchedCode: item.matchedCode || '',
+      rank: item.rank || 0,
+    });
+  }
 
   const sel = document.getElementById('moProdSelect');
   const prevVal = sel ? sel.value : '';
   const infoEl = document.getElementById('moProdMatchInfo');
-  if (infoEl) {
-    infoEl.textContent = tokens.length || line
-      ? `Mostrando ${filtered.length} de ${inStock.length} con stock`
-      : `${inStock.length} productos con stock`;
-  }
 
   if (!filtered.length) {
-    sel.innerHTML = '<option value="">— Sin resultados para esta búsqueda —</option>';
+    const outMatches = exactOut.length ? sortScored(exactOut) : (rawQ ? sortScored(scoredAll.filter(x => Number(x.p.stock || 0) <= 0)) : []);
+    if (outMatches.length) {
+      const top = outMatches[0];
+      const tag = top.matchedCode || top.p.codigo || top.p.sku || '';
+      const title = _formatManualTitleWithSize(top.p.nombre, top.p.tamano);
+      sel.innerHTML = outMatches.slice(0, 10).map(x => {
+        const xTag = x.matchedCode || x.p.codigo || x.p.sku || '';
+        const xTitle = _formatManualTitleWithSize(x.p.nombre, x.p.tamano);
+        return `<option value="" disabled>${escapeHtml(`${xTag ? `[${xTag}] ` : ''}${xTitle}${x.matchedTone ? ` · ${x.matchedTone}` : ''} — AGOTADO`)}</option>`;
+      }).join('');
+      if (infoEl) infoEl.textContent = `Agotado: ${tag ? `[${tag}] ` : ''}${title}${top.matchedTone ? ` · ${top.matchedTone}` : ''}`;
+    } else {
+      sel.innerHTML = '<option value="">— Sin resultados para esta búsqueda —</option>';
+      if (infoEl) infoEl.textContent = tokens.length || line ? `Mostrando 0 de ${inStockTotal} con stock` : `${inStockTotal} productos con stock`;
+    }
     onManualProductChange();
     return;
   }
 
-  sel.innerHTML = filtered.map(p =>
-    `<option value="${p.id}">${escapeHtml(p.nombre)} — ${formatCurrency(p.precio_final)} (Stock: ${p.stock})</option>`
-  ).join('');
+  if (infoEl) {
+    infoEl.textContent = tokens.length || line
+      ? `Mostrando ${filtered.length} de ${inStockTotal} con stock`
+      : `${inStockTotal} productos con stock`;
+  }
 
-  if (prevVal && filtered.some(p => String(p.id) === String(prevVal))) {
+  sel.innerHTML = filtered.map(item => {
+    const p = item.p;
+    const tonesCount = Object.keys(p.codigos_tonos || {}).length;
+    const codeTag = item.matchedCode || (p.codigo ? String(p.codigo).trim().toUpperCase() : '') || (tonesCount ? `${tonesCount} tonos` : (p.sku || ''));
+    const title = _formatManualTitleWithSize(p.nombre, p.tamano);
+    const toneHint = item.matchedTone ? ` · ${item.matchedTone}` : '';
+    return `<option value="${p.id}">${escapeHtml(`${codeTag ? `[${codeTag}] ` : ''}${title}${toneHint} — ${formatCurrency(p.precio_final)} (Stock: ${p.stock})`)}</option>`;
+  }).join('');
+
+  // Si el usuario escribió búsqueda, seleccionar siempre la mejor coincidencia (#1); si no, preservar selección previa
+  if (!rawQ && prevVal && filtered.some(x => String(x.p.id) === String(prevVal))) {
     sel.value = prevVal;
+  } else {
+    sel.selectedIndex = 0;
   }
   onManualProductChange();
 }
@@ -628,11 +776,25 @@ function onManualProductChange() {
   const toneSel = document.getElementById('moProdTone');
   if (!wrap || !toneSel) return;
 
-  const tones = getManualProductTones(prod);
-  if (tones.length > 0) {
-    toneSel.innerHTML = tones.map(t =>
-      `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)} (Disp: ${t.stock})</option>`
-    ).join('');
+  const allTones = getManualProductTones(prod, true);
+  const availTones = allTones.filter(t => t.stock > 0);
+  if (allTones.length > 0) {
+    const meta = manualSearchMatchMeta.get(String(pid)) || {};
+    const wantedTone = meta.matchedTone || '';
+    const wantedNorm = _normManualToneKey(wantedTone);
+    const matchedAvail = wantedNorm ? availTones.find(t => _normManualToneKey(t.name) === wantedNorm) : null;
+    const matchedOut = (!matchedAvail && wantedNorm) ? allTones.find(t => _normManualToneKey(t.name) === wantedNorm && t.stock <= 0) : null;
+
+    const opts = [];
+    if (matchedOut) {
+      opts.push(`<option value="" disabled selected>${escapeHtml(`${matchedOut.code ? `[${matchedOut.code}] ` : ''}${matchedOut.name} — AGOTADO (0 uds)`)}</option>`);
+    }
+    for (const t of availTones) {
+      const isSelected = matchedAvail && t.name === matchedAvail.name;
+      opts.push(`<option value="${escapeHtml(t.name)}"${isSelected ? ' selected' : ''}>${escapeHtml(`${t.code ? `[${t.code}] ` : ''}${t.name} (Disp: ${t.stock})`)}</option>`);
+    }
+    toneSel.innerHTML = opts.join('');
+    if (matchedAvail) toneSel.value = matchedAvail.name;
     wrap.style.display = 'flex';
   } else {
     toneSel.innerHTML = '';
@@ -724,11 +886,17 @@ function addManualItem() {
   const tones = getManualProductTones(prod);
   const toneSel = document.getElementById('moProdTone');
   const chosenTone = (tones.length > 0 && toneSel) ? (toneSel.value || '') : '';
+  if (tones.length > 0 && !chosenTone) {
+    showToast('El tono buscado está agotado. Selecciona otro tono disponible.', 'error');
+    return;
+  }
   const toneObj = chosenTone ? tones.find(t => t.name === chosenTone) : null;
+  const itemCode = _getManualToneCode(prod, chosenTone);
+  const displayName = _formatManualTitleWithSize(prod.nombre, prod.tamano);
 
   const totalSameProd = manualItems.filter(i => i.product_id == pid).reduce((s, i) => s + i.cantidad, 0);
   if (totalSameProd + qty > prod.stock) {
-    showToast(`Stock insuficiente para ${prod.nombre} (máx: ${prod.stock})`, 'error');
+    showToast(`Stock insuficiente para ${displayName} (máx: ${prod.stock})`, 'error');
     return;
   }
 
@@ -744,7 +912,8 @@ function addManualItem() {
   } else {
     manualItems.push({
       product_id: prod.id,
-      nombre: prod.nombre,
+      codigo: itemCode,
+      nombre: displayName,
       tono: chosenTone,
       precio: prod.precio_final,
       cantidad: qty
@@ -767,7 +936,7 @@ function renderManualItems() {
   } else {
     box.innerHTML = manualItems.map((i, idx) => `
       <div class="flex-between" style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.06);gap:8px;">
-        <span>${i.cantidad} × ${escapeHtml(i.nombre)}${i.tono ? ` <span style="color:#93c5fd;font-size:0.76rem;">(${escapeHtml(i.tono)})</span>` : ''} (${formatCurrency(i.precio)})</span>
+        <span>${i.cantidad} × ${i.codigo ? `<span style="color:#93c5fd;font-size:0.74rem;font-weight:700;">[${escapeHtml(i.codigo)}]</span> ` : ''}${escapeHtml(i.nombre)}${i.tono ? ` <span style="color:#fde68a;font-size:0.76rem;font-weight:700;">(${escapeHtml(i.tono)})</span>` : ''} (${formatCurrency(i.precio)})</span>
         <div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">
           <strong>${formatCurrency(i.cantidad * i.precio)}</strong>
           <button type="button" onclick="removeManualItem(${idx})" style="color:#f87171;">✕</button>

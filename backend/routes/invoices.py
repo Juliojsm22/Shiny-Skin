@@ -216,18 +216,40 @@ def create_invoice():
                 }), 400
             productos_map[pid] = product
 
+        # Normalizar y validar tonos/variantes cuando el producto controla stock por tono
+        lineas_canon = {}
+        custom_prices_canon = {}
+        for (pid, tono_item), qty in lineas_detalle.items():
+            product = productos_map[pid]
+            st_tonos = product.get_stock_tonos()
+            canon_tono = tono_item
+            if st_tonos:
+                if not tono_item:
+                    return jsonify({
+                        'error': f'Debes seleccionar el tono/variante para "{product.nombre}".'
+                    }), 400
+                tkey = product.resolve_tone_key(tono_item)
+                if tkey is None:
+                    return jsonify({
+                        'error': f'El tono/variante "{tono_item}" no existe para "{product.nombre}".'
+                    }), 400
+                canon_tono = tkey
+            ckey = (pid, canon_tono)
+            lineas_canon[ckey] = lineas_canon.get(ckey, 0) + qty
+            if (pid, tono_item) in custom_prices and ckey not in custom_prices_canon:
+                custom_prices_canon[ckey] = custom_prices[(pid, tono_item)]
+
+        lineas_detalle = lineas_canon
         subtotal = 0.0
         for (pid, tono_item), qty in lineas_detalle.items():
             product = productos_map[pid]
             if tono_item and product.get_stock_tonos():
-                tkey = product.resolve_tone_key(tono_item)
-                if tkey is not None:
-                    avail_tone = product.get_tone_stock(tkey)
-                    if avail_tone is not None and avail_tone < qty:
-                        return jsonify({
-                            'error': f'Stock insuficiente para "{product.nombre}" en variante "{tkey}" (disponible: {avail_tone}, solicitado: {qty}).'
-                        }), 400
-            custom_price = custom_prices.get((pid, tono_item))
+                avail_tone = product.get_tone_stock(tono_item)
+                if avail_tone is not None and avail_tone < qty:
+                    return jsonify({
+                        'error': f'Stock insuficiente para "{product.nombre}" en variante "{tono_item}" (disponible: {avail_tone}, solicitado: {qty}).'
+                    }), 400
+            custom_price = custom_prices_canon.get((pid, tono_item))
             precio = custom_price if (custom_price is not None and custom_price >= 0) else product.precio_final
             item_sub = round(precio * qty, 2)
             subtotal += item_sub

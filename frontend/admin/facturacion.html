@@ -141,13 +141,19 @@
         <div id="posLoyaltyPanel" style="display:none;padding:11px 13px;background:rgba(245,158,11,0.12);border:1px solid rgba(251,191,36,0.38);border-radius:12px;margin-bottom:14px;font-size:0.82rem;"></div>
 
         <div style="padding:14px;background:rgba(255,255,255,0.04);border:1px solid var(--admin-border);border-radius:var(--radius-md);margin-bottom:14px;">
-          <label class="admin-form-label" style="display:block;margin-bottom:8px;">Buscar Producto por Código, Nombre o SKU *</label>
-          <div class="pos-add-row" style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
-            <input class="admin-form-control" id="posSkuFilter" placeholder="Código (SS/LM) o nombre..." oninput="filterPosSelect()" style="width:190px;" />
-            <select class="admin-form-control" id="posProdSelect" style="flex:1;min-width:220px;"></select>
-            <input class="admin-form-control" type="number" id="posQty" min="1" value="1" style="width:76px;" />
+          <div class="flex-between" style="margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+            <label class="admin-form-label" for="posSkuFilter" style="margin:0;">Buscar Producto por Código, Tono, Tamaño o Nombre *</label>
+            <span id="posMatchInfo" style="font-size:0.74rem;color:rgba(255,255,255,0.58);"></span>
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+            <input class="admin-form-control" type="search" id="posSkuFilter" placeholder="Ej. LM065, SS138, Dark Cocoa, 60 ml, CeraVe..." oninput="filterPosSelect()" onkeydown="onPosFilterKeydown(event)" autocomplete="off" style="flex:1;min-width:200px;" />
+          </div>
+          <div class="pos-add-row" style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+            <select class="admin-form-control" id="posProdSelect" onchange="updatePosSelectedPreview()" style="flex:1;min-width:240px;"></select>
+            <input class="admin-form-control" type="number" id="posQty" min="1" value="1" style="width:76px;" title="Cantidad" />
             <button type="button" class="btn-admin-primary" onclick="addPosItem()">+ Añadir</button>
           </div>
+          <div id="posSelectedPreview" style="display:none;margin-bottom:10px;padding:7px 10px;border-radius:8px;background:rgba(96,165,250,0.1);border:1px solid rgba(96,165,250,0.28);font-size:0.78rem;color:#dbeafe;"></div>
           <div id="posItemsContainer" style="font-size:0.85rem;"></div>
         </div>
 
@@ -239,6 +245,8 @@ renderAdminSidebar('facturacion');
 
 let allFacturas = [];
 let allProducts = [];
+let posVariants = [];
+let posVariantByKey = new Map();
 let unbilledOrders = [];
 let posMode = 'direct';
 let posItems = [];
@@ -364,6 +372,7 @@ async function openPosModal() {
   setPosSaleDateOffset(0);
 
   allProducts = await fetchProductos();
+  buildPosVariants(allProducts);
   filterPosSelect();
   renderPosItems();
 
@@ -392,48 +401,339 @@ function switchPosMode(mode) {
   recalcPosTotals();
 }
 
+function _normPosCode(val) {
+  return String(val || '').trim().toUpperCase().replace(/[\s\-_]+/g, '');
+}
+
+function _normToneKey(val) {
+  return String(val || '').trim().toLowerCase().replace(/\u2019/g, "'");
+}
+
+function _formatProductTitleWithSize(nombre, tamano) {
+  const n = String(nombre || '').trim();
+  const t = String(tamano || '').trim();
+  if (!t) return n;
+  if (normalizeText(n).includes(normalizeText(t))) return n;
+  return `${n} (${t})`;
+}
+
+function _resolveProductToneCode(prod, toneName) {
+  if (!prod) return '';
+  const map = (prod.codigos_tonos && typeof prod.codigos_tonos === 'object') ? prod.codigos_tonos : null;
+  if (map && toneName) {
+    if (map[toneName]) return String(map[toneName]).trim().toUpperCase();
+    const target = _normToneKey(toneName);
+    for (const [k, v] of Object.entries(map)) {
+      if (_normToneKey(k) === target && v) return String(v).trim().toUpperCase();
+    }
+  }
+  return prod.codigo ? String(prod.codigo).trim().toUpperCase() : '';
+}
+
+function _resolveProductToneStock(prod, toneName) {
+  if (!prod) return 0;
+  const st = (prod.stock_tonos && typeof prod.stock_tonos === 'object') ? prod.stock_tonos : null;
+  if (st && toneName) {
+    let entry = st[toneName];
+    if (entry === undefined) {
+      const target = _normToneKey(toneName);
+      for (const [k, v] of Object.entries(st)) {
+        if (_normToneKey(k) === target) { entry = v; break; }
+      }
+    }
+    if (entry !== undefined) {
+      if (entry && typeof entry === 'object') {
+        const val = entry.stock !== undefined ? Number(entry.stock || 0) : (Number(entry.fisico || 0) + Number(entry.online || 0));
+        return Math.max(0, val);
+      }
+      return Math.max(0, Number(entry || 0));
+    }
+  }
+  return Math.max(0, Number(prod.stock || 0));
+}
+
+function buildPosVariants(products) {
+  const list = [];
+  const byKey = new Map();
+  for (const p of (products || [])) {
+    const stMap = (p.stock_tonos && typeof p.stock_tonos === 'object') ? p.stock_tonos : {};
+    const ctMap = (p.codigos_tonos && typeof p.codigos_tonos === 'object') ? p.codigos_tonos : {};
+    const stKeys = Object.keys(stMap);
+    const ctKeys = Object.keys(ctMap);
+
+    if (stKeys.length > 0 || ctKeys.length > 0) {
+      // Unificar tonos preservando primero la clave canónica de stock_tonos
+      const toneKeys = [];
+      const seen = new Set();
+      for (const k of [...stKeys, ...ctKeys]) {
+        const clean = String(k || '').trim();
+        const nk = _normToneKey(clean);
+        if (!clean || seen.has(nk)) continue;
+        seen.add(nk);
+        toneKeys.push(clean);
+      }
+      for (const toneKey of toneKeys) {
+        const code = _resolveProductToneCode(p, toneKey);
+        const stock = stKeys.length > 0 ? _resolveProductToneStock(p, toneKey) : Math.max(0, Number(p.stock || 0));
+        const key = `${p.id}::${toneKey}`;
+        const displayTitle = _formatProductTitleWithSize(p.nombre, p.tamano);
+        const variant = {
+          key,
+          product_id: p.id,
+          prod: p,
+          nombre: p.nombre,
+          displayTitle,
+          tamano: p.tamano || '',
+          tono: toneKey,
+          codigo: code,
+          normCode: _normPosCode(code),
+          sku: p.sku || '',
+          normSku: _normPosCode(p.sku || ''),
+          precio: Number(p.precio_final || 0),
+          stock,
+          prodStock: Math.max(0, Number(p.stock || 0)),
+          searchHay: normalizeText([code, p.sku, p.nombre, p.marca, p.tamano, toneKey, p.categoria].filter(Boolean).join(' ')),
+          toneNorm: normalizeText(toneKey),
+          sizeNorm: normalizeText(p.tamano || ''),
+        };
+        list.push(variant);
+        byKey.set(key, variant);
+      }
+    } else {
+      const code = p.codigo ? String(p.codigo).trim().toUpperCase() : '';
+      const key = `${p.id}::`;
+      const displayTitle = _formatProductTitleWithSize(p.nombre, p.tamano);
+      const variant = {
+        key,
+        product_id: p.id,
+        prod: p,
+        nombre: p.nombre,
+        displayTitle,
+        tamano: p.tamano || '',
+        tono: '',
+        codigo: code,
+        normCode: _normPosCode(code),
+        sku: p.sku || '',
+        normSku: _normPosCode(p.sku || ''),
+        precio: Number(p.precio_final || 0),
+        stock: Math.max(0, Number(p.stock || 0)),
+        prodStock: Math.max(0, Number(p.stock || 0)),
+        searchHay: normalizeText([code, p.sku, p.nombre, p.marca, p.tamano, p.tono, p.categoria].filter(Boolean).join(' ')),
+        toneNorm: normalizeText(p.tono || ''),
+        sizeNorm: normalizeText(p.tamano || ''),
+      };
+      list.push(variant);
+      byKey.set(key, variant);
+    }
+  }
+  posVariants = list;
+  posVariantByKey = byKey;
+}
+
+function _scorePosVariant(v, rawQ, normCodeQ, textQ, tokens) {
+  if (!rawQ) return 1;
+  if (normCodeQ && v.normCode && v.normCode === normCodeQ) return 100;
+  if (normCodeQ && v.normSku && v.normSku === normCodeQ) return 90;
+  if (normCodeQ && v.normCode && v.normCode.startsWith(normCodeQ)) return 70;
+  if (normCodeQ && v.normCode && normCodeQ.length >= 2 && v.normCode.includes(normCodeQ)) return 55;
+  if (tokens.length && tokens.every(tk => v.searchHay.includes(tk))) {
+    let score = 25;
+    const nameNorm = normalizeText(v.nombre);
+    if (v.tono && v.toneNorm) {
+      if (v.toneNorm === textQ) score += 40;
+      else if (v.toneNorm.includes(textQ)) score += 25;
+      else if (tokens.some(tk => tk.length >= 2 && v.toneNorm.includes(tk))) score += 15;
+    }
+    if (v.sizeNorm && tokens.some(tk => tk.length >= 2 && v.sizeNorm.includes(tk))) {
+      score += 10;
+    }
+    if (tokens[0] && nameNorm.startsWith(tokens[0])) {
+      score += 10;
+    }
+    if (v.codigo && !tokens.includes('combo')) {
+      score += 5;
+    }
+    return score;
+  }
+  return 0;
+}
+
+function _formatPosOptionLabel(v) {
+  const codeTag = v.codigo || v.sku || '';
+  const tonePart = v.tono ? ` · ${v.tono}` : '';
+  const stockPart = v.stock > 0 ? `Disp: ${v.stock}` : 'AGOTADO';
+  return `${codeTag ? `[${codeTag}] ` : ''}${v.displayTitle}${tonePart} — ${formatCurrency(v.precio)} (${stockPart})`;
+}
+
 function filterPosSelect() {
-  const q = normalizeText(document.getElementById('posSkuFilter').value);
-  const avail = allProducts.filter(p => {
-    if (p.stock <= 0) return false;
-    if (!q) return true;
-    const toneCodes = (p.codigos_tonos && typeof p.codigos_tonos === 'object') ? Object.values(p.codigos_tonos).join(' ') : '';
-    return normalizeText(`${p.nombre} ${p.codigo || ''} ${toneCodes} ${p.sku || ''} ${p.marca || ''} ${p.tono || ''}`).includes(q);
-  });
-  document.getElementById('posProdSelect').innerHTML = avail.map(p => {
-    const codeTag = p.codigo || (p.codigos_tonos && Object.values(p.codigos_tonos)[0]) || p.sku || '';
-    return `<option value="${p.id}">${codeTag ? `[${codeTag}] ` : ''}${p.nombre} — ${formatCurrency(p.precio_final)} (Disp: ${p.stock})</option>`;
-  }).join('');
+  if (!posVariants.length && allProducts.length) buildPosVariants(allProducts);
+  const rawQ = (document.getElementById('posSkuFilter')?.value || '').trim();
+  const normCodeQ = _normPosCode(rawQ);
+  const textQ = normalizeText(rawQ);
+  const tokens = textQ ? textQ.split(/\s+/).filter(Boolean) : [];
+
+  const scoredAll = [];
+  for (const v of posVariants) {
+    const rank = _scorePosVariant(v, rawQ, normCodeQ, textQ, tokens);
+    if (rank > 0) scoredAll.push({ v, rank });
+  }
+
+  const sortScored = (arr) => arr.sort((a, b) =>
+    (b.rank - a.rank)
+    || a.v.displayTitle.localeCompare(b.v.displayTitle)
+    || a.v.tono.localeCompare(b.v.tono)
+  );
+
+  const exactOutOfStock = rawQ ? scoredAll.filter(x => x.rank >= 90 && x.v.stock <= 0) : [];
+  const hasExactInStock = scoredAll.some(x => x.rank >= 90 && x.v.stock > 0);
+  const inStockMatches = (exactOutOfStock.length && !hasExactInStock)
+    ? []
+    : sortScored(scoredAll.filter(x => x.v.stock > 0));
+  const sel = document.getElementById('posProdSelect');
+  const infoEl = document.getElementById('posMatchInfo');
+  const prevEl = document.getElementById('posSelectedPreview');
+  const totalInStock = posVariants.filter(v => v.stock > 0).length;
+
+  if (!inStockMatches.length) {
+    const outMatches = exactOutOfStock.length ? sortScored(exactOutOfStock) : (rawQ ? sortScored(scoredAll.filter(x => x.v.stock <= 0)) : []);
+    if (outMatches.length) {
+      const top = outMatches[0].v;
+      sel.innerHTML = outMatches.slice(0, 15).map(({ v }) =>
+        `<option value="" disabled>${escapeHtml(_formatPosOptionLabel(v))}</option>`
+      ).join('');
+      if (infoEl) infoEl.textContent = `${outMatches.length} coincidencia${outMatches.length === 1 ? '' : 's'} (agotado)`;
+      if (prevEl) {
+        const tag = top.codigo || top.sku || '';
+        prevEl.style.display = 'block';
+        prevEl.style.background = 'rgba(239,68,68,0.14)';
+        prevEl.style.borderColor = 'rgba(248,113,113,0.4)';
+        prevEl.style.color = '#fecaca';
+        prevEl.innerHTML = `<strong>Agotado:</strong> ${tag ? `[${escapeHtml(tag)}] ` : ''}${escapeHtml(top.displayTitle)}${top.tono ? ` · <strong>Tono: ${escapeHtml(top.tono)}</strong>` : ''} (0 uds disponibles).`;
+      }
+    } else {
+      sel.innerHTML = '<option value="" disabled selected>— Sin coincidencias con stock —</option>';
+      if (infoEl) infoEl.textContent = rawQ ? '0 coincidencias' : 'Sin productos con stock';
+      if (prevEl) { prevEl.style.display = 'none'; prevEl.innerHTML = ''; }
+    }
+    return;
+  }
+
+  sel.innerHTML = inStockMatches.map(({ v }) =>
+    `<option value="${escapeHtml(v.key)}">${escapeHtml(_formatPosOptionLabel(v))}</option>`
+  ).join('');
+  sel.selectedIndex = 0;
+
+  if (infoEl) {
+    if (!rawQ) {
+      infoEl.textContent = `${totalInStock} variantes con stock`;
+    } else if (inStockMatches[0].rank >= 90) {
+      infoEl.textContent = `Coincidencia exacta (${inStockMatches.length}) · Enter para añadir`;
+    } else {
+      infoEl.textContent = `Mostrando ${inStockMatches.length} de ${totalInStock} variantes`;
+    }
+  }
+  updatePosSelectedPreview();
+}
+
+function updatePosSelectedPreview() {
+  const prevEl = document.getElementById('posSelectedPreview');
+  const sel = document.getElementById('posProdSelect');
+  if (!prevEl || !sel) return;
+  const v = posVariantByKey.get(sel.value);
+  if (!v) {
+    prevEl.style.display = 'none';
+    prevEl.innerHTML = '';
+    return;
+  }
+  const tag = v.codigo || v.sku || '';
+  const bits = [];
+  if (tag) bits.push(`<strong style="color:#93c5fd;">[${escapeHtml(tag)}]</strong>`);
+  bits.push(`<strong>${escapeHtml(v.displayTitle)}</strong>`);
+  if (v.tono) bits.push(`<span style="color:#fde68a;font-weight:700;">Tono: ${escapeHtml(v.tono)}</span>`);
+  bits.push(`<span style="color:#6ee7b7;">Disp: ${v.stock} ${v.stock === 1 ? 'ud' : 'uds'}</span>`);
+  bits.push(`<span>${formatCurrency(v.precio)}</span>`);
+  prevEl.style.display = 'block';
+  prevEl.style.background = 'rgba(96,165,250,0.1)';
+  prevEl.style.borderColor = 'rgba(96,165,250,0.28)';
+  prevEl.style.color = '#dbeafe';
+  prevEl.innerHTML = bits.join(' · ');
+}
+
+function onPosFilterKeydown(ev) {
+  if (ev.key !== 'Enter') return;
+  ev.preventDefault();
+  const rawQ = (document.getElementById('posSkuFilter')?.value || '').trim();
+  const sel = document.getElementById('posProdSelect');
+  if (!rawQ || !sel || !sel.value) return;
+  const v = posVariantByKey.get(sel.value);
+  if (!v || v.stock <= 0) return;
+  const isExact = _normPosCode(rawQ) && (v.normCode === _normPosCode(rawQ) || v.normSku === _normPosCode(rawQ));
+  if (isExact || sel.options.length === 1) {
+    addPosItem();
+    const inp = document.getElementById('posSkuFilter');
+    if (inp) { inp.value = ''; filterPosSelect(); inp.focus(); }
+  }
 }
 
 function addPosItem() {
-  const pid = parseInt(document.getElementById('posProdSelect').value);
+  const key = document.getElementById('posProdSelect').value;
   const qty = parseInt(document.getElementById('posQty').value) || 1;
-  const prod = allProducts.find(p => p.id == pid);
-  if (!prod) return;
-
-  const ex = posItems.find(i => i.product_id == pid);
-  const nextQty = (ex ? ex.cantidad : 0) + qty;
-  if (nextQty > prod.stock) {
-    showToast(`Stock máximo disponible para "${prod.nombre}": ${prod.stock}`, 'error');
+  const v = posVariantByKey.get(key);
+  if (!v || v.stock <= 0) {
+    showToast('Selecciona un producto/tono con stock disponible.', 'error');
     return;
   }
-  if (ex) ex.cantidad = nextQty;
-  else posItems.push({ product_id: prod.id, nombre: prod.nombre, precio: prod.precio_final, cantidad: qty, max: prod.stock });
+
+  const totalSameProd = posItems.filter(i => i.product_id == v.product_id).reduce((s, i) => s + i.cantidad, 0);
+  if (totalSameProd + qty > v.prodStock) {
+    showToast(`Stock máximo disponible para "${v.displayTitle}": ${v.prodStock}`, 'error');
+    return;
+  }
+
+  const ex = posItems.find(i => i.key === v.key);
+  const nextQty = (ex ? ex.cantidad : 0) + qty;
+  if (nextQty > v.stock) {
+    const label = v.tono ? `"${v.displayTitle}" (${v.tono})` : `"${v.displayTitle}"`;
+    showToast(`Stock máximo disponible para ${label}: ${v.stock}`, 'error');
+    return;
+  }
+
+  if (ex) {
+    ex.cantidad = nextQty;
+  } else {
+    posItems.push({
+      key: v.key,
+      product_id: v.product_id,
+      codigo: v.codigo || '',
+      nombre: v.displayTitle,
+      tono: v.tono || '',
+      precio: v.precio,
+      cantidad: qty,
+      max: v.stock,
+      prodMax: v.prodStock,
+    });
+  }
 
   document.getElementById('posQty').value = 1;
   renderPosItems();
 }
 
-function changePosItemQty(pid, delta) {
-  const it = posItems.find(i => i.product_id == pid);
+function changePosItemQty(idx, delta) {
+  const it = posItems[idx];
   if (!it) return;
   if (it.cantidad + delta <= 0) {
-    posItems = posItems.filter(i => i.product_id != pid);
-  } else if (it.cantidad + delta <= it.max) {
-    it.cantidad += delta;
+    posItems.splice(idx, 1);
   } else {
-    showToast(`Máximo en stock: ${it.max}`, 'error');
+    const totalSameProd = posItems.filter(i => i.product_id == it.product_id).reduce((s, i) => s + i.cantidad, 0);
+    if (it.cantidad + delta > it.max) {
+      showToast(`Máximo en stock${it.tono ? ` para "${it.tono}"` : ''}: ${it.max}`, 'error');
+      return;
+    }
+    if (delta > 0 && totalSameProd + delta > it.prodMax) {
+      showToast(`Máximo en stock para "${it.nombre}": ${it.prodMax}`, 'error');
+      return;
+    }
+    it.cantidad += delta;
   }
   renderPosItems();
 }
@@ -443,13 +743,18 @@ function renderPosItems() {
   if (!posItems.length) {
     box.innerHTML = '<div style="color:rgba(255,255,255,0.4);">Añade productos con el selector superior para calcular la factura.</div>';
   } else {
-    box.innerHTML = posItems.map(i => `
-      <div class="flex-between" style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.06);">
-        <span><strong>${i.nombre}</strong> <span style="color:rgba(188,210,233,0.6);">(${formatCurrency(i.precio)} c/u)</span></span>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <button type="button" class="btn-table btn-table-view" onclick="changePosItemQty(${i.product_id}, -1)">–</button>
+    box.innerHTML = posItems.map((i, idx) => `
+      <div class="flex-between" style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.06);gap:8px;">
+        <span style="min-width:0;">
+          ${i.codigo ? `<span style="display:inline-block;padding:1px 6px;border-radius:6px;background:rgba(96,165,250,0.18);color:#93c5fd;font-size:0.72rem;font-weight:700;margin-right:4px;">${escapeHtml(i.codigo)}</span>` : ''}
+          <strong>${escapeHtml(i.nombre)}</strong>
+          ${i.tono ? ` <span style="color:#fde68a;font-size:0.78rem;font-weight:700;">(${escapeHtml(i.tono)})</span>` : ''}
+          <span style="color:rgba(188,210,233,0.6);">(${formatCurrency(i.precio)} c/u)</span>
+        </span>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+          <button type="button" class="btn-table btn-table-view" onclick="changePosItemQty(${idx}, -1)">–</button>
           <span style="min-width:22px;text-align:center;font-weight:700;">${i.cantidad}</span>
-          <button type="button" class="btn-table btn-table-view" onclick="changePosItemQty(${i.product_id}, 1)">+</button>
+          <button type="button" class="btn-table btn-table-view" onclick="changePosItemQty(${idx}, 1)">+</button>
           <strong style="min-width:86px;text-align:right;">${formatCurrency(i.precio * i.cantidad)}</strong>
         </div>
       </div>`).join('');
@@ -654,7 +959,11 @@ async function submitInvoice(e) {
       monto_recibido: !isNaN(recibidoVal) ? recibidoVal : null,
       estado: 'pagada',
       ...(fechaVenta ? { fecha: fechaVenta } : {}),
-      items: posItems.map(i => ({ product_id: i.product_id, cantidad: i.cantidad }))
+      items: posItems.map(i => ({
+        product_id: i.product_id,
+        cantidad: i.cantidad,
+        ...(i.tono ? { tono: i.tono } : {})
+      }))
     };
   }
 
