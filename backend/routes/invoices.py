@@ -4,7 +4,7 @@ from models import db, Invoice, InvoiceItem, Order, Product, InventoryMovement, 
 from routes.utils import (
     get_current_user_obj, get_staff_from_request_or_query,
     staff_required, upsert_client, now_ni, now_ni_naive, today_ni,
-    validate_full_name, validate_ni_phone
+    validate_full_name, validate_ni_phone, parse_sale_datetime
 )
 from routes.loyalty import (
     get_or_create_loyalty_config, find_customer_user,
@@ -19,8 +19,9 @@ import string
 invoices_bp = Blueprint('invoices', __name__)
 
 
-def generar_numero_factura():
-    prefix = 'FAC-' + now_ni().strftime('%Y%m') + '-'
+def generar_numero_factura(ref_dt=None):
+    base_dt = ref_dt or now_ni()
+    prefix = 'FAC-' + base_dt.strftime('%Y%m') + '-'
     for _ in range(25):
         code = prefix + ''.join(random.choices(string.digits, k=4))
         if not Invoice.query.filter_by(numero_factura=code).first():
@@ -86,6 +87,10 @@ def create_invoice():
     user = get_current_user_obj()
     iva_rate = float(current_app.config.get('IVA_RATE', 0.0))
 
+    sale_dt, err_fecha = parse_sale_datetime(data.get('fecha') or data.get('fecha_venta'))
+    if err_fecha:
+        return jsonify({'error': err_fecha}), 400
+
     order_id = data.get('order_id')
     if order_id:
         order = db.session.get(Order, int(order_id))
@@ -101,7 +106,7 @@ def create_invoice():
         if existing:
             return jsonify({'error': f'El pedido {order.numero_pedido} ya tiene la factura activa {existing.numero_factura}.'}), 400
 
-        numero_factura = generar_numero_factura()
+        numero_factura = generar_numero_factura(ref_dt=sale_dt)
         inv_items = [
             InvoiceItem(
                 product_id=it.product_id,
@@ -151,6 +156,7 @@ def create_invoice():
             monto_recibido=monto_recibido,
             cambio=cambio,
             estado=data.get('estado', 'pagada'),
+            fecha=sale_dt,
             notas=data.get('notas') or f'Generada desde pedido {order.numero_pedido}',
             items=inv_items
         )
@@ -304,7 +310,7 @@ def create_invoice():
         monto_recibido = None
 
     client = upsert_client(nombre_cliente, telefono_cliente, email_cliente)
-    numero_factura = generar_numero_factura()
+    numero_factura = generar_numero_factura(ref_dt=sale_dt)
     estado_fac = data.get('estado', 'pagada')
     if estado_fac not in ('emitida', 'pagada'):
         estado_fac = 'pagada'
@@ -338,6 +344,7 @@ def create_invoice():
         monto_recibido=monto_recibido,
         cambio=cambio,
         estado=estado_fac,
+        fecha=sale_dt,
         notas=notas_pos or None,
         items=inv_items
     )
@@ -353,6 +360,7 @@ def create_invoice():
             descripcion=f'Canje en Caja POS {numero_factura} (-C$ {descuento_puntos:.2f})',
             monto_relacionado=descuento_puntos,
             invoice_id=invoice.id,
+            fecha=sale_dt,
         )
     if acreditar_pos:
         apply_loyalty_tx(
@@ -363,6 +371,7 @@ def create_invoice():
             monto_relacionado=base_imponible,
             invoice_id=invoice.id,
             count_towards_lifetime=True,
+            fecha=sale_dt,
         )
 
     # Descontar stock físico de los productos vendidos en POS (por tono/variante si aplica)
@@ -378,7 +387,8 @@ def create_invoice():
             stock_anterior=stock_ant,
             stock_nuevo=product.stock,
             motivo=(f'Venta POS {numero_factura}' + (f' · {tono_item}' if tono_item else ''))[:200],
-            user_id=user.id if user else None
+            user_id=user.id if user else None,
+            fecha=sale_dt
         ))
 
     db.session.commit()

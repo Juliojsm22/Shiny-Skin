@@ -128,6 +128,25 @@
             <option value="retiro">Retiro en Concept Store</option>
           </select>
         </div>
+        <div class="admin-form-group">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+            <label class="admin-form-label" for="moFecha" style="margin:0;">Fecha de la Venta / Pedido</label>
+            <div style="display:flex;gap:4px;">
+              <button type="button" class="btn-admin-secondary" style="padding:2px 8px;font-size:0.7rem;" onclick="setManualDateOffset(0)">Hoy</button>
+              <button type="button" class="btn-admin-secondary" style="padding:2px 8px;font-size:0.7rem;" onclick="setManualDateOffset(-1)">Ayer</button>
+            </div>
+          </div>
+          <input class="admin-form-control" type="date" id="moFecha" oninput="updateManualDateHint()" />
+          <div id="moFechaHint" style="display:none;margin-top:4px;font-size:0.72rem;font-weight:700;color:#fbbf24;"></div>
+        </div>
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="moEstado">Estado Inicial</label>
+          <select class="admin-form-control" id="moEstado">
+            <option value="confirmado">Confirmado (en proceso)</option>
+            <option value="entregado">Entregado (venta ya completada)</option>
+            <option value="pendiente">Pendiente de confirmar</option>
+          </select>
+        </div>
         <div class="admin-form-group admin-form-full" id="moDirGroup">
           <label class="admin-form-label">Dirección de entrega</label>
           <input class="admin-form-control" id="moDir" placeholder="Barrio/Reparto, referencias exactas..." />
@@ -572,7 +591,8 @@ function filterManualProducts() {
       }
     }
     if (!tokens.length) return true;
-    const hay = _normSearchStr([p.nombre, p.marca, p.sku, p.categoria, p.linea, p.tono, p.tamano].filter(Boolean).join(' '));
+    const toneCodes = (p.codigos_tonos && typeof p.codigos_tonos === 'object') ? Object.values(p.codigos_tonos).join(' ') : '';
+    const hay = _normSearchStr([p.nombre, p.marca, p.codigo, toneCodes, p.sku, p.categoria, p.linea, p.tono, p.tamano].filter(Boolean).join(' '));
     return tokens.every(tk => hay.includes(tk));
   });
 
@@ -628,6 +648,40 @@ function setManualDiscountPreset(tipo, val) {
   recalcManualTotal();
 }
 
+function _manualLocalDateISO(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function setManualDateOffset(offsetDays = 0) {
+  const el = document.getElementById('moFecha');
+  if (!el) return;
+  el.max = _manualLocalDateISO(0);
+  el.value = _manualLocalDateISO(offsetDays);
+  updateManualDateHint();
+}
+
+function updateManualDateHint() {
+  const el = document.getElementById('moFecha');
+  const hint = document.getElementById('moFechaHint');
+  const estSel = document.getElementById('moEstado');
+  if (!el || !hint) return;
+  const today = _manualLocalDateISO(0);
+  const val = (el.value || '').trim();
+  if (val && val < today) {
+    const [y, m, d] = val.split('-');
+    hint.textContent = `Venta de día anterior (${d}/${m}/${y})`;
+    hint.style.display = 'block';
+    if (estSel && estSel.value === 'confirmado' && !estSel.dataset.userTouched) {
+      estSel.value = 'entregado';
+    }
+  } else {
+    hint.textContent = '';
+    hint.style.display = 'none';
+  }
+}
+
 function openManualOrderModal() {
   manualItems = [];
   document.getElementById('moNombre').value = '';
@@ -641,6 +695,13 @@ function openManualOrderModal() {
   document.getElementById('moDescVal').value = 0;
   document.getElementById('moNotas').value = '';
   document.getElementById('moProdQty').value = 1;
+  const estSel = document.getElementById('moEstado');
+  if (estSel) {
+    estSel.value = 'confirmado';
+    delete estSel.dataset.userTouched;
+    estSel.onchange = () => { estSel.dataset.userTouched = '1'; };
+  }
+  setManualDateOffset(0);
 
   filterManualProducts();
 
@@ -773,6 +834,12 @@ async function submitManualOrder(e) {
     : '';
   const notasFinal = [rawNotas, descNote].filter(Boolean).join(' · ');
 
+  const moFechaVal = (document.getElementById('moFecha')?.value || '').trim();
+  if (moFechaVal && moFechaVal > _manualLocalDateISO(0)) {
+    showToast('La fecha del pedido/venta no puede ser futura.', 'error');
+    return;
+  }
+
   const payload = {
     nombre_cliente: nameCheck.value,
     telefono_cliente: phoneCheck.value,
@@ -785,7 +852,8 @@ async function submitManualOrder(e) {
     monto_pago_cliente: parseFloat(document.getElementById('moMontoCliente').value) || null,
     motorizado_id: document.getElementById('moMotorizado').value || null,
     notas: notasFinal,
-    estado: 'confirmado',
+    estado: document.getElementById('moEstado')?.value || 'confirmado',
+    ...(moFechaVal ? { fecha: moFechaVal } : {}),
     items: manualItems.map(i => ({ product_id: i.product_id, cantidad: i.cantidad, tono: i.tono || '' }))
   };
 

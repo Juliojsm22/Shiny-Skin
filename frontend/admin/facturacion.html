@@ -166,6 +166,28 @@
         </div>
       </div>
 
+      <!-- FECHA DE VENTA Y PAGO (COMÚN) -->
+      <div class="admin-form-grid" style="margin-bottom:14px;">
+        <div class="admin-form-group">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+            <label class="admin-form-label" for="posFecha" style="margin:0;">Fecha de la Venta</label>
+            <div style="display:flex;gap:4px;">
+              <button type="button" class="btn-admin-secondary" style="padding:2px 8px;font-size:0.7rem;" onclick="setPosSaleDateOffset(0)">Hoy</button>
+              <button type="button" class="btn-admin-secondary" style="padding:2px 8px;font-size:0.7rem;" onclick="setPosSaleDateOffset(-1)">Ayer</button>
+            </div>
+          </div>
+          <input class="admin-form-control" type="date" id="posFecha" oninput="updatePosDateHint()" />
+          <div id="posFechaHint" style="display:none;margin-top:4px;font-size:0.73rem;font-weight:700;color:#fbbf24;"></div>
+        </div>
+        <div class="admin-form-group" id="posCanalGroup">
+          <label class="admin-form-label" for="posCanal">Canal de Venta</label>
+          <select class="admin-form-control" id="posCanal">
+            <option value="colectivo">Colectivo / Tienda Física (SHAP)</option>
+            <option value="online">Online / WhatsApp / Redes</option>
+          </select>
+        </div>
+      </div>
+
       <!-- PAGO Y VUELTO (COMÚN) -->
       <div class="admin-form-grid" style="margin-bottom:14px;">
         <div class="admin-form-group">
@@ -296,6 +318,36 @@ function renderFacturas() {
     </tr>`).join('');
 }
 
+function _localDateISO(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function setPosSaleDateOffset(offsetDays) {
+  const el = document.getElementById('posFecha');
+  if (!el) return;
+  el.max = _localDateISO(0);
+  el.value = _localDateISO(offsetDays);
+  updatePosDateHint();
+}
+
+function updatePosDateHint() {
+  const el = document.getElementById('posFecha');
+  const hint = document.getElementById('posFechaHint');
+  if (!el || !hint) return;
+  const today = _localDateISO(0);
+  const val = (el.value || '').trim();
+  if (val && val < today) {
+    const [y, m, d] = val.split('-');
+    hint.textContent = `Registrando venta de fecha anterior: ${d}/${m}/${y}`;
+    hint.style.display = 'block';
+  } else {
+    hint.textContent = '';
+    hint.style.display = 'none';
+  }
+}
+
 async function openPosModal() {
   posItems = [];
   posLoyaltyAccount = null;
@@ -307,6 +359,9 @@ async function openPosModal() {
   document.getElementById('posDescuento').value = 0;
   document.getElementById('posMontoRecibido').value = '';
   document.getElementById('posSkuFilter').value = '';
+  const canalSel = document.getElementById('posCanal');
+  if (canalSel) canalSel.value = 'colectivo';
+  setPosSaleDateOffset(0);
 
   allProducts = await fetchProductos();
   filterPosSelect();
@@ -332,6 +387,8 @@ function switchPosMode(mode) {
   document.getElementById('tabPosOrder').classList.toggle('active', mode === 'order');
   document.getElementById('posDirectSection').style.display = mode === 'direct' ? 'block' : 'none';
   document.getElementById('posOrderSection').style.display = mode === 'order' ? 'block' : 'none';
+  const canalGrp = document.getElementById('posCanalGroup');
+  if (canalGrp) canalGrp.style.display = mode === 'direct' ? 'flex' : 'none';
   recalcPosTotals();
 }
 
@@ -562,11 +619,23 @@ async function submitInvoice(e) {
     return;
   }
 
+  const fechaVenta = (document.getElementById('posFecha')?.value || '').trim();
+  const todayStr = _localDateISO(0);
+  if (fechaVenta && fechaVenta > todayStr) {
+    showToast('La fecha de la venta no puede ser futura.', 'error');
+    return;
+  }
+
   let payload;
   if (posMode === 'order') {
     const order_id = document.getElementById('posOrderId').value;
     if (!order_id) { showToast('Selecciona un pedido válido.', 'error'); return; }
-    payload = { order_id: parseInt(order_id), metodo_pago, monto_recibido: !isNaN(recibidoVal) ? recibidoVal : null };
+    payload = {
+      order_id: parseInt(order_id),
+      metodo_pago,
+      monto_recibido: !isNaN(recibidoVal) ? recibidoVal : null,
+      ...(fechaVenta ? { fecha: fechaVenta } : {})
+    };
   } else {
     if (!posItems.length) { showToast('Añade al menos un producto a la venta.', 'error'); return; }
     const nameCheck = validateFullName(document.getElementById('posCliente').value || 'Consumidor Final', true, 'El nombre del cliente');
@@ -578,12 +647,13 @@ async function submitInvoice(e) {
       telefono_cliente: phoneCheck.value,
       cliente_user_id: posLoyaltyAccount ? posLoyaltyAccount.user_id : null,
       canjear_bloques: posLoyaltyAccount ? posRedeemBlocks : 0,
-      canal: 'colectivo',
+      canal: document.getElementById('posCanal')?.value || 'colectivo',
       tipo_descuento: document.getElementById('posTipoDesc').value,
       descuento: parseFloat(document.getElementById('posDescuento').value) || 0,
       metodo_pago,
       monto_recibido: !isNaN(recibidoVal) ? recibidoVal : null,
       estado: 'pagada',
+      ...(fechaVenta ? { fecha: fechaVenta } : {}),
       items: posItems.map(i => ({ product_id: i.product_id, cantidad: i.cantidad }))
     };
   }

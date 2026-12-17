@@ -10,7 +10,7 @@ from models import db, User, Product, Invoice, InvoiceItem, InventoryMovement, S
 from routes.utils import (
     admin_required, colectivo_required, get_current_user_obj,
     now_ni_naive, today_ni, strip_accents, upsert_client,
-    validate_full_name, validate_ni_phone
+    validate_full_name, validate_ni_phone, parse_sale_datetime
 )
 from routes.invoices import generar_numero_factura
 
@@ -266,6 +266,10 @@ def registrar_venta_colectivo():
         return jsonify({'error': 'El Punto de Venta del Colectivo está bloqueado por Administración.'}), 403
 
     data = request.get_json(silent=True) or {}
+    sale_dt, err_fecha = parse_sale_datetime(data.get('fecha') or data.get('fecha_venta'))
+    if err_fecha:
+        return jsonify({'error': err_fecha}), 400
+
     items_data = data.get('items') or []
     if not isinstance(items_data, list) or not items_data:
         return jsonify({'error': 'Agrega al menos un producto a la venta.'}), 400
@@ -401,7 +405,7 @@ def registrar_venta_colectivo():
         monto_recibido = total if metodo_pago != 'efectivo' else None
 
     client = upsert_client(nombre_cliente)
-    numero_factura = generar_numero_factura()
+    numero_factura = generar_numero_factura(ref_dt=sale_dt)
     notas = (data.get('notas') or '').strip()
     motivo_desc = (data.get('motivo_descuento') or '').strip()
     extra_notes = ' · '.join(x for x in (desc_tag, motivo_desc, notas) if x)
@@ -423,6 +427,7 @@ def registrar_venta_colectivo():
         monto_recibido=monto_recibido,
         cambio=cambio,
         estado='pagada',
+        fecha=sale_dt,
         notas=notas_full[:250],
         items=inv_items,
     )
@@ -446,6 +451,7 @@ def registrar_venta_colectivo():
             stock_nuevo=product.stock,
             motivo=motivo_k[:200],
             user_id=user.id,
+            fecha=sale_dt,
         ))
         seen_pids.add(pid)
 

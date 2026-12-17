@@ -1155,6 +1155,18 @@
           <input type="text" class="pos-input-sm" id="posClienteNombre" maxlength="100" placeholder="Nombre del cliente (opcional · Consumidor Final)" oninput="sanitizeFullNameInput(this)"/>
         </div>
 
+        <div id="posSaleDateBox" style="background:#ffffff;border:1px solid #dbe4f0;border-radius:11px;padding:8px 10px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;">
+            <label for="posSaleDate" style="font-size:0.74rem;font-weight:800;color:var(--pos-navy);margin:0;">Fecha de venta</label>
+            <div style="display:flex;gap:4px;">
+              <button type="button" class="bill-btn" id="btnDateHoy" onclick="setPosSaleDateOffset(0)">Hoy</button>
+              <button type="button" class="bill-btn" id="btnDateAyer" onclick="setPosSaleDateOffset(-1)">Ayer</button>
+            </div>
+          </div>
+          <input type="date" class="pos-input-sm" id="posSaleDate" oninput="onPosSaleDateChange()" style="padding:7px 9px;font-size:0.82rem;font-weight:700;"/>
+          <div id="posSaleDateHint" style="display:none;margin-top:5px;font-size:0.72rem;font-weight:800;color:#b45309;background:#fef3c7;border:1px solid #fcd34d;border-radius:7px;padding:4px 8px;"></div>
+        </div>
+
         <div id="posDiscountWrap" style="display:none;background:#f8fafc;border:1px solid #dbe4f0;border-radius:12px;padding:9px 10px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
             <label style="font-size:0.75rem;font-weight:800;color:var(--pos-navy);margin:0;" id="posDiscountLbl">Descuento en venta</label>
@@ -1470,10 +1482,50 @@ document.addEventListener('keydown', (ev) => {
   else if (ev.key === 'Enter' && enteredPin.length >= 4) { ev.preventDefault(); submitPinLogin(false); }
 });
 
+function _posLocalDateISO(offsetDays = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function setPosSaleDateOffset(offsetDays = 0) {
+  const el = document.getElementById('posSaleDate');
+  if (!el) return;
+  el.max = _posLocalDateISO(0);
+  el.value = _posLocalDateISO(offsetDays);
+  onPosSaleDateChange();
+}
+
+function onPosSaleDateChange() {
+  const el = document.getElementById('posSaleDate');
+  const box = document.getElementById('posSaleDateBox');
+  const hint = document.getElementById('posSaleDateHint');
+  const today = _posLocalDateISO(0);
+  if (el) el.max = today;
+  const val = (el?.value || '').trim();
+  const isRetro = Boolean(val && val < today);
+  if (box) {
+    box.style.borderColor = isRetro ? '#f59e0b' : '#dbe4f0';
+    box.style.background = isRetro ? '#fffbeb' : '#ffffff';
+  }
+  if (hint) {
+    if (isRetro) {
+      const [y, m, d] = val.split('-');
+      hint.textContent = `Registrando venta de día anterior: ${d}/${m}/${y}`;
+      hint.style.display = 'block';
+    } else {
+      hint.textContent = '';
+      hint.style.display = 'none';
+    }
+  }
+  renderTicket();
+}
+
 async function enterWorkspace() {
   document.getElementById('pinLockScreen').style.display = 'none';
   document.getElementById('posWorkspace').style.display = 'flex';
   document.getElementById('activeSellerName').textContent = colSeller ? colSeller.nombre : 'Vendedora';
+  setPosSaleDateOffset(0);
   await loadCatalog(false);
   applyPosConfig();
   renderTicket();
@@ -1544,6 +1596,7 @@ function lockPos(noticeMsg = '') {
   const searchClr = document.getElementById('posSearchClear');
   if (codeClr) codeClr.style.display = 'none';
   if (searchClr) searchClr.style.display = 'none';
+  setPosSaleDateOffset(0);
   sessionStorage.removeItem(COL_TOKEN_KEY);
   sessionStorage.removeItem(COL_USER_KEY);
   document.getElementById('posWorkspace').style.display = 'none';
@@ -2281,8 +2334,11 @@ function renderTicket() {
   }
 
   const btn = document.getElementById('btnCobrar');
+  const saleDateVal = (document.getElementById('posSaleDate')?.value || '').trim();
+  const isRetroDate = Boolean(saleDateVal && saleDateVal < _posLocalDateISO(0));
+  const retroTag = isRetroDate ? ` · ${saleDateVal.slice(8, 10)}/${saleDateVal.slice(5, 7)}` : '';
   btn.disabled = !cart.length || cashInsufficient;
-  btn.textContent = `Cobrar ${formatCurrency(total)}`;
+  btn.textContent = `Cobrar ${formatCurrency(total)}${retroTag}`;
 
   // Barra móvil
   const mBar = document.getElementById('mobileCartBar');
@@ -2306,6 +2362,11 @@ async function submitColectivoSale() {
   const motivoDesc = (document.getElementById('posDiscountNote')?.value || '').trim();
   const rawCash = document.getElementById('posCashInput').value.trim();
   const montoRecibido = (payMethod === 'efectivo' && rawCash !== '') ? parseFloat(rawCash) : null;
+  const saleDateVal = (document.getElementById('posSaleDate')?.value || '').trim();
+  if (saleDateVal && saleDateVal > _posLocalDateISO(0)) {
+    showToast('La fecha de la venta no puede ser futura.', 'error');
+    return;
+  }
 
   if (payMethod === 'efectivo' && montoRecibido !== null && montoRecibido < total) {
     showToast('El efectivo recibido es menor al total a cobrar.', 'error');
@@ -2327,6 +2388,7 @@ async function submitColectivoSale() {
         nombre_cliente: cliente,
         metodo_pago: payMethod,
         monto_recibido: montoRecibido,
+        ...(saleDateVal ? { fecha: saleDateVal } : {}),
         ...discountPayload,
         items: cart.map(it => ({
           product_id: it.product_id,

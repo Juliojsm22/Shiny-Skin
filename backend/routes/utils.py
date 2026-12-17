@@ -71,6 +71,57 @@ def month_ni() -> str:
     return datetime.now(NI_TZ).strftime('%Y-%m')
 
 
+def parse_sale_datetime(raw_value, allow_future: bool = False):
+    """
+    Convierte una fecha opcional de venta ('YYYY-MM-DD' o 'YYYY-MM-DDTHH:MM') en datetime naive local de Nicaragua.
+    - Si viene vacía, devuelve la fecha y hora exacta actual (now_ni_naive()).
+    - Si es una fecha de hoy ('YYYY-MM-DD' == today_ni()), conserva la hora actual exacta.
+    - Si es una fecha de un día anterior ('YYYY-MM-DD' < today_ni()), combina esa fecha con la hora local actual
+      para mantener orden cronológico cuando se registran varias ventas del mismo día anterior.
+    - Rechaza fechas futuras (si allow_future=False) y formatos inválidos.
+    """
+    if raw_value is None:
+        return now_ni_naive(), None
+    raw = str(raw_value).strip()
+    if not raw:
+        return now_ni_naive(), None
+
+    now_local = now_ni_naive()
+    today_local = now_local.date()
+
+    parsed_dt = None
+    date_only = False
+    for fmt, is_date_only in (
+        ('%Y-%m-%d', True),
+        ('%Y-%m-%dT%H:%M', False),
+        ('%Y-%m-%d %H:%M', False),
+        ('%Y-%m-%dT%H:%M:%S', False),
+        ('%Y-%m-%d %H:%M:%S', False),
+    ):
+        try:
+            parsed_dt = datetime.strptime(raw[:19], fmt)
+            date_only = is_date_only
+            break
+        except ValueError:
+            continue
+
+    if parsed_dt is None:
+        return None, 'La fecha de la venta no tiene un formato válido (usa AAAA-MM-DD).'
+
+    if parsed_dt.year < 2020:
+        return None, 'La fecha de la venta debe ser del año 2020 en adelante.'
+
+    if not allow_future and parsed_dt.date() > today_local:
+        return None, 'La fecha de la venta no puede ser futura.'
+
+    if date_only:
+        if parsed_dt.date() == today_local:
+            return now_local, None
+        return datetime.combine(parsed_dt.date(), now_local.time().replace(microsecond=0)), None
+
+    return parsed_dt.replace(microsecond=0), None
+
+
 def strip_accents(value: str) -> str:
     if not value:
         return ''

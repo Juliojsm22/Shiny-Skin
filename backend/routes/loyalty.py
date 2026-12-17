@@ -114,7 +114,7 @@ def compute_redemption(user: User, bloques_solicitados: int, max_discount_cordob
 
 def apply_loyalty_tx(user: User, tipo: str, puntos_delta: int, descripcion: str,
                      monto_relacionado: float = 0.0, order_id=None, invoice_id=None,
-                     count_towards_lifetime: bool = False) -> LoyaltyTransaction:
+                     count_towards_lifetime: bool = False, fecha=None) -> LoyaltyTransaction:
     """Actualiza el saldo de puntos del usuario y registra el movimiento auditable (sin commit)."""
     current = int(user.puntos_saldo or 0)
     new_saldo = max(0, current + int(puntos_delta))
@@ -131,7 +131,7 @@ def apply_loyalty_tx(user: User, tipo: str, puntos_delta: int, descripcion: str,
         order_id=order_id,
         invoice_id=invoice_id,
         descripcion=(descripcion or '')[:240],
-        fecha=now_ni_naive(),
+        fecha=fecha or now_ni_naive(),
     )
     db.session.add(tx)
     return tx

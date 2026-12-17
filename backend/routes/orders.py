@@ -7,7 +7,7 @@ from models import (
 from routes.utils import (
     get_current_user_obj, get_staff_from_request_or_query, is_staff_request,
     staff_required, admin_required, upsert_client, now_ni, now_ni_naive,
-    validate_full_name, validate_ni_phone
+    validate_full_name, validate_ni_phone, parse_sale_datetime
 )
 from routes.loyalty import (
     get_or_create_loyalty_config, find_customer_user,
@@ -418,7 +418,12 @@ def create_order():
     notas_final = f'{nota_cupon} {notas_raw}'.strip() if nota_cupon else (notas_raw or None)
 
     numero_pedido = generar_numero_pedido()
-    now_ts = now_ni_naive()
+    if staff_caller and (data.get('fecha') or data.get('fecha_venta')):
+        now_ts, err_fecha = parse_sale_datetime(data.get('fecha') or data.get('fecha_venta'))
+        if err_fecha:
+            return jsonify({'error': err_fecha}), 400
+    else:
+        now_ts = now_ni_naive()
     acreditar_ahora = bool(customer_user and estado_inicial == 'entregado' and puntos_ganados > 0)
     order = Order(
         numero_pedido=numero_pedido,
@@ -461,6 +466,7 @@ def create_order():
             descripcion=f'Canje en pedido {numero_pedido} (-C$ {descuento_puntos:.2f})',
             monto_relacionado=descuento_puntos,
             order_id=order.id,
+            fecha=now_ts,
         )
     if acreditar_ahora:
         apply_loyalty_tx(
@@ -471,6 +477,7 @@ def create_order():
             monto_relacionado=base_imponible,
             order_id=order.id,
             count_towards_lifetime=True,
+            fecha=now_ts,
         )
 
     # Descontar stock (por tono/aroma si aplica) y registrar kardex
