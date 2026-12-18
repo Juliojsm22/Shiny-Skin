@@ -30,6 +30,35 @@
       color: var(--pos-text);
       font-family: var(--font-body, 'Inter', system-ui, sans-serif);
       min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    /* ===== TOASTS EN POS: SIEMPRE ARRIBA PARA NO TAPAR EL BOTÓN COBRAR ===== */
+    body.pos-body .toast-container {
+      top: calc(12px + env(safe-area-inset-top, 0px));
+      bottom: auto;
+      left: 50%;
+      right: auto;
+      transform: translateX(-50%);
+      width: min(92vw, 380px);
+      align-items: center;
+      pointer-events: none;
+      z-index: 9999;
+    }
+    body.pos-body .toast {
+      width: auto;
+      max-width: 100%;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 0.81rem;
+      font-weight: 700;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.24);
+      pointer-events: auto;
+      animation: posToastDrop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes posToastDrop {
+      from { opacity: 0; transform: translateY(-14px) scale(0.96); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
     }
 
     /* ===== PANTALLA DE BLOQUEO CON PIN ===== */
@@ -385,11 +414,24 @@
     .pos-code-match-bar button:hover { background: rgba(15, 41, 66, 0.16); }
     @media (max-width: 680px) {
       .pos-search-row {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 8px;
+        flex-direction: row;
+        align-items: center;
+        gap: 7px;
       }
-      .pos-code-wrap { width: 100%; }
+      .pos-code-wrap { width: 126px; flex-shrink: 0; }
+      .pos-code-input {
+        padding: 9px 26px 9px 29px;
+        font-size: 0.84rem;
+        border-radius: 11px;
+      }
+      .pos-search-input {
+        padding: 9px 28px 9px 31px;
+        font-size: 0.86rem;
+        border-radius: 11px;
+      }
+      .pos-search-ico { left: 9px; }
+      .pos-search-ico svg { width: 14px; height: 14px; }
+      .pos-search-clear { right: 6px; width: 22px; height: 22px; font-size: 0.72rem; }
     }
     .pos-search-input {
       width: 100%;
@@ -650,6 +692,27 @@
       flex-shrink: 0;
     }
 
+    .pos-card.in-cart {
+      border-color: var(--pos-green-dark);
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.16);
+    }
+    .pos-cart-qty-badge {
+      position: absolute;
+      bottom: 7px;
+      left: 7px;
+      min-width: 24px;
+      height: 22px;
+      padding: 0 7px;
+      border-radius: 99px;
+      background: var(--pos-green-dark);
+      color: #ffffff;
+      font-size: 0.7rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(5, 150, 105, 0.35);
+    }
     /* ===== TICKET / COBRO PANEL ===== */
     .pos-ticket-panel {
       position: sticky;
@@ -661,10 +724,12 @@
       display: flex;
       flex-direction: column;
       max-height: calc(100vh - 90px);
+      max-height: calc(100dvh - 90px);
       overflow: hidden;
     }
     .ticket-header {
-      padding: 14px 16px;
+      flex-shrink: 0;
+      padding: 13px 16px;
       border-bottom: 1px solid var(--pos-border);
       display: flex;
       align-items: center;
@@ -678,29 +743,38 @@
     }
     .ticket-clear {
       border: none;
-      background: none;
+      background: #fef2f2;
       color: #dc2626;
-      font-size: 0.78rem;
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 0.76rem;
       font-weight: 700;
       cursor: pointer;
     }
-    .ticket-items {
-      flex: 1;
+    .ticket-clear:active { transform: scale(0.96); }
+    .ticket-scroll-body {
+      flex: 1 1 auto;
+      min-height: 0;
       overflow-y: auto;
-      padding: 10px 14px;
-      min-height: 150px;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      display: flex;
+      flex-direction: column;
+    }
+    .ticket-items {
+      padding: 8px 14px;
     }
     .ticket-empty {
       text-align: center;
-      padding: 36px 14px;
+      padding: 28px 14px;
       color: var(--pos-muted);
-      font-size: 0.85rem;
+      font-size: 0.84rem;
     }
     .ticket-row {
       display: flex;
       gap: 10px;
       align-items: center;
-      padding: 9px 0;
+      padding: 8px 0;
       border-bottom: 1px dashed #e2e8f0;
     }
     .ticket-row:last-child { border-bottom: none; }
@@ -735,8 +809,8 @@
       padding: 3px 5px;
     }
     .ticket-stepper button {
-      width: 24px;
-      height: 24px;
+      width: 26px;
+      height: 26px;
       border-radius: 7px;
       border: none;
       background: #ffffff;
@@ -754,20 +828,88 @@
 
     .ticket-checkout {
       border-top: 1px solid var(--pos-border);
-      padding: 12px 15px 15px;
+      padding: 11px 14px 14px;
       background: #f8fafc;
       display: flex;
       flex-direction: column;
       gap: 10px;
+    }
+    .ticket-extras-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .ticket-extra-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 99px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: var(--pos-navy);
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .ticket-extra-chip.open {
+      background: var(--pos-navy);
+      border-color: var(--pos-navy);
+      color: #ffffff;
+    }
+    .ticket-extra-chip.has-value {
+      border-color: #34d399;
+      background: #ecfdf5;
+      color: #065f46;
+    }
+    .ticket-extra-chip.has-value.open {
+      background: #065f46;
+      border-color: #065f46;
+      color: #ffffff;
+    }
+    .ticket-extra-chip.warn-value {
+      border-color: #f59e0b;
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .ticket-extra-chip.warn-value.open {
+      background: #b45309;
+      border-color: #b45309;
+      color: #ffffff;
+    }
+    .ticket-extra-drawer {
+      display: none;
+      background: #ffffff;
+      border: 1px solid #dbe4f0;
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .ticket-extra-drawer.open { display: block; }
+    .ticket-sticky-footer {
+      flex-shrink: 0;
+      border-top: 1px solid var(--pos-border);
+      background: #ffffff;
+      padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.08);
+      z-index: 5;
     }
     .pos-input-sm {
       width: 100%;
       padding: 9px 11px;
       border-radius: 10px;
       border: 1.5px solid #cbd5e1;
-      font-size: 0.84rem;
+      font-size: 0.86rem;
       background: #ffffff;
       color: var(--pos-text);
+      outline: none;
+    }
+    .pos-input-sm:focus {
+      border-color: var(--pos-accent);
+      box-shadow: 0 0 0 3px rgba(37, 99, 153, 0.12);
     }
     .pay-methods {
       display: grid;
@@ -775,65 +917,97 @@
       gap: 6px;
     }
     .pay-btn {
-      padding: 9px 6px;
-      border-radius: 10px;
+      padding: 10px 6px;
+      border-radius: 11px;
       border: 1.5px solid #cbd5e1;
       background: #ffffff;
       color: var(--pos-navy);
-      font-size: 0.78rem;
+      font-size: 0.8rem;
       font-weight: 700;
       cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
       transition: all 0.14s;
     }
     .pay-btn.active {
       background: var(--pos-navy);
       border-color: var(--pos-navy);
       color: #ffffff;
+      box-shadow: 0 4px 10px rgba(15, 41, 66, 0.2);
     }
+    .cash-input-row {
+      display: flex;
+      align-items: stretch;
+      gap: 7px;
+    }
+    .cash-input-row .pos-input-sm { flex: 1; min-width: 0; font-weight: 700; }
+    .bill-exact-btn {
+      border: 1.5px solid var(--pos-accent);
+      background: #eff6ff;
+      color: var(--pos-navy);
+      padding: 0 13px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .bill-exact-btn:active { transform: scale(0.96); }
     .quick-bills {
       display: flex;
       gap: 5px;
       flex-wrap: wrap;
-      margin-top: 6px;
+      margin-top: 7px;
+    }
+    .quick-bills.bills-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
     }
     .bill-btn {
       border: 1px solid #cbd5e1;
       background: #ffffff;
       color: var(--pos-navy);
-      padding: 4px 9px;
-      border-radius: 8px;
-      font-size: 0.74rem;
+      padding: 7px 6px;
+      border-radius: 9px;
+      font-size: 0.75rem;
       font-weight: 700;
       cursor: pointer;
+      text-align: center;
+      white-space: nowrap;
     }
     .bill-btn:hover { background: #e2e8f0; }
+    .bill-btn:active { transform: scale(0.96); background: #dbeafe; }
     .totals-box {
-      background: #ffffff;
+      background: #f8fafc;
       border: 1px solid #e2e8f0;
-      border-radius: 12px;
-      padding: 10px 12px;
+      border-radius: 11px;
+      padding: 8px 11px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
     .totals-row {
       display: flex;
       justify-content: space-between;
-      font-size: 0.82rem;
+      font-size: 0.79rem;
       color: var(--pos-muted);
     }
     .totals-row.grand {
-      font-size: 1.15rem;
+      font-size: 1.12rem;
       font-weight: 900;
       color: var(--pos-navy);
-      padding-top: 4px;
-      border-top: 1px solid #f1f5f9;
+      padding-top: 3px;
+      border-top: 1px solid #e2e8f0;
     }
     .vuelto-pill {
       display: none;
-      padding: 8px 11px;
+      padding: 7px 10px;
       border-radius: 10px;
-      font-size: 0.86rem;
+      font-size: 0.82rem;
       font-weight: 800;
       text-align: center;
     }
@@ -842,18 +1016,18 @@
     .btn-cobrar {
       width: 100%;
       padding: 14px;
-      border-radius: 13px;
+      border-radius: 14px;
       border: none;
       background: linear-gradient(135deg, var(--pos-green) 0%, var(--pos-green-dark) 100%);
       color: #ffffff;
-      font-size: 1rem;
+      font-size: 1.02rem;
       font-weight: 800;
       cursor: pointer;
       box-shadow: 0 8px 18px rgba(16, 185, 129, 0.28);
       transition: transform 0.12s, opacity 0.15s;
     }
     .btn-cobrar:active { transform: scale(0.98); }
-    .btn-cobrar:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+    .btn-cobrar:disabled { opacity: 0.48; cursor: not-allowed; box-shadow: none; }
 
     /* ===== MODALES ===== */
     .pos-modal-backdrop {
@@ -981,36 +1155,182 @@
       position: fixed;
       left: 12px;
       right: 12px;
-      bottom: 12px;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
       z-index: 50;
-      background: linear-gradient(135deg, var(--pos-navy) 0%, var(--pos-accent) 100%);
+      background: var(--pos-navy);
       color: #ffffff;
-      padding: 13px 16px;
-      border-radius: 16px;
-      box-shadow: 0 12px 30px rgba(15, 41, 66, 0.35);
+      padding: 10px 10px 10px 14px;
+      border-radius: 18px;
+      box-shadow: 0 14px 32px rgba(15, 41, 66, 0.36);
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       cursor: pointer;
       font-weight: 800;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      transition: transform 0.14s ease;
+    }
+    .mobile-cart-bar:active { transform: scale(0.98); }
+    .mobile-cart-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+    .mobile-cart-count-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      font-size: 0.84rem;
+      font-weight: 800;
+    }
+    .mobile-cart-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(135deg, var(--pos-green) 0%, var(--pos-green-dark) 100%);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.34);
+      white-space: nowrap;
     }
 
     @media (max-width: 920px) {
       .pos-layout {
         grid-template-columns: 1fr;
-        padding: 12px 12px 84px;
+        padding: 10px 10px calc(92px + env(safe-area-inset-bottom, 0px));
+        gap: 10px;
       }
       .pos-ticket-panel {
         display: none;
         position: fixed;
         inset: 0;
         top: 0;
+        height: 100vh;
+        height: 100dvh;
         max-height: 100vh;
+        max-height: 100dvh;
         border-radius: 0;
-        z-index: 70;
+        border: none;
+        z-index: 75;
       }
       .pos-ticket-panel.mobile-open { display: flex; }
       .mobile-cart-bar.has-items { display: flex; }
-      .pos-grid { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px; }
+      .pos-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    }
+
+    @media (max-width: 680px) {
+      .pos-topbar {
+        padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;
+        gap: 8px;
+      }
+      .pos-topbar-left img { width: 32px; height: 32px; border-radius: 9px; }
+      .pos-topbar-title { font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .pos-topbar-sub { font-size: 0.67rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .pos-topbar-right { gap: 5px; flex-wrap: nowrap; flex-shrink: 0; }
+      .pos-seller-pill { display: none !important; }
+      .pos-btn-ghost { padding: 7px 9px; font-size: 0.74rem; border-radius: 9px; }
+      .pos-btn-lock { padding: 7px 9px; font-size: 0.74rem; border-radius: 9px; }
+      .pos-btn-lock .lock-txt { display: none; }
+
+      .pos-toolbar {
+        padding: 9px 10px;
+        border-radius: 14px;
+        gap: 8px;
+        position: sticky;
+        top: 50px;
+        z-index: 30;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
+      }
+      .pos-filters {
+        flex-wrap: nowrap;
+        gap: 6px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        padding-bottom: 1px;
+      }
+      .pos-filters::-webkit-scrollbar { display: none; }
+      .pos-cat-pills {
+        flex-wrap: nowrap;
+        gap: 5px;
+        flex-shrink: 0;
+      }
+      .pos-pill {
+        padding: 5px 11px;
+        font-size: 0.76rem;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .pos-stock-toggle {
+        margin-left: auto;
+        padding: 5px 10px;
+        border-radius: 99px;
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        font-size: 0.73rem;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .pos-card { border-radius: 14px; }
+      .pos-card-img { aspect-ratio: 1 / 0.88; padding: 8px; }
+      .pos-card-body { padding: 8px 9px 10px; gap: 3px; }
+      .pos-card-brand { font-size: 0.63rem; }
+      .pos-code-badge { font-size: 0.62rem; padding: 1px 5px; }
+      .pos-card-name { font-size: 0.78rem; line-height: 1.24; }
+      .pos-card-meta { font-size: 0.66rem; }
+      .pos-card-price { font-size: 0.9rem; }
+      .pos-card-add-ico { width: 27px; height: 27px; border-radius: 8px; }
+
+      .ticket-header {
+        padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
+      }
+      .ticket-row img { width: 40px; height: 40px; }
+      .ticket-checkout { padding: 10px 12px 12px; gap: 9px; }
+      .pay-btn { padding: 10px 4px; font-size: 0.78rem; }
+
+      /* Modales estilo Bottom Sheet nativo en celular */
+      .pos-modal-backdrop {
+        align-items: flex-end;
+        padding: 0;
+      }
+      .pos-modal {
+        max-width: 100%;
+        max-height: 90dvh;
+        border-radius: 22px 22px 0 0;
+        padding: 14px 15px calc(16px + env(safe-area-inset-bottom, 0px));
+        animation: posSheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .pos-modal::before {
+        content: '';
+        display: block;
+        width: 38px;
+        height: 4px;
+        border-radius: 99px;
+        background: #cbd5e1;
+        margin: 0 auto 12px;
+      }
+      @keyframes posSheetUp {
+        from { transform: translateY(28px); opacity: 0.85; }
+        to   { transform: translateY(0); opacity: 1; }
+      }
+      .variant-preview { padding: 10px; gap: 11px; margin-bottom: 12px; }
+      .variant-preview img { width: 74px; height: 74px; }
+      .var-pill { padding: 7px 10px; font-size: 0.76rem; }
+
+      .pin-screen { min-height: 100dvh; padding: 14px; }
+      .pin-card { padding: 20px 18px 18px; border-radius: 22px; }
+      .pin-key { height: 52px; font-size: 1.28rem; }
     }
 
     @media print {
@@ -1087,7 +1407,7 @@
   <header class="pos-topbar">
     <div class="pos-topbar-left">
       <img src="img/SHINY LOGO 1.jpg" alt="Shiny Skin" />
-      <div>
+      <div style="min-width:0;">
         <div class="pos-topbar-title">Shiny Skin · Caja Colectivo</div>
         <div class="pos-topbar-sub" id="posStockBanner">Sincronizado con inventario</div>
       </div>
@@ -1096,7 +1416,7 @@
       <span class="pos-seller-pill" style="display:inline-flex;align-items:center;gap:6px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg> <span id="activeSellerName">Vendedora</span></span>
       <button type="button" class="pos-btn-ghost" id="btnMisVentasHoy" style="display:none;" onclick="openTodaySalesModal()">Ventas hoy</button>
       <button type="button" class="pos-btn-ghost" onclick="loadCatalog(true)" title="Actualizar existencias" aria-label="Actualizar existencias" style="display:inline-flex;align-items:center;justify-content:center;"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></button>
-      <button type="button" class="pos-btn-lock" onclick="lockPos()" style="display:inline-flex;align-items:center;gap:5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> Bloquear</button>
+      <button type="button" class="pos-btn-lock" onclick="lockPos()" title="Bloquear caja" aria-label="Bloquear caja" style="display:inline-flex;align-items:center;gap:5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> <span class="lock-txt">Bloquear</span></button>
     </div>
   </header>
 
@@ -1107,12 +1427,12 @@
         <div class="pos-search-row">
           <div class="pos-code-wrap">
             <span class="pos-search-ico" style="display:inline-flex;align-items:center;color:var(--pos-accent);"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z"/><path d="M7 7h.01"/></svg></span>
-            <input type="text" class="pos-code-input" id="posCodeSearch" placeholder="Código (ej. SS001, LM092)..." oninput="onCodeSearchInput()" onkeydown="onCodeSearchKeydown(event)" autocomplete="off" spellcheck="false"/>
+            <input type="text" class="pos-code-input" id="posCodeSearch" placeholder="Código SS/LM" oninput="onCodeSearchInput()" onkeydown="onCodeSearchKeydown(event)" autocomplete="off" spellcheck="false"/>
             <button type="button" class="pos-search-clear" id="posCodeClear" onclick="clearCodeSearch()" title="Limpiar código">✕</button>
           </div>
           <div class="pos-search-wrap">
             <span class="pos-search-ico" style="display:inline-flex;align-items:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
-            <input type="text" class="pos-search-input" id="posSearch" placeholder="Buscar producto, marca, tono o código..." oninput="onSearchInput()" autocomplete="off"/>
+            <input type="text" class="pos-search-input" id="posSearch" placeholder="Producto, marca o tono..." oninput="onSearchInput()" autocomplete="off"/>
             <button type="button" class="pos-search-clear" id="posSearchClear" onclick="clearSearch()" title="Limpiar búsqueda">✕</button>
           </div>
         </div>
@@ -1146,66 +1466,88 @@
         <button type="button" class="ticket-clear" onclick="clearCart()" style="display:inline-flex;align-items:center;gap:4px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg> Limpiar</button>
       </div>
 
-      <div class="ticket-items" id="ticketItems">
-        <div class="ticket-empty">Toca cualquier producto para agregarlo a la venta</div>
-      </div>
-
-      <div class="ticket-checkout">
-        <div>
-          <input type="text" class="pos-input-sm" id="posClienteNombre" maxlength="100" placeholder="Nombre del cliente (opcional · Consumidor Final)" oninput="sanitizeFullNameInput(this)"/>
+      <div class="ticket-scroll-body" id="ticketScrollBody">
+        <div class="ticket-items" id="ticketItems">
+          <div class="ticket-empty">Toca cualquier producto para agregarlo a la venta</div>
         </div>
 
-        <div id="posSaleDateBox" style="background:#ffffff;border:1px solid #dbe4f0;border-radius:11px;padding:8px 10px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px;">
-            <label for="posSaleDate" style="font-size:0.74rem;font-weight:800;color:var(--pos-navy);margin:0;">Fecha de venta</label>
-            <div style="display:flex;gap:4px;">
-              <button type="button" class="bill-btn" id="btnDateHoy" onclick="setPosSaleDateOffset(0)">Hoy</button>
-              <button type="button" class="bill-btn" id="btnDateAyer" onclick="setPosSaleDateOffset(-1)">Ayer</button>
+        <div class="ticket-checkout">
+          <!-- Opciones rápidas colapsables (Cliente, Fecha, Descuento) para mantener cobro limpio en celular -->
+          <div class="ticket-extras-bar" id="ticketExtrasBar">
+            <button type="button" class="ticket-extra-chip" id="btnExtraCliente" onclick="toggleTicketExtra('cliente')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <span id="lblExtraCliente">Cliente</span>
+            </button>
+            <button type="button" class="ticket-extra-chip" id="btnExtraFecha" onclick="toggleTicketExtra('fecha')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+              <span id="lblExtraFecha">Fecha: Hoy</span>
+            </button>
+            <button type="button" class="ticket-extra-chip" id="btnExtraDesc" style="display:none;" onclick="toggleTicketExtra('descuento')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="19" x2="5" y1="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+              <span id="lblExtraDesc">Descuento</span>
+            </button>
+          </div>
+
+          <div class="ticket-extra-drawer" id="posClienteBox">
+            <label for="posClienteNombre" style="display:block;font-size:0.73rem;font-weight:800;color:var(--pos-navy);margin-bottom:5px;">Cliente (opcional)</label>
+            <input type="text" class="pos-input-sm" id="posClienteNombre" maxlength="100" placeholder="Consumidor Final o nombre del cliente..." oninput="sanitizeFullNameInput(this);updateTicketExtraBadges();"/>
+          </div>
+
+          <div class="ticket-extra-drawer" id="posSaleDateBox">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+              <label for="posSaleDate" style="font-size:0.74rem;font-weight:800;color:var(--pos-navy);margin:0;">Fecha de venta</label>
+              <div style="display:flex;gap:5px;">
+                <button type="button" class="bill-btn" id="btnDateHoy" style="padding:4px 10px;" onclick="setPosSaleDateOffset(0)">Hoy</button>
+                <button type="button" class="bill-btn" id="btnDateAyer" style="padding:4px 10px;" onclick="setPosSaleDateOffset(-1)">Ayer</button>
+              </div>
+            </div>
+            <input type="date" class="pos-input-sm" id="posSaleDate" oninput="onPosSaleDateChange()" style="padding:7px 9px;font-size:0.84rem;font-weight:700;"/>
+            <div id="posSaleDateHint" style="display:none;margin-top:6px;font-size:0.72rem;font-weight:800;color:#b45309;background:#fef3c7;border:1px solid #fcd34d;border-radius:7px;padding:5px 8px;"></div>
+          </div>
+
+          <div class="ticket-extra-drawer" id="posDiscountWrap">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+              <label style="font-size:0.75rem;font-weight:800;color:var(--pos-navy);margin:0;" id="posDiscountLbl">Descuento en venta</label>
+              <span id="posDiscountMaxBadge" style="font-size:0.68rem;font-weight:700;color:#0369a1;background:#e0f2fe;padding:2px 7px;border-radius:999px;">Máx. 20%</span>
+            </div>
+            <div id="posDiscountPresets" class="quick-bills" style="margin-top:0;margin-bottom:7px;"></div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <select class="pos-input-sm" id="posDiscountType" onchange="onPosDiscountTypeChange()" style="width:104px;flex:0 0 auto;font-weight:700;">
+                <option value="porcentaje">Porc. (%)</option>
+                <option value="monto">Monto (C$)</option>
+              </select>
+              <input type="number" inputmode="decimal" class="pos-input-sm" id="posDiscountVal" min="0" max="100" step="0.5" value="0" placeholder="0" oninput="renderTicket()" style="flex:1;"/>
+            </div>
+            <input type="text" class="pos-input-sm" id="posDiscountNote" maxlength="100" placeholder="Motivo del descuento (opcional)" style="margin-top:6px;font-size:0.78rem;"/>
+            <div id="posDiscountCapHint" style="display:none;margin-top:5px;font-size:0.71rem;font-weight:700;color:#b45309;"></div>
+          </div>
+
+          <div>
+            <div style="font-size:0.74rem;font-weight:800;color:var(--pos-muted);margin-bottom:6px;">Método de pago</div>
+            <div class="pay-methods">
+              <button type="button" class="pay-btn active" data-pay="efectivo" onclick="setPayMethod('efectivo')">Efectivo</button>
+              <button type="button" class="pay-btn" data-pay="transferencia" onclick="setPayMethod('transferencia')">Transf.</button>
+              <button type="button" class="pay-btn" data-pay="tarjeta" onclick="setPayMethod('tarjeta')">Tarjeta</button>
             </div>
           </div>
-          <input type="date" class="pos-input-sm" id="posSaleDate" oninput="onPosSaleDateChange()" style="padding:7px 9px;font-size:0.82rem;font-weight:700;"/>
-          <div id="posSaleDateHint" style="display:none;margin-top:5px;font-size:0.72rem;font-weight:800;color:#b45309;background:#fef3c7;border:1px solid #fcd34d;border-radius:7px;padding:4px 8px;"></div>
-        </div>
 
-        <div id="posDiscountWrap" style="display:none;background:#f8fafc;border:1px solid #dbe4f0;border-radius:12px;padding:9px 10px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
-            <label style="font-size:0.75rem;font-weight:800;color:var(--pos-navy);margin:0;" id="posDiscountLbl">Descuento en venta</label>
-            <span id="posDiscountMaxBadge" style="font-size:0.68rem;font-weight:700;color:#0369a1;background:#e0f2fe;padding:2px 7px;border-radius:999px;">Máx. 20%</span>
-          </div>
-          <div id="posDiscountPresets" class="quick-bills" style="margin-bottom:6px;"></div>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <select class="pos-input-sm" id="posDiscountType" onchange="onPosDiscountTypeChange()" style="width:104px;flex:0 0 auto;font-weight:700;">
-              <option value="porcentaje">Porc. (%)</option>
-              <option value="monto">Monto (C$)</option>
-            </select>
-            <input type="number" class="pos-input-sm" id="posDiscountVal" min="0" max="100" step="0.5" value="0" placeholder="0" oninput="renderTicket()" style="flex:1;"/>
-          </div>
-          <input type="text" class="pos-input-sm" id="posDiscountNote" maxlength="100" placeholder="Motivo del descuento (opcional)" style="margin-top:6px;font-size:0.76rem;"/>
-          <div id="posDiscountCapHint" style="display:none;margin-top:5px;font-size:0.71rem;font-weight:700;color:#b45309;"></div>
-        </div>
-
-        <div>
-          <div style="font-size:0.74rem;font-weight:700;color:var(--pos-muted);margin-bottom:5px;">Método de pago</div>
-          <div class="pay-methods">
-            <button type="button" class="pay-btn active" data-pay="efectivo" onclick="setPayMethod('efectivo')">Efectivo</button>
-            <button type="button" class="pay-btn" data-pay="transferencia" onclick="setPayMethod('transferencia')">Transf.</button>
-            <button type="button" class="pay-btn" data-pay="tarjeta" onclick="setPayMethod('tarjeta')">Tarjeta</button>
+          <div id="cashPayBox">
+            <div class="cash-input-row">
+              <input type="number" inputmode="decimal" class="pos-input-sm" id="posCashInput" min="0" step="1" placeholder="Efectivo recibido (C$)" oninput="renderTicket()"/>
+              <button type="button" class="bill-exact-btn" onclick="setQuickBill('exact')">Exacto</button>
+            </div>
+            <div class="quick-bills bills-grid">
+              <button type="button" class="bill-btn" onclick="setQuickBill(200)">C$ 200</button>
+              <button type="button" class="bill-btn" onclick="setQuickBill(500)">C$ 500</button>
+              <button type="button" class="bill-btn" onclick="setQuickBill(1000)">C$ 1,000</button>
+              <button type="button" class="bill-btn" onclick="setQuickBill(2000)">C$ 2,000</button>
+            </div>
           </div>
         </div>
+      </div>
 
-        <div id="cashPayBox">
-          <div style="display:flex;align-items:center;gap:8px;">
-            <input type="number" class="pos-input-sm" id="posCashInput" min="0" step="1" placeholder="Efectivo recibido (C$)" oninput="renderTicket()"/>
-          </div>
-          <div class="quick-bills">
-            <button type="button" class="bill-btn" onclick="setQuickBill('exact')">Exacto</button>
-            <button type="button" class="bill-btn" onclick="setQuickBill(200)">C$ 200</button>
-            <button type="button" class="bill-btn" onclick="setQuickBill(500)">C$ 500</button>
-            <button type="button" class="bill-btn" onclick="setQuickBill(1000)">C$ 1,000</button>
-            <button type="button" class="bill-btn" onclick="setQuickBill(2000)">C$ 2,000</button>
-          </div>
-        </div>
-
+      <!-- Pie fijo SIEMPRE visible con TOTAL, vuelto y botón final de Cobrar -->
+      <div class="ticket-sticky-footer">
         <div class="totals-box">
           <div class="totals-row"><span>Subtotal</span><span id="totSub">C$ 0.00</span></div>
           <div class="totals-row" id="totDescRow" style="display:none;color:#059669;font-weight:700;"><span>Descuento</span><span id="totDesc">-C$ 0.00</span></div>
@@ -1222,8 +1564,14 @@
   </main>
 
   <div class="mobile-cart-bar" id="mobileCartBar" onclick="toggleMobileTicket(true)">
-    <span id="mobileCartSummary">0 productos</span>
-    <span id="mobileCartTotal">Cobrar C$ 0.00 →</span>
+    <div class="mobile-cart-left">
+      <span class="mobile-cart-count-pill" id="mobileCartCountPill">0</span>
+      <div style="display:flex;flex-direction:column;line-height:1.15;">
+        <span style="font-size:0.7rem;opacity:0.78;font-weight:600;">Ver venta actual</span>
+        <span id="mobileCartSummary" style="font-size:0.84rem;font-weight:800;">0 productos</span>
+      </div>
+    </div>
+    <span class="mobile-cart-cta" id="mobileCartTotal">Cobrar C$ 0.00 →</span>
   </div>
 </div>
 
@@ -1325,6 +1673,7 @@ let lastReceipt = null;
 let lastCodeMatchesByGroupId = new Map();
 let lastTextVariantMatchByGroupId = new Map();
 let lastRenderedList = [];
+let activeTicketExtra = null;
 
 // Estado del modal de variantes
 let vmGroup = null;
@@ -1522,25 +1871,86 @@ function onPosSaleDateChange() {
   renderTicket();
 }
 
+function toggleTicketExtra(which) {
+  activeTicketExtra = (activeTicketExtra === which) ? null : which;
+  syncTicketExtraDrawers();
+  if (activeTicketExtra === 'cliente') {
+    setTimeout(() => document.getElementById('posClienteNombre')?.focus(), 40);
+  }
+}
+
+function syncTicketExtraDrawers() {
+  const map = {
+    cliente:   { btn: 'btnExtraCliente', box: 'posClienteBox' },
+    fecha:     { btn: 'btnExtraFecha',   box: 'posSaleDateBox' },
+    descuento: { btn: 'btnExtraDesc',    box: 'posDiscountWrap' },
+  };
+  for (const [k, ids] of Object.entries(map)) {
+    const isOpen = activeTicketExtra === k;
+    document.getElementById(ids.btn)?.classList.toggle('open', isOpen);
+    document.getElementById(ids.box)?.classList.toggle('open', isOpen);
+  }
+}
+
+function updateTicketExtraBadges() {
+  const cliVal = (document.getElementById('posClienteNombre')?.value || '').trim();
+  const btnCli = document.getElementById('btnExtraCliente');
+  const lblCli = document.getElementById('lblExtraCliente');
+  if (btnCli && lblCli) {
+    btnCli.classList.toggle('has-value', Boolean(cliVal));
+    lblCli.textContent = cliVal ? (cliVal.length > 14 ? cliVal.slice(0, 14) + '…' : cliVal) : 'Cliente';
+  }
+
+  const dateVal = (document.getElementById('posSaleDate')?.value || '').trim();
+  const today = _posLocalDateISO(0);
+  const isRetro = Boolean(dateVal && dateVal < today);
+  const btnFecha = document.getElementById('btnExtraFecha');
+  const lblFecha = document.getElementById('lblExtraFecha');
+  if (btnFecha && lblFecha) {
+    btnFecha.classList.toggle('warn-value', isRetro);
+    lblFecha.textContent = isRetro ? `Fecha: ${dateVal.slice(8, 10)}/${dateVal.slice(5, 7)}` : 'Fecha: Hoy';
+  }
+
+  const btnDesc = document.getElementById('btnExtraDesc');
+  const lblDesc = document.getElementById('lblExtraDesc');
+  if (btnDesc && lblDesc) {
+    const { descType, descPct, descuento } = getTotals();
+    const rawD = parseFloat(document.getElementById('posDiscountVal')?.value || '0') || 0;
+    const hasD = Boolean(colConfig?.permitir_descuentos && (descuento > 0 || rawD > 0));
+    btnDesc.classList.toggle('has-value', hasD);
+    if (hasD) {
+      lblDesc.textContent = descType === 'monto'
+        ? `Desc: -${formatCurrency(descuento || rawD)}`
+        : `Desc: -${descPct || rawD}%`;
+    } else {
+      lblDesc.textContent = 'Descuento';
+    }
+  }
+}
+
 async function enterWorkspace() {
   document.getElementById('pinLockScreen').style.display = 'none';
   document.getElementById('posWorkspace').style.display = 'flex';
   document.getElementById('activeSellerName').textContent = colSeller ? colSeller.nombre : 'Vendedora';
+  activeTicketExtra = null;
+  syncTicketExtraDrawers();
   setPosSaleDateOffset(0);
   await loadCatalog(false);
   applyPosConfig();
   renderTicket();
-  setTimeout(() => document.getElementById('posSearch')?.focus(), 100);
+  if (window.innerWidth > 920) {
+    setTimeout(() => document.getElementById('posSearch')?.focus(), 100);
+  }
 }
 
 function applyPosConfig() {
-  const discWrap = document.getElementById('posDiscountWrap');
+  const discBtn = document.getElementById('btnExtraDesc');
   const discBadge = document.getElementById('posDiscountMaxBadge');
   const discPresets = document.getElementById('posDiscountPresets');
   const discVal = document.getElementById('posDiscountVal');
   const discNote = document.getElementById('posDiscountNote');
   if (colConfig && colConfig.permitir_descuentos) {
-    discWrap.style.display = 'block';
+    if (discBtn) discBtn.style.display = 'inline-flex';
     const maxP = Math.max(0, Math.min(100, Number(colConfig.max_descuento_pct ?? 20)));
     if (discBadge) discBadge.textContent = `Máx. ${maxP}%`;
     if (discPresets) {
@@ -1551,10 +1961,13 @@ function applyPosConfig() {
     }
     onPosDiscountTypeChange(false);
   } else {
-    discWrap.style.display = 'none';
+    if (discBtn) discBtn.style.display = 'none';
+    if (activeTicketExtra === 'descuento') activeTicketExtra = null;
     if (discVal) discVal.value = '0';
     if (discNote) discNote.value = '';
   }
+  syncTicketExtraDrawers();
+  updateTicketExtraBadges();
   const btnHoy = document.getElementById('btnMisVentasHoy');
   if (btnHoy) btnHoy.style.display = (colConfig && colConfig.ver_ventas_hoy) ? 'inline-flex' : 'none';
 }
@@ -1598,6 +2011,9 @@ function lockPos(noticeMsg = '') {
   if (codeClr) codeClr.style.display = 'none';
   if (searchClr) searchClr.style.display = 'none';
   setPosSaleDateOffset(0);
+  activeTicketExtra = null;
+  syncTicketExtraDrawers();
+  toggleMobileTicket(false);
   sessionStorage.removeItem(COL_TOKEN_KEY);
   sessionStorage.removeItem(COL_USER_KEY);
   document.getElementById('posWorkspace').style.display = 'none';
@@ -2065,12 +2481,16 @@ function renderCatalogGrid() {
     else if (g.tamano) metaParts.push(g.tamano);
     if (multiShade) metaParts.push(`${shadeSum.tracked ? `${shadeSum.available}/${shadeSum.total}` : shadeSum.total} ${isAroma ? 'aromas' : 'tonos'}`);
 
+    const groupIds = new Set(sv.map(v => v.id));
+    const qtyInCart = cart.reduce((s, c) => s + (groupIds.has(c.product_id) ? Number(c.cantidad || 0) : 0), 0);
+
     return `
-      <div class="pos-card ${isOut ? 'out' : ''}" onclick="onProductCardTap(${g.id})">
+      <div class="pos-card ${isOut ? 'out' : ''} ${qtyInCart > 0 ? 'in-cart' : ''}" data-group-id="${g.id}" onclick="onProductCardTap(${g.id})">
         <div class="pos-card-img">
           <img src="${resolveImageUrl(cardImg)}" onerror="handleImgError(this)" alt="${escapeHtml(g._displayName)}" loading="lazy"/>
           ${Number(g._maxDiscount || 0) > 0 ? `<span class="pos-disc-tag">-${g._maxDiscount}%</span>` : ''}
           ${stockBadge}
+          ${qtyInCart > 0 ? `<span class="pos-cart-qty-badge">×${qtyInCart}</span>` : ''}
         </div>
         <div class="pos-card-body">
           <div class="pos-card-top-row">
@@ -2360,6 +2780,10 @@ function setPayMethod(m) {
   document.querySelectorAll('.pay-btn[data-pay]').forEach(b => b.classList.toggle('active', b.dataset.pay === m));
   document.getElementById('cashPayBox').style.display = m === 'efectivo' ? 'block' : 'none';
   renderTicket();
+  if (m === 'efectivo') {
+    const sb = document.getElementById('ticketScrollBody');
+    if (sb) sb.scrollTop = sb.scrollHeight;
+  }
 }
 
 function getTotals() {
@@ -2474,11 +2898,44 @@ function renderTicket() {
   btn.disabled = !cart.length || cashInsufficient;
   btn.textContent = `Cobrar ${formatCurrency(total)}${retroTag}`;
 
-  // Barra móvil
+  // Barra móvil y badges de carrito en tarjetas
   const mBar = document.getElementById('mobileCartBar');
   mBar.classList.toggle('has-items', cart.length > 0);
-  document.getElementById('mobileCartSummary').textContent = `${totalUds} ud${totalUds !== 1 ? 's' : ''}`;
+  const mCountPill = document.getElementById('mobileCartCountPill');
+  if (mCountPill) mCountPill.textContent = String(totalUds);
+  document.getElementById('mobileCartSummary').textContent = `${totalUds} producto${totalUds !== 1 ? 's' : ''}`;
   document.getElementById('mobileCartTotal').textContent = `Cobrar ${formatCurrency(total)} →`;
+  updateTicketExtraBadges();
+  syncCardCartBadges();
+}
+
+function syncCardCartBadges() {
+  const cards = document.querySelectorAll('#posCatalogGrid .pos-card[data-group-id]');
+  if (!cards.length) return;
+  const qtyByProd = new Map();
+  for (const c of cart) {
+    qtyByProd.set(c.product_id, (qtyByProd.get(c.product_id) || 0) + Number(c.cantidad || 0));
+  }
+  cards.forEach(card => {
+    const gid = Number(card.getAttribute('data-group-id'));
+    const g = groupedProducts.find(x => x.id === gid);
+    const sv = g?._sizeVariants || (g ? [g] : []);
+    const qty = sv.reduce((s, v) => s + (qtyByProd.get(v.id) || 0), 0);
+    card.classList.toggle('in-cart', qty > 0);
+    const imgBox = card.querySelector('.pos-card-img');
+    if (!imgBox) return;
+    let badge = imgBox.querySelector('.pos-cart-qty-badge');
+    if (qty > 0) {
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'pos-cart-qty-badge';
+        imgBox.appendChild(badge);
+      }
+      badge.textContent = `×${qty}`;
+    } else if (badge) {
+      badge.remove();
+    }
+  });
 }
 
 function toggleMobileTicket(open) {
@@ -2486,6 +2943,11 @@ function toggleMobileTicket(open) {
   const closeBtn = document.getElementById('btnCloseMobileTicket');
   panel.classList.toggle('mobile-open', !!open);
   if (closeBtn) closeBtn.style.display = open ? 'inline-block' : 'none';
+  if (document.body) document.body.style.overflow = open ? 'hidden' : '';
+  if (open) {
+    const sb = document.getElementById('ticketScrollBody');
+    if (sb) sb.scrollTop = 0;
+  }
 }
 
 async function submitColectivoSale() {
@@ -2612,8 +3074,12 @@ function shareReceiptWhatsApp() {
 
 function closeReceiptAndNewSale() {
   document.getElementById('receiptModal').classList.remove('open');
+  activeTicketExtra = null;
+  syncTicketExtraDrawers();
   clearCart();
-  document.getElementById('posSearch')?.focus();
+  if (window.innerWidth > 920) {
+    document.getElementById('posSearch')?.focus();
+  }
 }
 
 async function openTodaySalesModal() {
