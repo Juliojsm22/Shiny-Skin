@@ -159,6 +159,18 @@
             </div>
           </div>
           <div style="font-size:0.78rem;color:#34d399;margin-top:8px;line-height:1.45;" id="pricePreviewHint">Precio final al público: C$ 0.00</div>
+          <div id="prodCostAvgNotice" style="display:none;margin-top:6px;font-size:0.73rem;color:#93c5fd;line-height:1.4;"></div>
+        </div>
+
+        <!-- Desglose real de Lotes PEPS / Entradas activas de este producto -->
+        <div class="admin-form-full" id="prodLotesSection" style="display:none;background:rgba(59,130,246,0.08);border:1px solid rgba(96,165,250,0.28);border-radius:var(--radius-md);padding:12px 14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <div style="font-size:0.75rem;font-weight:800;color:#93c5fd;text-transform:uppercase;letter-spacing:0.5px;">
+              Costos por Entrada / Lotes PEPS Activos
+            </div>
+            <a href="inventario.html" style="font-size:0.73rem;color:#bae6fd;text-decoration:underline;font-weight:700;">Ver todos en Inventario →</a>
+          </div>
+          <div id="prodLotesList" style="display:grid;gap:7px;max-height:220px;overflow-y:auto;padding-right:4px;"></div>
         </div>
 
         <!-- Stock Dual Tienda + Casa (FRQ-0009) -->
@@ -464,6 +476,134 @@ function previewFileImg() {
 
 let editingStockTonos = null;
 let editingCodigosTonos = null;
+let currentModalLotes = [];
+let editingLotId = null;
+
+async function loadModalProductLotes(prodId) {
+  const sec = document.getElementById('prodLotesSection');
+  const listEl = document.getElementById('prodLotesList');
+  const avgNotice = document.getElementById('prodCostAvgNotice');
+  currentModalLotes = [];
+  editingLotId = null;
+  if (!sec || !listEl) return;
+  if (!prodId) {
+    sec.style.display = 'none';
+    listEl.innerHTML = '';
+    if (avgNotice) { avgNotice.style.display = 'none'; avgNotice.textContent = ''; }
+    return;
+  }
+  try {
+    const res = await api.inventario.lotes({ product_id: prodId, solo_activos: '1' });
+    currentModalLotes = res?.lotes || [];
+  } catch {
+    currentModalLotes = [];
+  }
+  renderModalProductLotes();
+}
+
+function renderModalProductLotes() {
+  const sec = document.getElementById('prodLotesSection');
+  const listEl = document.getElementById('prodLotesList');
+  const avgNotice = document.getElementById('prodCostAvgNotice');
+  if (!sec || !listEl) return;
+
+  if (!currentModalLotes.length) {
+    sec.style.display = 'none';
+    listEl.innerHTML = '';
+    if (avgNotice) { avgNotice.style.display = 'none'; avgNotice.textContent = ''; }
+    return;
+  }
+
+  sec.style.display = 'block';
+  if (avgNotice) {
+    avgNotice.style.display = 'block';
+    avgNotice.textContent = `Este costo es el promedio ponderado de ${currentModalLotes.length} lote${currentModalLotes.length !== 1 ? 's' : ''} PEPS activo${currentModalLotes.length !== 1 ? 's' : ''}. Al vender, SISCO descuenta el costo exacto de cada entrada en orden (#1 primero).`;
+  }
+
+  listEl.innerHTML = currentModalLotes.map(l => {
+    const orderBadge = l.orden_fifo === 1
+      ? '<span style="background:rgba(16,185,129,0.22);color:#6ee7b7;padding:2px 7px;border-radius:99px;font-size:0.68rem;font-weight:800;">#1 Sale primero</span>'
+      : `<span style="background:rgba(59,130,246,0.22);color:#93c5fd;padding:2px 7px;border-radius:99px;font-size:0.68rem;font-weight:800;">#${l.orden_fifo} En cola</span>`;
+    const costOrig = l.moneda === 'USD'
+      ? `<strong>$${Number(l.costo_original || 0).toFixed(2)}</strong> <span style="opacity:0.68;">(TC ${Number(l.tipo_cambio || 37).toFixed(2)})</span> → <strong style="color:#93c5fd;">${formatCurrency(l.costo_unitario_c)}</strong> c/u`
+      : `<strong style="color:#93c5fd;">${formatCurrency(l.costo_unitario_c)}</strong> <span style="opacity:0.68;">($${Number(l.costo_unitario_usd || 0).toFixed(2)})</span> c/u`;
+
+    const isEditing = editingLotId === l.id;
+    const editForm = isEditing ? `
+      <div style="margin-top:8px;padding-top:8px;border-top:1px dashed rgba(255,255,255,0.14);display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+        <select id="editLotMon_${l.id}" class="admin-form-control" style="width:82px;padding:5px 7px;font-size:0.76rem;font-weight:700;">
+          <option value="USD" ${l.moneda === 'USD' ? 'selected' : ''}>$ USD</option>
+          <option value="NIO" ${l.moneda !== 'USD' ? 'selected' : ''}>C$ NIO</option>
+        </select>
+        <input id="editLotVal_${l.id}" type="number" step="0.01" min="0" class="admin-form-control" value="${Number(l.costo_original || l.costo_unitario_c || 0).toFixed(2)}" style="width:96px;padding:5px 8px;font-size:0.78rem;font-weight:700;" title="Costo unitario" />
+        <input id="editLotTc_${l.id}" type="number" step="0.01" min="1" class="admin-form-control" value="${Number(l.tipo_cambio || defaultProdTipoCambio).toFixed(2)}" style="width:74px;padding:5px 7px;font-size:0.76rem;" title="Tipo de cambio" />
+        <button type="button" class="btn-admin-primary" style="padding:5px 10px;font-size:0.74rem;" onclick="saveInlineLotCost(${l.id})">Guardar</button>
+        <button type="button" class="btn-admin-secondary" style="padding:5px 9px;font-size:0.74rem;" onclick="cancelInlineLotEdit()">Cancelar</button>
+      </div>` : '';
+
+    return `
+      <div style="padding:8px 10px;border-radius:10px;background:rgba(15,23,42,0.48);border:1px solid rgba(255,255,255,0.08);font-size:0.78rem;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            ${orderBadge}
+            ${l.tono ? `<strong style="color:#fde68a;">${escapeHtml(l.tono)}</strong>` : ''}
+            <span style="color:rgba(255,255,255,0.72);">${escapeHtml(l.referencia || 'Entrada')}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span style="color:#cbd5e1;font-weight:700;">T:${l.cantidad_fisico} · C:${l.cantidad_online} (${l.cantidad_disponible} uds)</span>
+            ${!isEditing ? `<button type="button" class="btn-table btn-table-edit" style="padding:2px 8px;font-size:0.7rem;" onclick="startInlineLotEdit(${l.id})">Editar costo</button>` : ''}
+          </div>
+        </div>
+        <div style="margin-top:4px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#e2e8f0;">
+          <span>${costOrig}</span>
+          <span style="font-size:0.72rem;color:rgba(255,255,255,0.52);">${formatDateTime(l.fecha_ingreso)}${l.fecha_vencimiento ? ` · Vence ${escapeHtml(l.fecha_vencimiento)}` : ''}</span>
+        </div>
+        ${editForm}
+      </div>`;
+  }).join('');
+}
+
+function startInlineLotEdit(lotId) {
+  editingLotId = lotId;
+  renderModalProductLotes();
+}
+
+function cancelInlineLotEdit() {
+  editingLotId = null;
+  renderModalProductLotes();
+}
+
+async function saveInlineLotCost(lotId) {
+  const mon = document.getElementById(`editLotMon_${lotId}`)?.value || 'NIO';
+  const rawVal = parseFloat(document.getElementById(`editLotVal_${lotId}`)?.value);
+  const tc = parseFloat(document.getElementById(`editLotTc_${lotId}`)?.value || defaultProdTipoCambio) || defaultProdTipoCambio;
+  if (isNaN(rawVal) || rawVal < 0) {
+    showToast('Ingresa un costo válido para el lote.', 'error');
+    return;
+  }
+  try {
+    const res = await api.inventario.updateLote(lotId, {
+      moneda: mon,
+      costo: rawVal,
+      tipo_cambio: tc,
+      modo_costo: 'unitario',
+    });
+    showToast('Costo del lote actualizado y promedio recalculado', 'success');
+    editingLotId = null;
+    const pid = parseInt(document.getElementById('prodId').value);
+    if (res && res.precio_costo_promedio != null) {
+      const curMon = document.getElementById('fCostoMoneda')?.value || 'NIO';
+      document.getElementById('fCosto').value = curMon === 'USD'
+        ? (res.precio_costo_promedio / getProdTipoCambio()).toFixed(2)
+        : Number(res.precio_costo_promedio).toFixed(2);
+      calcMarginFromSale();
+    }
+    await loadModalProductLotes(pid);
+    await loadProducts();
+  } catch (err) {
+    showToast(err.message || 'No se pudo actualizar el lote', 'error');
+  }
+}
 
 function renderStockTonosEditor(stockTonosMap, codigosTonosMap = null) {
   const box = document.getElementById('stockTonosBox');
@@ -584,6 +724,7 @@ function openModal(prod = null) {
     document.getElementById('fActivo').checked = prod.activo !== false;
     calcMarginFromSale();
     renderStockTonosEditor(prod.stock_tonos, prod.codigos_tonos);
+    loadModalProductLotes(prod.id);
     if (prod.imagen_url) { img.src = resolveImageUrl(prod.imagen_url); img.style.display = 'block'; }
     else img.style.display = 'none';
   } else {
@@ -597,6 +738,7 @@ function openModal(prod = null) {
     document.getElementById('fStockMin').value = 5;
     document.getElementById('fActivo').checked = true;
     renderStockTonosEditor(null);
+    loadModalProductLotes(null);
     img.style.display = 'none';
     updateFinalPriceHint();
   }

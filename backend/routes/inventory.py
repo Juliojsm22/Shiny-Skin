@@ -4,6 +4,7 @@ from models import db, Product, InventoryLot, InventoryMovement, OrderItem, Invo
 from routes.utils import admin_required, get_current_user_obj
 from fifo_service import (
     get_default_exchange_rate,
+    parse_lot_cost,
     register_lot_entry,
     consume_fifo_lots,
     transfer_fifo_lots,
@@ -504,6 +505,64 @@ def get_lotes():
         'valor_total_c': round(tot_val_c, 2),
         'valor_total_usd': round(tot_val_usd, 2),
         'lotes': items,
+    })
+
+
+@inventory_bp.route('/lotes/<int:lot_id>', methods=['PUT'])
+@admin_required
+def update_lote(lot_id):
+    """Permite corregir el costo ($ USD o C$), tipo de cambio, referencia o vencimiento de un lote PEPS específico."""
+    lot = InventoryLot.query.get_or_404(lot_id)
+    data = request.get_json(silent=True) or {}
+    product = db.session.get(Product, lot.product_id)
+
+    if 'costo' in data or 'costo_original' in data or 'moneda' in data or 'tipo_cambio' in data:
+        raw_cost = data.get('costo') if data.get('costo') not in (None, '') else data.get('costo_original')
+        if raw_cost in (None, ''):
+            raw_cost = lot.costo_original
+        moneda = data.get('moneda') or lot.moneda or 'NIO'
+        tc = data.get('tipo_cambio') if data.get('tipo_cambio') not in (None, '') else (lot.tipo_cambio or get_default_exchange_rate())
+        modo_costo = data.get('modo_costo') or 'unitario'
+        cost_info, err = parse_lot_cost(
+            raw_cost=raw_cost,
+            moneda=moneda,
+            tipo_cambio=tc,
+            modo_costo=modo_costo,
+            cantidad=max(1, int(lot.cantidad_inicial or lot.cantidad_disponible or 1)),
+            fallback_cost_c=float(lot.costo_unitario_c or 0.0),
+        )
+        if err:
+            return jsonify({'error': err}), 400
+        lot.moneda = cost_info['moneda']
+        lot.costo_original = cost_info['costo_original']
+        lot.tipo_cambio = cost_info['tipo_cambio']
+        lot.costo_unitario_c = cost_info['costo_unitario_c']
+        lot.costo_unitario_usd = cost_info['costo_unitario_usd']
+
+        # Mantener sincronizado el costo de entrada registrado en Kardex para este lote
+        entry_mov = InventoryMovement.query.filter_by(lot_id=lot.id, tipo='entrada').first()
+        if entry_mov:
+            entry_mov.moneda = lot.moneda
+            entry_mov.costo_original = lot.costo_original
+            entry_mov.tipo_cambio = lot.tipo_cambio
+            entry_mov.costo_unitario_c = lot.costo_unitario_c
+            entry_mov.costo_total_c = round(float(lot.costo_unitario_c) * max(1, int(entry_mov.cantidad or 1)), 2)
+
+    if 'referencia' in data:
+        ref = (data.get('referencia') or '').strip()[:120]
+        if ref:
+            lot.referencia = ref
+    if 'fecha_vencimiento' in data:
+        lot.fecha_vencimiento = (data.get('fecha_vencimiento') or '').strip()[:20] or None
+
+    if product:
+        sync_product_cost_from_lots(product)
+
+    db.session.commit()
+    return jsonify({
+        'message': 'Costo del lote PEPS actualizado.',
+        'lote': lot.to_dict(),
+        'precio_costo_promedio': round(float(product.precio_costo or 0), 2) if product else None,
     })
 
 

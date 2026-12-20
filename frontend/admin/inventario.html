@@ -135,6 +135,7 @@
                 <th>Costo en C$</th>
                 <th>Valor Activo</th>
                 <th>Ingreso / Venc.</th>
+                <th>Acción</th>
               </tr>
             </thead>
             <tbody id="lotesTableBody"></tbody>
@@ -882,7 +883,7 @@ function renderLotesTable() {
   });
 
   if (!list.length) {
-    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:34px;color:rgba(255,255,255,0.45);">Aún no hay lotes PEPS registrados. Al ingresar una paquetería con <strong>+ Entrada de Mercadería</strong> se crearán automáticamente aquí.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:34px;color:rgba(255,255,255,0.45);">Aún no hay lotes PEPS registrados. Al ingresar una paquetería con <strong>+ Entrada de Mercadería</strong> se crearán automáticamente aquí.</td></tr>';
     return;
   }
 
@@ -916,8 +917,42 @@ function renderLotesTable() {
           <div>${formatDateTime(l.fecha_ingreso)}</div>
           ${l.fecha_vencimiento ? `<div style="color:#fbbf24;">Vence: ${escapeHtml(l.fecha_vencimiento)}</div>` : ''}
         </td>
+        <td style="white-space:nowrap;">
+          <button type="button" class="btn-table btn-table-edit" onclick="promptEditLotCost(${l.id})">Editar costo</button>
+        </td>
       </tr>`;
   }).join('');
+}
+
+async function promptEditLotCost(lotId) {
+  const l = allLotes.find(x => x.id === lotId);
+  if (!l) return;
+  const monCur = l.moneda === 'USD' ? 'USD' : 'NIO';
+  const raw = prompt(
+    `Editar costo unitario de:\n${l.producto}${l.tono ? ' (' + l.tono + ')' : ''}\nRef: ${l.referencia || 'Lote #' + l.id}\n\nEscribe el nuevo costo (ej. "$22.50" para USD o "832.50" para C$):`,
+    monCur === 'USD' ? `$${Number(l.costo_original || 0).toFixed(2)}` : `${Number(l.costo_unitario_c || 0).toFixed(2)}`
+  );
+  if (raw === null) return;
+  const trimmed = raw.trim();
+  const isUsd = trimmed.startsWith('$') || trimmed.toUpperCase().includes('USD');
+  const num = parseFloat(trimmed.replace(/[^0-9.]/g, ''));
+  if (isNaN(num) || num < 0) {
+    showToast('Ingresa un monto numérico válido.', 'error');
+    return;
+  }
+  try {
+    await api.inventario.updateLote(lotId, {
+      moneda: isUsd ? 'USD' : 'NIO',
+      costo: num,
+      tipo_cambio: Number(l.tipo_cambio || defaultTipoCambio || 37),
+      modo_costo: 'unitario',
+    });
+    showToast('Costo del lote PEPS actualizado', 'success');
+    await refreshAll();
+    renderLotesTable();
+  } catch (err) {
+    showToast(err.message || 'No se pudo actualizar el costo del lote', 'error');
+  }
 }
 
 function openProductLotes(pid) {

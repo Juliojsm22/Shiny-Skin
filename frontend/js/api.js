@@ -2380,6 +2380,7 @@ const api = {
   inventario: {
     movimientos: (params = {}) => api.get('/inventario/movimientos' + buildQuery(params), true),
     lotes:       (params = {}) => api.get('/inventario/lotes' + buildQuery(params), true),
+    updateLote:  (id, data)    => api.put(`/inventario/lotes/${id}`, data, true),
     tipoCambio:  ()            => api.get('/inventario/tipo-cambio', true),
     entrada:     (data)        => api.post('/inventario/entrada', data, true),
     salida:      (data)        => api.post('/inventario/salida', data, true),
