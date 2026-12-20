@@ -75,10 +75,11 @@
             <input class="search-input-admin" type="text" id="invSearch" placeholder="Buscar por código (SS/LM), tono, tamaño, nombre o SKU..." oninput="renderStockTable()" />
           </div>
           <select class="admin-form-control" style="width:auto;padding:9px 14px;" id="invFilterState" onchange="renderStockTable()">
-            <option value="all">Todos los niveles</option>
+            <option value="all">Todos los productos físicos</option>
             <option value="critical">En alerta (≤ stock mínimo)</option>
             <option value="out">Agotados (0 uds.)</option>
             <option value="expiring">Próximos a vencer (≤ 60 días)</option>
+            <option value="combos">Combos Navideños (stock automático)</option>
           </select>
         </div>
       </div>
@@ -338,18 +339,26 @@ async function refreshAll() {
   loadMovimientos();
 }
 
+function isComboProduct(p) {
+  return Boolean(p && (p.es_combo || String(p.sku || '').toUpperCase().startsWith('NAV-CMB-')));
+}
+
 function renderKPIs() {
-  const totalUds = allProducts.reduce((s, p) => s + Number(p.stock || 0), 0);
-  const totalFis = allProducts.reduce((s, p) => s + Number(p.stock_fisico ?? p.stock ?? 0), 0);
-  const totalOnl = allProducts.reduce((s, p) => s + Number(p.stock_online ?? 0), 0);
-  const valorCat = allProducts.reduce((s, p) => s + Number(p.stock || 0) * Number(p.precio_final || 0), 0);
-  const criticos = allProducts.filter(p => Number(p.stock || 0) <= Number(p.stock_minimo ?? 5)).length;
-  const porVencer = allProducts.filter(p => p.por_vencer).length;
+  const physical = allProducts.filter(p => !isComboProduct(p));
+  const combos = allProducts.filter(p => isComboProduct(p));
+  const availCombos = combos.filter(c => Number(c.stock || 0) > 0).length;
+  const totalUds = physical.reduce((s, p) => s + Number(p.stock || 0), 0);
+  const totalFis = physical.reduce((s, p) => s + Number(p.stock_fisico ?? p.stock ?? 0), 0);
+  const totalOnl = physical.reduce((s, p) => s + Number(p.stock_online ?? 0), 0);
+  const valorCat = physical.reduce((s, p) => s + Number(p.stock || 0) * Number(p.precio_final || 0), 0);
+  const criticos = physical.filter(p => Number(p.stock || 0) <= Number(p.stock_minimo ?? 5)).length;
+  const porVencer = physical.filter(p => p.por_vencer).length;
 
   document.getElementById('invTotalUnidades').textContent = totalUds;
   document.getElementById('invStockFisico').textContent = totalFis;
   document.getElementById('invStockOnline').textContent = totalOnl;
-  document.getElementById('invValorVenta').textContent = `Valor venta: ${formatCurrency(valorCat)}`;
+  const comboTxt = combos.length ? ` · ${availCombos}/${combos.length} combos armables` : '';
+  document.getElementById('invValorVenta').textContent = `Valor venta: ${formatCurrency(valorCat)}${comboTxt}`;
   document.getElementById('invCriticos').textContent = criticos;
   document.getElementById('invPorVencerLbl').textContent = `${porVencer} próximos a vencer`;
 }
@@ -462,8 +471,9 @@ function filterMovProducts(forceSelectedId = null) {
 
   movSearchMatchMeta = new Map();
 
+  const physicalProducts = allProducts.filter(p => !isComboProduct(p));
   const scoredAll = [];
-  for (const p of allProducts) {
+  for (const p of physicalProducts) {
     const res = _scoreInvProduct(p, rawQ, normCodeQ, q, tokens);
     if (res) scoredAll.push({ p, ...res });
   }
@@ -489,10 +499,10 @@ function filterMovProducts(forceSelectedId = null) {
   }
 
   if (infoEl) {
-    const baseCount = onlyWithStock ? allProducts.filter(p => Number(p.stock || 0) > 0).length : allProducts.length;
+    const baseCount = onlyWithStock ? physicalProducts.filter(p => Number(p.stock || 0) > 0).length : physicalProducts.length;
     infoEl.textContent = rawQ
       ? `Mostrando ${list.length} de ${baseCount}`
-      : `${baseCount} productos`;
+      : `${baseCount} productos físicos`;
   }
 
   if (!list.length) {
@@ -718,6 +728,12 @@ function renderStockTable() {
   const st = document.getElementById('invFilterState').value;
 
   const list = allProducts.filter(p => {
+    const isCmb = isComboProduct(p);
+    if (st === 'combos') {
+      if (!isCmb) return false;
+    } else {
+      if (isCmb) return false;
+    }
     if (tokens.length) {
       const toneCodes = (p.codigos_tonos && typeof p.codigos_tonos === 'object') ? Object.values(p.codigos_tonos).join(' ') : '';
       const hay = normalizeText(`${p.nombre} ${p.codigo || ''} ${toneCodes} ${p.sku || ''} ${p.marca || ''} ${p.tono || ''} ${p.tamano || ''}`);
@@ -741,21 +757,26 @@ function renderStockTable() {
   }
 
   tbody.innerHTML = list.map(p => {
-    const minS = Number(p.stock_minimo ?? 5);
-    const cls = p.stock <= 0 || p.stock <= minS ? 'stock-critical' : (p.stock <= minS * 2 ? 'stock-warning' : 'stock-ok');
+    const isCmb = isComboProduct(p);
+    const minS = Number(p.stock_minimo ?? (isCmb ? 0 : 5));
+    const cls = p.stock <= 0 || (!isCmb && p.stock <= minS) ? 'stock-critical' : (p.stock <= Math.max(minS * 2, 2) ? 'stock-warning' : 'stock-ok');
     const pct = Math.min(100, Math.round((p.stock / Math.max(minS * 4, 20)) * 100));
     const stSum = typeof getAvailableShadesSummary === 'function' ? getAvailableShadesSummary(p) : { tracked: false };
-    const stChip = stSum.tracked ? ` · ${stSum.available}/${stSum.total} variantes con stock` : '';
+    const stChip = (!isCmb && stSum.tracked) ? ` · ${stSum.available}/${stSum.total} variantes con stock` : '';
     const codeLabel = p.codigo ? `[${p.codigo}] ` : '';
     const lotCount = activeLotsCountByPid.get(p.id) || 0;
-    const lotBadge = lotCount > 0
+    const lotBadge = (!isCmb && lotCount > 0)
       ? ` · <a href="#" onclick="event.preventDefault();openProductLotes(${p.id})" style="color:#93c5fd;text-decoration:underline;font-weight:700;">${lotCount} lote${lotCount !== 1 ? 's' : ''} PEPS</a>`
+      : '';
+    const compLine = (isCmb && Array.isArray(p.combo_componentes) && p.combo_componentes.length)
+      ? `<div style="font-size:0.72rem;color:#93c5fd;margin-top:3px;">Componentes: ${p.combo_componentes.map(c => `${escapeHtml(c.nombre || c.label)} (${c.stock})`).join(' + ')}</div>`
       : '';
     return `
       <tr>
         <td>
-          <div class="table-product-name">${escapeHtml(p.nombre)}</div>
+          <div class="table-product-name">${escapeHtml(p.nombre)}${isCmb ? ' <span class="badge badge-primary" style="font-size:0.65rem;vertical-align:middle;">Combo Auto</span>' : ''}</div>
           <div class="table-product-sku">${escapeHtml(codeLabel)}${escapeHtml(p.sku || '')} · ${escapeHtml(p.marca || '')}${stChip}${lotBadge}</div>
+          ${compLine}
         </td>
         <td style="font-weight:700;">${p.stock_fisico ?? p.stock} uds.</td>
         <td style="font-weight:700;">${p.stock_online ?? 0} uds.</td>
@@ -765,16 +786,18 @@ function renderStockTable() {
             <div class="stock-bar"><div class="stock-fill" style="width:${pct}%;"></div></div>
           </div>
         </td>
-        <td>${minS}</td>
+        <td>${isCmb ? 'Auto' : minS}</td>
         <td style="font-size:0.8rem;">
           ${p.por_vencer ? `<span class="badge badge-warning">${p.fecha_vencimiento}</span>` : (p.fecha_vencimiento || '—')}
         </td>
         <td>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn-table btn-table-edit" onclick="openMovModal('entrada', ${p.id})">+ Entrada</button>
-            <button class="btn-table btn-table-view" onclick="openMovModal('traslado', ${p.id})">Traslado</button>
-            <button class="btn-table btn-table-delete" style="color:#fbbf24;border-color:rgba(251,191,36,0.3);background:rgba(251,191,36,0.1);" onclick="openMovModal('ajuste', ${p.id})">Ajuste</button>
-          </div>
+          ${isCmb
+            ? '<span style="font-size:0.74rem;color:#93c5fd;">Calculado desde productos individuales</span>'
+            : `<div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn-table btn-table-edit" onclick="openMovModal('entrada', ${p.id})">+ Entrada</button>
+                <button class="btn-table btn-table-view" onclick="openMovModal('traslado', ${p.id})">Traslado</button>
+                <button class="btn-table btn-table-delete" style="color:#fbbf24;border-color:rgba(251,191,36,0.3);background:rgba(251,191,36,0.1);" onclick="openMovModal('ajuste', ${p.id})">Ajuste</button>
+              </div>`}
         </td>
       </tr>`;
   }).join('');
@@ -1070,7 +1093,7 @@ async function submitMovimiento(e) {
 
 function exportInventoryCSV() {
   const headers = ['SKU', 'Producto', 'Marca', 'Stock Tienda', 'Stock Casa', 'Stock Total', 'Stock Mínimo', 'Costo Unitario (C$)', 'Precio Final (C$)', 'Valor en Stock (C$)', 'Vencimiento'];
-  const rows = allProducts.map(p => [
+  const rows = allProducts.filter(p => !isComboProduct(p)).map(p => [
     p.sku || '', p.nombre, p.marca || '', p.stock_fisico ?? p.stock, p.stock_online ?? 0,
     p.stock, p.stock_minimo ?? 5, p.precio_costo, p.precio_final,
     ((p.stock || 0) * (p.precio_final || 0)).toFixed(2), p.fecha_vencimiento || ''

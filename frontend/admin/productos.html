@@ -173,6 +173,17 @@
           <div id="prodLotesList" style="display:grid;gap:7px;max-height:220px;overflow-y:auto;padding-right:4px;"></div>
         </div>
 
+        <!-- Info de Stock Automático para Combos Navideños -->
+        <div class="admin-form-full" id="prodComboStockBox" style="display:none;background:rgba(16,185,129,0.1);border:1px solid rgba(52,211,153,0.34);border-radius:var(--radius-md);padding:11px 14px;">
+          <div style="font-size:0.75rem;font-weight:800;color:#6ee7b7;text-transform:uppercase;letter-spacing:0.45px;margin-bottom:6px;">
+            Combo Armable · Stock Automático Según Componentes
+          </div>
+          <div id="prodComboStockList" style="font-size:0.78rem;color:#e2e8f0;line-height:1.5;"></div>
+          <div style="font-size:0.72rem;color:rgba(255,255,255,0.65);margin-top:5px;">
+            Al vender este combo se descuenta automáticamente cada producto individual (y sus lotes PEPS). No duplica unidades en Inventario General.
+          </div>
+        </div>
+
         <!-- Stock Dual Tienda + Casa (FRQ-0009) -->
         <div class="admin-form-group">
           <label class="admin-form-label">Stock en Tienda</label>
@@ -723,12 +734,43 @@ function openModal(prod = null) {
     document.getElementById('fDestacado').checked = !!prod.es_destacado;
     document.getElementById('fActivo').checked = prod.activo !== false;
     calcMarginFromSale();
-    renderStockTonosEditor(prod.stock_tonos, prod.codigos_tonos);
-    loadModalProductLotes(prod.id);
+    const isCmb = Boolean(prod.es_combo || String(prod.sku || '').toUpperCase().startsWith('NAV-CMB-'));
+    const comboBox = document.getElementById('prodComboStockBox');
+    const comboList = document.getElementById('prodComboStockList');
+    const fFisEl = document.getElementById('fStockFisico');
+    const fOnlEl = document.getElementById('fStockOnline');
+    if (fFisEl) fFisEl.disabled = isCmb;
+    if (fOnlEl) fOnlEl.disabled = isCmb;
+    if (comboBox && comboList) {
+      if (isCmb) {
+        comboBox.style.display = 'block';
+        const comps = Array.isArray(prod.combo_componentes) ? prod.combo_componentes : [];
+        comboList.innerHTML = comps.length
+          ? comps.map(c => {
+              if (c.tipo === 'elegible' && Array.isArray(c.opciones)) {
+                const opsTxt = c.opciones.map(o => `${escapeHtml(o.label)}: <strong>${o.stock}</strong>`).join(' · ');
+                return `<div>• <strong>${escapeHtml(c.label)}</strong>: ${opsTxt} (Total: <strong>${c.stock}</strong>)</div>`;
+              }
+              return `<div>• <strong>${escapeHtml(c.nombre || c.sku)}</strong>: Tienda <strong>${c.stock_fisico ?? 0}</strong> · Casa <strong>${c.stock_online ?? 0}</strong> (Total: <strong style="color:${Number(c.stock || 0) > 0 ? '#6ee7b7' : '#fca5a5'};">${c.stock ?? 0}</strong>)</div>`;
+            }).join('') + `<div style="margin-top:4px;color:#fde68a;font-weight:700;">Máximo armable ahora: ${prod.stock ?? 0} combo${Number(prod.stock || 0) === 1 ? '' : 's'}</div>`
+          : `<div>Máximo armable ahora: <strong>${prod.stock ?? 0}</strong> combos (sincronizado automáticamente).</div>`;
+      } else {
+        comboBox.style.display = 'none';
+        comboList.innerHTML = '';
+      }
+    }
+    renderStockTonosEditor(isCmb ? null : prod.stock_tonos, prod.codigos_tonos);
+    loadModalProductLotes(isCmb ? null : prod.id);
     if (prod.imagen_url) { img.src = resolveImageUrl(prod.imagen_url); img.style.display = 'block'; }
     else img.style.display = 'none';
   } else {
     setProdCostoMoneda('USD', false);
+    const fFisEl = document.getElementById('fStockFisico');
+    const fOnlEl = document.getElementById('fStockOnline');
+    if (fFisEl) fFisEl.disabled = false;
+    if (fOnlEl) fOnlEl.disabled = false;
+    const comboBox = document.getElementById('prodComboStockBox');
+    if (comboBox) comboBox.style.display = 'none';
     document.getElementById('modalTitle').textContent = 'Registrar Nuevo Producto';
     document.getElementById('prodId').value = '';
     document.getElementById('fCodigo').value = '';

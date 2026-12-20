@@ -14,6 +14,14 @@ from routes.utils import (
 )
 from routes.invoices import generar_numero_factura
 from fifo_service import consume_fifo_lots
+from combo_service import (
+    is_combo_product,
+    load_products_by_sku,
+    build_combo_live_options_and_components,
+    validate_sale_lines_with_combos,
+    deduct_combo_components,
+    sync_all_combo_stocks,
+)
 
 colectivo_bp = Blueprint('colectivo', __name__)
 
@@ -116,9 +124,9 @@ def _issue_colectivo_token(user: User) -> str:
     )
 
 
-def _sale_safe_product(p: Product) -> dict:
+def _sale_safe_product(p: Product, all_by_sku: dict = None) -> dict:
     """Versión pública/caja de producto: SIN precio_costo ni porcentaje_ganancia."""
-    return {
+    d = {
         'id': p.id,
         'nombre': p.nombre,
         'sku': p.sku,
@@ -138,10 +146,14 @@ def _sale_safe_product(p: Product) -> dict:
         'imagenes_tonos': p.get_imagenes_tonos(),
         'stock_tonos': p.get_stock_tonos(),
         'codigos_tonos': p.get_codigos_tonos(),
+        'es_combo': is_combo_product(p),
         'es_nuevo': bool(p.es_nuevo),
         'es_destacado': bool(p.es_destacado),
         'activo': bool(p.activo),
     }
+    if all_by_sku is not None and is_combo_product(p):
+        build_combo_live_options_and_components(d, all_by_sku)
+    return d
 
 
 # ==================== ENDPOINTS POS COLECTIVO (VENDEDORAS) ====================
@@ -251,9 +263,10 @@ def catalogo_colectivo():
             if any(needle in re.sub(r'[\s\-_]+', '', c).upper() for c in candidates):
                 filtered.append(p)
         products = filtered
+    all_by_sku = load_products_by_sku()
     return jsonify({
         'config': cfg,
-        'productos': [_sale_safe_product(p) for p in products],
+        'productos': [_sale_safe_product(p, all_by_sku) for p in products],
     })
 
 
@@ -284,14 +297,13 @@ def registrar_venta_colectivo():
     if metodo_pago not in ('efectivo', 'transferencia', 'tarjeta'):
         metodo_pago = 'efectivo'
 
-    # Agrupar cantidades por producto y por variante (tono/aroma)
-    agrupados = {}
+    # Agrupar cantidades por producto y por variante (tono/aroma/opciones de combo)
     lineas_detalle = {}
     for raw in items_data:
         if not isinstance(raw, dict):
             return jsonify({'error': 'Formato inválido en los productos de la venta.'}), 400
         pid = raw.get('product_id') or raw.get('id')
-        tono_item = str(raw.get('tono') or '').strip()[:80]
+        tono_item = str(raw.get('tono') or '').strip()[:180]
         try:
             pid = int(pid)
             qty = int(raw.get('cantidad', 1))
@@ -299,41 +311,35 @@ def registrar_venta_colectivo():
             return jsonify({'error': 'Cantidad o producto inválido.'}), 400
         if qty <= 0:
             return jsonify({'error': 'La cantidad debe ser mayor a cero.'}), 400
-        agrupados[pid] = agrupados.get(pid, 0) + qty
         line_key = (pid, tono_item)
         lineas_detalle[line_key] = lineas_detalle.get(line_key, 0) + qty
 
     productos_map = {}
-    for pid, total_qty in agrupados.items():
-        product = db.session.get(Product, pid)
-        if not product or not product.activo:
-            return jsonify({'error': f'El producto #{pid} no está disponible.'}), 400
-        if (product.stock or 0) < total_qty:
-            return jsonify({
-                'error': f'Stock insuficiente para "{product.nombre}" (disponible: {product.stock}, solicitado: {total_qty}).'
-            }), 400
-        productos_map[pid] = product
+    lineas_raw_list = []
+    for (pid, tono_item), qty in lineas_detalle.items():
+        if pid not in productos_map:
+            product = db.session.get(Product, pid)
+            if not product or not product.activo:
+                return jsonify({'error': f'El producto #{pid} no está disponible.'}), 400
+            productos_map[pid] = product
+        lineas_raw_list.append((productos_map[pid], tono_item, qty))
 
-    # Validar stock exacto por tono/aroma y calcular subtotal (precios oficiales del servidor, NO manipulables por cliente)
+    all_by_sku = load_products_by_sku()
+    resolved_meta, err_stock = validate_sale_lines_with_combos(
+        lineas_raw_list,
+        all_by_sku,
+        prefer_fisico=True,
+    )
+    if err_stock:
+        return jsonify({'error': err_stock}), 400
+
+    # Calcular subtotal (precios oficiales del servidor, NO manipulables por cliente)
     subtotal = 0.0
     inv_items = []
     lineas_canon_list = []
-    for (pid, tono_item), qty in lineas_detalle.items():
-        product = productos_map[pid]
-        st_map = product.get_stock_tonos()
-        if st_map:
-            if not tono_item:
-                return jsonify({'error': f'Debes seleccionar el tono/aroma para "{product.nombre}".'}), 400
-            tkey = product.resolve_tone_key(tono_item)
-            if not tkey:
-                return jsonify({'error': f'La variante "{tono_item}" no existe en "{product.nombre}".'}), 400
-            avail_tone = int(st_map[tkey]['stock'])
-            if avail_tone < qty:
-                return jsonify({
-                    'error': f'Stock insuficiente para "{product.nombre}" ({tkey}) — disponible: {avail_tone}, solicitado: {qty}.'
-                }), 400
-            tono_item = tkey
-
+    for idx, (product, _raw_t, qty) in enumerate(lineas_raw_list):
+        meta = resolved_meta[idx]
+        tono_item = meta.get('canonical_tono') or ''
         precio = product.precio_final
         item_sub = round(precio * qty, 2)
         subtotal += item_sub
@@ -347,7 +353,7 @@ def registrar_venta_colectivo():
             subtotal=item_sub,
         )
         inv_items.append(inv_item)
-        lineas_canon_list.append((pid, tono_item, qty, inv_item))
+        lineas_canon_list.append((product, tono_item, qty, inv_item, meta))
     subtotal = round(subtotal, 2)
 
     # Descuento manual en caja Colectivo (soporta porcentaje % o monto fijo en C$, respetando el tope Admin)
@@ -438,37 +444,58 @@ def registrar_venta_colectivo():
     db.session.add(invoice)
     db.session.flush()
 
-    # Descontar stock priorizando tienda física (SHAP) y tono exacto (con consumo PEPS/FIFO)
+    # Descontar stock priorizando tienda física (SHAP) — individuales o componentes de combo (con PEPS/FIFO)
     updated_products = []
-    seen_pids = set()
-    for pid, tono_item, qty, inv_item in lineas_canon_list:
-        product = productos_map[pid]
-        stock_ant = product.stock or 0
-        fifo = consume_fifo_lots(product, qty, prefer_fisico=True, tono=tono_item or None)
-        inv_item.costo_unitario_c = fifo['costo_unitario_c']
-        inv_item.costo_total_c = fifo['costo_total_c']
-        inv_item.costo_lotes_json = fifo['breakdown_json']
-        ubicacion = product.deduct_stock(qty, prefer_fisico=True, tono=tono_item or None)
-        motivo_k = f'Venta Colectivo {numero_factura} ({user.nombre})' + (f' · {tono_item}' if tono_item else '')
-        db.session.add(InventoryMovement(
-            product_id=product.id,
-            tipo='venta',
-            ubicacion=ubicacion,
-            cantidad=qty,
-            stock_anterior=stock_ant,
-            stock_nuevo=product.stock,
-            costo_unitario_c=fifo['costo_unitario_c'],
-            costo_total_c=fifo['costo_total_c'],
-            lot_id=fifo['lot_id'],
-            motivo=motivo_k[:200],
-            user_id=user.id,
-            fecha=sale_dt,
-        ))
-        seen_pids.add(pid)
+    affected_prods = {}
+    for product, tono_item, qty, inv_item, meta in lineas_canon_list:
+        if meta.get('is_combo'):
+            combo_res = deduct_combo_components(
+                combo_product=product,
+                qty=qty,
+                resolved_components=meta['components'],
+                prefer_fisico=True,
+                ref_label=f'Venta Colectivo {numero_factura} ({user.nombre})',
+                user_id=user.id,
+                sale_dt=sale_dt,
+            )
+            inv_item.costo_unitario_c = combo_res['costo_unitario_c']
+            inv_item.costo_total_c = combo_res['costo_total_c']
+            inv_item.costo_lotes_json = combo_res['breakdown_json']
+            for c in meta['components']:
+                affected_prods[c['product'].id] = c['product']
+        else:
+            stock_ant = product.stock or 0
+            fifo = consume_fifo_lots(product, qty, prefer_fisico=True, tono=tono_item or None)
+            inv_item.costo_unitario_c = fifo['costo_unitario_c']
+            inv_item.costo_total_c = fifo['costo_total_c']
+            inv_item.costo_lotes_json = fifo['breakdown_json']
+            ubicacion = product.deduct_stock(qty, prefer_fisico=True, tono=tono_item or None)
+            motivo_k = f'Venta Colectivo {numero_factura} ({user.nombre})' + (f' · {tono_item}' if tono_item else '')
+            db.session.add(InventoryMovement(
+                product_id=product.id,
+                tipo='venta',
+                ubicacion=ubicacion,
+                cantidad=qty,
+                stock_anterior=stock_ant,
+                stock_nuevo=product.stock,
+                costo_unitario_c=fifo['costo_unitario_c'],
+                costo_total_c=fifo['costo_total_c'],
+                lot_id=fifo['lot_id'],
+                motivo=motivo_k[:200],
+                user_id=user.id,
+                fecha=sale_dt,
+            ))
+            affected_prods[product.id] = product
+
+    sync_all_combo_stocks(all_by_sku)
+    # Incluir combos afectados en productos_actualizados para refrescar la caja al instante
+    for sku_k, p_obj in all_by_sku.items():
+        if is_combo_product(p_obj):
+            affected_prods[p_obj.id] = p_obj
 
     db.session.commit()
-    for pid in seen_pids:
-        updated_products.append(_sale_safe_product(productos_map[pid]))
+    for p_obj in affected_prods.values():
+        updated_products.append(_sale_safe_product(p_obj, all_by_sku))
 
     return jsonify({
         'factura': invoice.to_dict(),

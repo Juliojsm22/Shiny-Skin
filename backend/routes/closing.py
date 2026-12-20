@@ -28,6 +28,7 @@ from models import (
 )
 from routes.utils import admin_required, month_ni, now_ni_naive, _extract_uid
 from fifo_service import get_lots_valuation_map
+from combo_service import is_combo_product
 from xlsx_builder import (
     XlsxWorkbook,
     col_letter,
@@ -207,13 +208,16 @@ def _get_admin_from_header_or_query():
 
 
 def _build_inventory_rows(tipo_cambio: float) -> dict:
-    """Genera filas de inventario valorizado Tienda (SHAP) vs Casa con costos reales de lotes PEPS."""
-    products = (
-        Product.query
-        .filter_by(activo=True)
-        .order_by(Product.sku.asc(), Product.nombre.asc())
-        .all()
-    )
+    """Genera filas de inventario valorizado Tienda (SHAP) vs Casa con costos reales de lotes PEPS (excluyendo combos virtuales)."""
+    products = [
+        p for p in (
+            Product.query
+            .filter_by(activo=True)
+            .order_by(Product.sku.asc(), Product.nombre.asc())
+            .all()
+        )
+        if not is_combo_product(p)
+    ]
     lots_val = get_lots_valuation_map()
     items = []
     tot_uds_tienda = 0

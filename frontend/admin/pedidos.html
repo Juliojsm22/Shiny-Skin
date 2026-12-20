@@ -178,6 +178,7 @@
           <label class="admin-form-label" for="moProdTone" style="margin:0;font-size:0.74rem;color:#93c5fd;">Tono / Aroma:</label>
           <select class="admin-form-control" id="moProdTone" style="flex:1;min-width:180px;"></select>
         </div>
+        <div id="moComboOptsWrap" style="display:none;margin-bottom:10px;padding:9px 11px;border-radius:8px;background:rgba(16,185,129,0.08);border:1px solid rgba(52,211,153,0.3);gap:8px;"></div>
         <div id="moItemsList" style="font-size:0.84rem;margin-top:6px;"></div>
       </div>
 
@@ -769,12 +770,42 @@ function filterManualProducts() {
   onManualProductChange();
 }
 
+function _shortManualComboOptLabel(label) {
+  return String(label || '').replace(/^(Tono|Aroma|Versi[oó]n|Primer producto)\s+/i, '').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+}
+
 function onManualProductChange() {
   const pid = parseInt(document.getElementById('moProdSelect')?.value || '0');
   const prod = allProducts.find(p => p.id == pid);
   const wrap = document.getElementById('moToneWrap');
   const toneSel = document.getElementById('moProdTone');
+  const comboWrap = document.getElementById('moComboOptsWrap');
   if (!wrap || !toneSel) return;
+
+  const comboGroups = (prod && Array.isArray(prod.combo_opciones)) ? prod.combo_opciones : [];
+  if (comboGroups.length > 0 && comboWrap) {
+    wrap.style.display = 'none';
+    toneSel.innerHTML = '';
+    comboWrap.style.display = 'grid';
+    comboWrap.innerHTML = `<div style="font-size:0.72rem;font-weight:800;color:#6ee7b7;text-transform:uppercase;letter-spacing:0.4px;">Opciones del combo (descuenta componentes reales):</div>` +
+      comboGroups.map((grp, idx) => {
+        const opts = Array.isArray(grp.options) ? grp.options : [];
+        if (!opts.length) {
+          return `<div style="font-size:0.78rem;color:#fca5a5;"><strong>${escapeHtml(grp.label)}:</strong> Agotado</div>`;
+        }
+        return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <label style="font-size:0.74rem;color:#cbd5e1;min-width:155px;font-weight:700;">${escapeHtml(grp.label)}:</label>
+          <select class="admin-form-control mo-combo-opt-sel" data-grp-idx="${idx}" data-grp-label="${escapeHtml(grp.label)}" style="flex:1;min-width:170px;padding:6px 10px;font-size:0.8rem;">
+            ${opts.map(o => `<option value="${escapeHtml(o.value)}" data-stock="${Number(o.stock || 0)}">${escapeHtml(`${o.codigo ? `[${o.codigo}] ` : ''}${o.value} (Disp: ${o.stock})`)}</option>`).join('')}
+          </select>
+        </div>`;
+      }).join('');
+    return;
+  }
+  if (comboWrap) {
+    comboWrap.style.display = 'none';
+    comboWrap.innerHTML = '';
+  }
 
   const allTones = getManualProductTones(prod, true);
   const availTones = allTones.filter(t => t.stock > 0);
@@ -883,15 +914,40 @@ function addManualItem() {
     return;
   }
 
-  const tones = getManualProductTones(prod);
-  const toneSel = document.getElementById('moProdTone');
-  const chosenTone = (tones.length > 0 && toneSel) ? (toneSel.value || '') : '';
-  if (tones.length > 0 && !chosenTone) {
-    showToast('El tono buscado está agotado. Selecciona otro tono disponible.', 'error');
-    return;
+  const comboGroups = (prod && Array.isArray(prod.combo_opciones)) ? prod.combo_opciones : [];
+  let chosenTone = '';
+  let maxChoiceStock = Number(prod.stock || 0);
+  if (comboGroups.length > 0) {
+    if (comboGroups.some(g => !g.options || !g.options.length)) {
+      showToast('Un componente de este combo está agotado.', 'error');
+      return;
+    }
+    const sels = Array.from(document.querySelectorAll('#moComboOptsWrap .mo-combo-opt-sel'));
+    const parts = [];
+    for (const sEl of sels) {
+      const val = sEl.value;
+      const optStock = Number(sEl.selectedOptions[0]?.dataset?.stock || 0);
+      if (!val || optStock <= 0) {
+        showToast('Selecciona una opción con stock disponible para el combo.', 'error');
+        return;
+      }
+      maxChoiceStock = Math.min(maxChoiceStock, optStock);
+      const shortLbl = _shortManualComboOptLabel(sEl.dataset.grpLabel);
+      parts.push(shortLbl ? `${shortLbl}: ${val}` : val);
+    }
+    chosenTone = parts.join(' · ');
+  } else {
+    const tones = getManualProductTones(prod);
+    const toneSel = document.getElementById('moProdTone');
+    chosenTone = (tones.length > 0 && toneSel) ? (toneSel.value || '') : '';
+    if (tones.length > 0 && !chosenTone) {
+      showToast('El tono buscado está agotado. Selecciona otro tono disponible.', 'error');
+      return;
+    }
+    const toneObj = chosenTone ? tones.find(t => t.name === chosenTone) : null;
+    if (toneObj) maxChoiceStock = toneObj.stock;
   }
-  const toneObj = chosenTone ? tones.find(t => t.name === chosenTone) : null;
-  const itemCode = _getManualToneCode(prod, chosenTone);
+  const itemCode = comboGroups.length > 0 ? (prod.sku || '') : _getManualToneCode(prod, chosenTone);
   const displayName = _formatManualTitleWithSize(prod.nombre, prod.tamano);
 
   const totalSameProd = manualItems.filter(i => i.product_id == pid).reduce((s, i) => s + i.cantidad, 0);
@@ -902,8 +958,8 @@ function addManualItem() {
 
   const existing = manualItems.find(i => i.product_id == pid && (i.tono || '') === chosenTone);
   const newToneQty = (existing ? existing.cantidad : 0) + qty;
-  if (toneObj && newToneQty > toneObj.stock) {
-    showToast(`Stock insuficiente para "${chosenTone}" (máx: ${toneObj.stock})`, 'error');
+  if (newToneQty > maxChoiceStock) {
+    showToast(`Stock insuficiente para "${chosenTone || displayName}" (máx: ${maxChoiceStock})`, 'error');
     return;
   }
 

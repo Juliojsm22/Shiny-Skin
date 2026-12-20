@@ -154,6 +154,7 @@
             <button type="button" class="btn-admin-primary" onclick="addPosItem()">+ Añadir</button>
           </div>
           <div id="posSelectedPreview" style="display:none;margin-bottom:10px;padding:7px 10px;border-radius:8px;background:rgba(96,165,250,0.1);border:1px solid rgba(96,165,250,0.28);font-size:0.78rem;color:#dbeafe;"></div>
+          <div id="posComboOptsWrap" style="display:none;margin-bottom:10px;padding:9px 11px;border-radius:8px;background:rgba(16,185,129,0.08);border:1px solid rgba(52,211,153,0.3);gap:8px;"></div>
           <div id="posItemsContainer" style="font-size:0.85rem;"></div>
         </div>
 
@@ -635,6 +636,35 @@ function filterPosSelect() {
   updatePosSelectedPreview();
 }
 
+function _shortComboOptLabel(label) {
+  return String(label || '').replace(/^(Tono|Aroma|Versi[oó]n|Primer producto)\s+/i, '').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+}
+
+function _renderPosComboOpts(prod) {
+  const wrap = document.getElementById('posComboOptsWrap');
+  if (!wrap) return;
+  const groups = (prod && Array.isArray(prod.combo_opciones)) ? prod.combo_opciones : [];
+  if (!groups.length) {
+    wrap.style.display = 'none';
+    wrap.innerHTML = '';
+    return;
+  }
+  wrap.style.display = 'grid';
+  wrap.innerHTML = `<div style="font-size:0.72rem;font-weight:800;color:#6ee7b7;text-transform:uppercase;letter-spacing:0.4px;">Selecciona tonos / opciones del combo (se descontarán del inventario real):</div>` +
+    groups.map((grp, idx) => {
+      const opts = Array.isArray(grp.options) ? grp.options : [];
+      if (!opts.length) {
+        return `<div style="font-size:0.78rem;color:#fca5a5;"><strong>${escapeHtml(grp.label)}:</strong> Agotado en inventario</div>`;
+      }
+      return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <label style="font-size:0.74rem;color:#cbd5e1;min-width:155px;font-weight:700;">${escapeHtml(grp.label)}:</label>
+        <select class="admin-form-control pos-combo-opt-sel" data-grp-idx="${idx}" data-grp-label="${escapeHtml(grp.label)}" style="flex:1;min-width:170px;padding:6px 10px;font-size:0.8rem;">
+          ${opts.map(o => `<option value="${escapeHtml(o.value)}" data-stock="${Number(o.stock || 0)}">${escapeHtml(`${o.codigo ? `[${o.codigo}] ` : ''}${o.value} (Disp: ${o.stock})`)}</option>`).join('')}
+        </select>
+      </div>`;
+    }).join('');
+}
+
 function updatePosSelectedPreview() {
   const prevEl = document.getElementById('posSelectedPreview');
   const sel = document.getElementById('posProdSelect');
@@ -643,6 +673,7 @@ function updatePosSelectedPreview() {
   if (!v) {
     prevEl.style.display = 'none';
     prevEl.innerHTML = '';
+    _renderPosComboOpts(null);
     return;
   }
   const tag = v.codigo || v.sku || '';
@@ -657,6 +688,7 @@ function updatePosSelectedPreview() {
   prevEl.style.borderColor = 'rgba(96,165,250,0.28)';
   prevEl.style.color = '#dbeafe';
   prevEl.innerHTML = bits.join(' · ');
+  _renderPosComboOpts(v.prod);
 }
 
 function onPosFilterKeydown(ev) {
@@ -684,17 +716,43 @@ function addPosItem() {
     return;
   }
 
+  let finalTono = v.tono || '';
+  let lineKey = v.key;
+  let lineMax = v.stock;
+  const comboGroups = (v.prod && Array.isArray(v.prod.combo_opciones)) ? v.prod.combo_opciones : [];
+  if (comboGroups.length > 0) {
+    const sels = Array.from(document.querySelectorAll('#posComboOptsWrap .pos-combo-opt-sel'));
+    if (comboGroups.some(g => !g.options || !g.options.length)) {
+      showToast('Un componente de este combo está agotado.', 'error');
+      return;
+    }
+    const parts = [];
+    for (const sEl of sels) {
+      const val = sEl.value;
+      const optStock = Number(sEl.selectedOptions[0]?.dataset?.stock || 0);
+      if (!val || optStock <= 0) {
+        showToast('Selecciona una opción con stock disponible para el combo.', 'error');
+        return;
+      }
+      lineMax = Math.min(lineMax, optStock);
+      const shortLbl = _shortComboOptLabel(sEl.dataset.grpLabel);
+      parts.push(shortLbl ? `${shortLbl}: ${val}` : val);
+    }
+    finalTono = parts.join(' · ');
+    lineKey = `${v.product_id}::${finalTono}`;
+  }
+
   const totalSameProd = posItems.filter(i => i.product_id == v.product_id).reduce((s, i) => s + i.cantidad, 0);
   if (totalSameProd + qty > v.prodStock) {
     showToast(`Stock máximo disponible para "${v.displayTitle}": ${v.prodStock}`, 'error');
     return;
   }
 
-  const ex = posItems.find(i => i.key === v.key);
+  const ex = posItems.find(i => i.key === lineKey);
   const nextQty = (ex ? ex.cantidad : 0) + qty;
-  if (nextQty > v.stock) {
-    const label = v.tono ? `"${v.displayTitle}" (${v.tono})` : `"${v.displayTitle}"`;
-    showToast(`Stock máximo disponible para ${label}: ${v.stock}`, 'error');
+  if (nextQty > lineMax) {
+    const label = finalTono ? `"${v.displayTitle}" (${finalTono})` : `"${v.displayTitle}"`;
+    showToast(`Stock máximo disponible para ${label}: ${lineMax}`, 'error');
     return;
   }
 
@@ -702,14 +760,14 @@ function addPosItem() {
     ex.cantidad = nextQty;
   } else {
     posItems.push({
-      key: v.key,
+      key: lineKey,
       product_id: v.product_id,
       codigo: v.codigo || '',
       nombre: v.displayTitle,
-      tono: v.tono || '',
+      tono: finalTono,
       precio: v.precio,
       cantidad: qty,
-      max: v.stock,
+      max: lineMax,
       prodMax: v.prodStock,
     });
   }

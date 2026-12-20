@@ -341,6 +341,9 @@ def sync_november_inventory() -> dict:
     else:
         db.session.add(SystemState(key='catalog_stock_sync_version', value=CATALOG_STOCK_SYNC_VERSION))
 
+    db.session.flush()
+    from combo_service import sync_all_combo_stocks
+    sync_all_combo_stocks()
     db.session.commit()
     summary = {
         'version': CATALOG_STOCK_SYNC_VERSION,
@@ -461,6 +464,9 @@ def sync_christmas_combos() -> dict:
     else:
         db.session.add(SystemState(key='catalog_holiday_sync_version', value=CATALOG_HOLIDAY_SYNC_VERSION))
 
+    db.session.flush()
+    from combo_service import sync_all_combo_stocks
+    sync_all_combo_stocks()
     db.session.commit()
     summary = {
         'version': CATALOG_HOLIDAY_SYNC_VERSION,

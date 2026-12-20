@@ -1605,6 +1605,8 @@
       <div class="var-pills" id="vmShadePills"></div>
     </div>
 
+    <div id="vmComboOptsSection" style="display:none;flex-direction:column;gap:12px;"></div>
+
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px;">
       <div class="ticket-stepper" style="padding:6px 10px;">
         <button type="button" style="width:34px;height:34px;font-size:1.1rem;" onclick="changeVmQty(-1)">–</button>
@@ -1679,6 +1681,7 @@ let activeTicketExtra = null;
 let vmGroup = null;
 let vmActiveProd = null;
 let vmSelectedShade = '';
+let vmComboSelections = {};
 let vmQty = 1;
 
 async function colFetch(path, options = {}) {
@@ -2475,11 +2478,13 @@ function renderCatalogGrid() {
 
     const shadeSum = getAvailableShadesSummary(g);
     const multiShade = shadeSum.total > 1;
+    const multiCombo = Array.isArray(g.combo_opciones) && g.combo_opciones.some(grp => Array.isArray(grp.options) && grp.options.length > 1);
     const isAroma = normalizeText(g.linea) === 'selfcare';
     let metaParts = [];
     if (multiSize) metaParts.push(`${sv.length} tamaños`);
     else if (g.tamano) metaParts.push(g.tamano);
-    if (multiShade) metaParts.push(`${shadeSum.tracked ? `${shadeSum.available}/${shadeSum.total}` : shadeSum.total} ${isAroma ? 'aromas' : 'tonos'}`);
+    if (multiCombo) metaParts.push('Personalizable');
+    else if (multiShade) metaParts.push(`${shadeSum.tracked ? `${shadeSum.available}/${shadeSum.total}` : shadeSum.total} ${isAroma ? 'aromas' : 'tonos'}`);
 
     const groupIds = new Set(sv.map(v => v.id));
     const qtyInCart = cart.reduce((s, c) => s + (groupIds.has(c.product_id) ? Number(c.cantidad || 0) : 0), 0);
@@ -2502,7 +2507,7 @@ function renderCatalogGrid() {
           ${metaParts.length ? `<div class="pos-card-meta">${escapeHtml(metaParts.join(' · '))}</div>` : ''}
           <div class="pos-card-foot">
             <div class="pos-card-price">${priceTxt}</div>
-            ${!isOut ? `<span class="pos-card-add-ico">${(multiSize || multiShade) ? uiIcon('sliders', 14) : '+'}</span>` : ''}
+            ${!isOut ? `<span class="pos-card-add-ico">${(multiSize || multiShade || multiCombo) ? uiIcon('sliders', 14) : '+'}</span>` : ''}
           </div>
         </div>
       </div>`;
@@ -2536,9 +2541,20 @@ function onProductCardTap(repId) {
 
   const sv = g._sizeVariants || [g];
   const shades = getProductSelectableShades(g);
-  if (sv.length === 1 && shades.length <= 1) {
-    // Producto simple: agregar en 1 toque
-    addLineToCart(g, '', 1);
+  const comboGrps = Array.isArray(g.combo_opciones) ? g.combo_opciones : [];
+  const needsComboPick = comboGrps.some(grp => Array.isArray(grp.options) && grp.options.length > 1);
+  if (sv.length === 1 && shades.length <= 1 && !needsComboPick) {
+    // Producto simple (o combo con opciones únicas): agregar en 1 toque
+    let autoTono = '';
+    if (comboGrps.length > 0) {
+      autoTono = comboGrps
+        .filter(grp => grp.options && grp.options.length === 1)
+        .map(grp => {
+          const shortLbl = String(grp.label || '').replace(/^(Tono|Aroma|Versi[oó]n|Primer producto)\s+/i, '').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+          return shortLbl ? `${shortLbl}: ${grp.options[0].value}` : grp.options[0].value;
+        }).join(' · ');
+    }
+    addLineToCart(g, autoTono, 1);
     return;
   }
   const textVarMatch = !best ? (lastTextVariantMatchByGroupId.get(g.id) || null) : null;
@@ -2554,6 +2570,14 @@ function openVariantModal(g, preferredProd = null, preferredShade = '') {
     || sv.find(v => Number(v.stock || 0) > 0)
     || sv[0];
   pickDefaultVmShade(preferredShade);
+  vmComboSelections = {};
+  const comboGrps = Array.isArray(vmActiveProd?.combo_opciones) ? vmActiveProd.combo_opciones : [];
+  comboGrps.forEach((grp, idx) => {
+    const opts = Array.isArray(grp.options) ? grp.options : [];
+    if (opts.length > 0) {
+      vmComboSelections[idx] = opts[0].value;
+    }
+  });
   vmQty = 1;
   renderVariantModal();
   document.getElementById('variantModal').classList.add('open');
@@ -2599,8 +2623,45 @@ function selectVmShadeIdx(idx) {
   if (idx >= 0 && idx < shades.length) selectVmShade(shades[idx]);
 }
 
+function selectVmComboOpt(grpIdx, optIdx) {
+  const comboGrps = Array.isArray(vmActiveProd?.combo_opciones) ? vmActiveProd.combo_opciones : [];
+  const opt = comboGrps[grpIdx]?.options?.[optIdx];
+  if (!opt) return;
+  vmComboSelections[grpIdx] = opt.value;
+  vmQty = 1;
+  renderVariantModal();
+}
+
+function _buildVmComboSelection() {
+  const comboGrps = Array.isArray(vmActiveProd?.combo_opciones) ? vmActiveProd.combo_opciones : [];
+  if (!comboGrps.length) return null;
+  let maxStock = Number(vmActiveProd.stock || 0);
+  const parts = [];
+  for (let idx = 0; idx < comboGrps.length; idx++) {
+    const grp = comboGrps[idx];
+    const opts = Array.isArray(grp.options) ? grp.options : [];
+    if (!opts.length) return { tono: '', stock: 0 };
+    const val = vmComboSelections[idx] || opts[0].value;
+    const obj = opts.find(o => o.value === val) || opts[0];
+    maxStock = Math.min(maxStock, Math.max(0, Number(obj.stock || 0)));
+    const shortLbl = String(grp.label || '').replace(/^(Tono|Aroma|Versi[oó]n|Primer producto)\s+/i, '').replace(/\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+    parts.push(shortLbl ? `${shortLbl}: ${obj.value}` : obj.value);
+  }
+  return { tono: parts.join(' · '), stock: maxStock };
+}
+
 function getVmAvailableForAdd() {
   if (!vmActiveProd) return 0;
+  const comboSel = _buildVmComboSelection();
+  if (comboSel) {
+    const alreadySame = cart
+      .filter(c => c.product_id === vmActiveProd.id && (c.tono || '') === comboSel.tono)
+      .reduce((s, c) => s + Number(c.cantidad || 0), 0);
+    const alreadyTotal = cart
+      .filter(c => c.product_id === vmActiveProd.id)
+      .reduce((s, c) => s + Number(c.cantidad || 0), 0);
+    return Math.max(0, Math.min(comboSel.stock - alreadySame, Number(vmActiveProd.stock || 0) - alreadyTotal));
+  }
   const shades = getProductSelectableShades(vmActiveProd);
   const chosenTono = shades.length > 1 ? vmSelectedShade : '';
   const st = getProductShadeStockInfo(vmActiveProd, chosenTono);
@@ -2613,9 +2674,11 @@ function getVmAvailableForAdd() {
 function renderVariantModal() {
   if (!vmGroup || !vmActiveProd) return;
   const sv = vmGroup._sizeVariants || [vmGroup];
-  const shades = getProductSelectableShades(vmActiveProd);
-  const chosenTono = shades.length > 1 ? vmSelectedShade : '';
-  const stInfo = getProductShadeStockInfo(vmActiveProd, chosenTono);
+  const comboGrps = Array.isArray(vmActiveProd.combo_opciones) ? vmActiveProd.combo_opciones : [];
+  const comboSel = _buildVmComboSelection();
+  const shades = comboSel ? [] : getProductSelectableShades(vmActiveProd);
+  const chosenTono = comboSel ? comboSel.tono : (shades.length > 1 ? vmSelectedShade : '');
+  const stInfo = comboSel ? { tracked: true, stock: comboSel.stock } : getProductShadeStockInfo(vmActiveProd, chosenTono);
   const availAdd = getVmAvailableForAdd();
   if (availAdd > 0) vmQty = Math.max(1, Math.min(vmQty, availAdd));
   else vmQty = 1;
@@ -2682,6 +2745,34 @@ function renderVariantModal() {
     shSec.style.display = 'none';
   }
 
+  // Opciones seleccionables de Combos Navideños
+  const cmbSec = document.getElementById('vmComboOptsSection');
+  if (cmbSec) {
+    if (comboGrps.length > 0) {
+      cmbSec.style.display = 'flex';
+      cmbSec.innerHTML = comboGrps.map((grp, gIdx) => {
+        const opts = Array.isArray(grp.options) ? grp.options : [];
+        const curVal = vmComboSelections[gIdx] || (opts[0] ? opts[0].value : '');
+        return `<div>
+          <div style="font-size:0.74rem;font-weight:800;color:var(--pos-navy);text-transform:uppercase;margin-bottom:6px;">${escapeHtml(grp.label)}</div>
+          <div class="var-pills">
+            ${opts.length
+              ? opts.map((o, oIdx) => `
+                  <button type="button" class="var-pill ${o.value === curVal ? 'active' : ''}" onclick="selectVmComboOpt(${gIdx}, ${oIdx})">
+                    <span class="v-lbl">${escapeHtml(o.value)}</span>
+                    ${o.codigo ? `<span class="v-code">${escapeHtml(o.codigo)}</span>` : ''}
+                    <span style="font-size:0.7rem;opacity:0.85;">· ${o.stock}</span>
+                  </button>`).join('')
+              : '<span style="font-size:0.78rem;color:#dc2626;font-weight:700;">Agotado en inventario</span>'}
+          </div>
+        </div>`;
+      }).join('');
+    } else {
+      cmbSec.style.display = 'none';
+      cmbSec.innerHTML = '';
+    }
+  }
+
   document.getElementById('vmQtyVal').textContent = vmQty;
   const addBtn = document.getElementById('vmAddBtn');
   addBtn.disabled = availAdd <= 0;
@@ -2699,6 +2790,12 @@ function changeVmQty(delta) {
 
 function confirmAddVariant() {
   if (!vmActiveProd) return;
+  const comboSel = _buildVmComboSelection();
+  if (comboSel) {
+    addLineToCart(vmActiveProd, comboSel.tono, vmQty, comboSel.stock);
+    closeVariantModal();
+    return;
+  }
   const shades = getProductSelectableShades(vmActiveProd);
   const chosenTono = shades.length > 1 ? vmSelectedShade : '';
   addLineToCart(vmActiveProd, chosenTono, vmQty);
@@ -2709,8 +2806,8 @@ function closeVariantModal() {
   document.getElementById('variantModal').classList.remove('open');
 }
 
-function addLineToCart(prod, tono, qty) {
-  const stInfo = getProductShadeStockInfo(prod, tono);
+function addLineToCart(prod, tono, qty, maxOverride = null) {
+  const stInfo = maxOverride !== null ? { tracked: true, stock: Number(maxOverride) } : getProductShadeStockInfo(prod, tono);
   const existing = cart.find(c => c.product_id === prod.id && (c.tono || '') === (tono || ''));
   const curQty = existing ? existing.cantidad : 0;
   if (curQty + qty > stInfo.stock) {

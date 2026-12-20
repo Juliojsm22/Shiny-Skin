@@ -8,10 +8,11 @@ from catalog_data import (
     CATALOG_CODES_SYNC_VERSION
 )
 from christmas_combos_data import CATALOG_HOLIDAY_SYNC_VERSION
+from combo_service import COMBO_BOM_SYNC_VERSION, reconcile_historical_combo_sales
 
 
 SCHEMA_MIGRATIONS_VERSION = '2026-schema-v5'
-DATA_MIGRATIONS_VERSION = '2026-data-v11'
+DATA_MIGRATIONS_VERSION = '2026-data-v12'
 
 
 def run_schema_migrations() -> bool:
@@ -227,6 +228,7 @@ def run_data_migrations():
             and states.get('catalog_stock_sync_version') == CATALOG_STOCK_SYNC_VERSION
             and states.get('catalog_holiday_sync_version') == CATALOG_HOLIDAY_SYNC_VERSION
             and states.get('catalog_codes_sync_version') == CATALOG_CODES_SYNC_VERSION
+            and states.get('combo_bom_sync_version') == COMBO_BOM_SYNC_VERSION
         ):
             return
     except Exception:
@@ -431,6 +433,9 @@ def run_data_migrations():
         db.session.add(SystemState(key='data_migrations_version', value=DATA_MIGRATIONS_VERSION))
 
     db.session.commit()
+
+    # 9. Conciliación retroactiva única de combos ya vendidos y sincronización de los 44 combos con componentes reales
+    reconcile_historical_combo_sales(force=False)
 
 
 def run_migrations():

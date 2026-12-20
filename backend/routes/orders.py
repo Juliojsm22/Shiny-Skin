@@ -16,6 +16,15 @@ from routes.loyalty import (
 from events import order_event_bus
 from push_service import notify_new_pending_order_async
 from fifo_service import consume_fifo_lots, restore_fifo_lots
+from combo_service import (
+    is_combo_product,
+    load_products_by_sku,
+    validate_sale_lines_with_combos,
+    deduct_combo_components,
+    restore_combo_components,
+    resolve_combo_components,
+    sync_all_combo_stocks,
+)
 from datetime import datetime
 import json
 import queue
@@ -225,14 +234,13 @@ def create_order():
     if not isinstance(items_data, list) or not items_data:
         return jsonify({'error': 'El pedido debe incluir al menos un producto.'}), 400
 
-    # Agrupar cantidades por producto para validar stock real, preservando tono elegido por línea
-    agrupados = {}
+    # Agrupar cantidades por producto para validar stock real, preservando tono/opciones elegidas por línea
     lineas_detalle = {}
     for raw in items_data:
         if not isinstance(raw, dict):
             return jsonify({'error': 'Formato inválido en los productos del pedido.'}), 400
         pid = raw.get('product_id') or raw.get('id')
-        tono_item = str(raw.get('tono') or '').strip()[:80]
+        tono_item = str(raw.get('tono') or '').strip()[:180]
         try:
             pid = int(pid)
             qty = int(raw.get('cantidad', 1))
@@ -240,43 +248,44 @@ def create_order():
             return jsonify({'error': 'Formato inválido en los productos del pedido.'}), 400
         if qty <= 0:
             return jsonify({'error': 'La cantidad por producto debe ser mayor a cero.'}), 400
-        agrupados[pid] = agrupados.get(pid, 0) + qty
         line_key = (pid, tono_item)
         lineas_detalle[line_key] = lineas_detalle.get(line_key, 0) + qty
 
-    productos_map = {}
-    for pid, total_qty in agrupados.items():
-        product = db.session.get(Product, pid)
-        if not product or not product.activo:
-            return jsonify({'error': f'El producto #{pid} no está disponible.'}), 400
-        if (product.stock or 0) < total_qty:
-            return jsonify({
-                'error': f'Stock insuficiente para "{product.nombre}" (disponible: {product.stock}, solicitado: {total_qty}).'
-            }), 400
-        productos_map[pid] = product
+    canal_raw = (data.get('canal') or 'web').strip().lower()
+    if staff_caller and canal_raw in ('web', 'whatsapp', 'instagram', 'tienda_fisica'):
+        canal = canal_raw
+    else:
+        canal = 'web'
 
-    # Validar stock exacto por tono/aroma cuando el producto maneja stock_tonos
+    productos_map = {}
+    lineas_raw_list = []
     for (pid, tono_item), qty in lineas_detalle.items():
-        product = productos_map[pid]
-        st_map = product.get_stock_tonos()
-        if st_map and tono_item:
-            tkey = product.resolve_tone_key(tono_item)
-            if tkey is not None:
-                avail_tone = int(st_map[tkey]['stock'])
-                if avail_tone < qty:
-                    return jsonify({
-                        'error': f'Stock insuficiente para "{product.nombre}" en variante "{tkey}" (disponible: {avail_tone}, solicitado: {qty}).'
-                    }), 400
+        if pid not in productos_map:
+            product = db.session.get(Product, pid)
+            if not product or not product.activo:
+                return jsonify({'error': f'El producto #{pid} no está disponible.'}), 400
+            productos_map[pid] = product
+        lineas_raw_list.append((productos_map[pid], tono_item, qty))
+
+    all_by_sku = load_products_by_sku()
+    resolved_meta, err_stock = validate_sale_lines_with_combos(
+        lineas_raw_list,
+        all_by_sku,
+        prefer_fisico=(canal == 'tienda_fisica'),
+    )
+    if err_stock:
+        return jsonify({'error': err_stock}), 400
 
     subtotal = 0.0
     order_items = []
-    order_items_by_key = {}
-    for (pid, tono_item), qty in lineas_detalle.items():
-        product = productos_map[pid]
+    lineas_exec = []
+    for idx, (product, _raw_tono, qty) in enumerate(lineas_raw_list):
+        meta = resolved_meta[idx]
+        canon_tono = meta.get('canonical_tono') or ''
         precio = product.precio_final
         item_sub = round(precio * qty, 2)
         subtotal += item_sub
-        nombre_linea = f'{product.nombre} ({tono_item})' if tono_item and tono_item.lower() not in product.nombre.lower() else product.nombre
+        nombre_linea = f'{product.nombre} ({canon_tono})' if canon_tono and canon_tono.lower() not in product.nombre.lower() else product.nombre
         ord_it = OrderItem(
             product_id=product.id,
             nombre_producto=nombre_linea[:200],
@@ -285,14 +294,8 @@ def create_order():
             subtotal=item_sub
         )
         order_items.append(ord_it)
-        order_items_by_key[(pid, tono_item)] = ord_it
+        lineas_exec.append((product, canon_tono, qty, ord_it, meta))
     subtotal = round(subtotal, 2)
-
-    canal_raw = (data.get('canal') or 'web').strip().lower()
-    if staff_caller and canal_raw in ('web', 'whatsapp', 'instagram', 'tienda_fisica'):
-        canal = canal_raw
-    else:
-        canal = 'web'
 
     metodo_entrega = (data.get('metodo_entrega') or 'domicilio').strip().lower()
     if metodo_entrega not in ('domicilio', 'retiro'):
@@ -484,32 +487,45 @@ def create_order():
             fecha=now_ts,
         )
 
-    # Descontar stock (por tono/aroma y lotes PEPS) y registrar kardex
-    for (pid, tono_item), qty in lineas_detalle.items():
-        product = productos_map[pid]
-        stock_ant = product.stock or 0
-        fifo = consume_fifo_lots(product, qty, prefer_fisico=(canal == 'tienda_fisica'), tono=tono_item or None)
-        ord_it = order_items_by_key.get((pid, tono_item))
-        if ord_it is not None:
+    # Descontar stock (individuales o componentes de combo con lotes PEPS) y sincronizar combos
+    for product, tono_item, qty, ord_it, meta in lineas_exec:
+        if meta.get('is_combo'):
+            combo_res = deduct_combo_components(
+                combo_product=product,
+                qty=qty,
+                resolved_components=meta['components'],
+                prefer_fisico=(canal == 'tienda_fisica'),
+                ref_label=f'Pedido {numero_pedido} ({canal})',
+                user_id=user.id if user else None,
+                sale_dt=now_ts,
+            )
+            ord_it.costo_unitario_c = combo_res['costo_unitario_c']
+            ord_it.costo_total_c = combo_res['costo_total_c']
+            ord_it.costo_lotes_json = combo_res['breakdown_json']
+        else:
+            stock_ant = product.stock or 0
+            fifo = consume_fifo_lots(product, qty, prefer_fisico=(canal == 'tienda_fisica'), tono=tono_item or None)
             ord_it.costo_unitario_c = fifo['costo_unitario_c']
             ord_it.costo_total_c = fifo['costo_total_c']
             ord_it.costo_lotes_json = fifo['breakdown_json']
-        ubicacion = _deduct_stock(product, qty, canal, tono=tono_item or None)
-        motivo_k = f'Pedido {numero_pedido} ({canal})' + (f' · {tono_item}' if tono_item else '')
-        db.session.add(InventoryMovement(
-            product_id=product.id,
-            tipo='venta',
-            ubicacion=ubicacion,
-            cantidad=qty,
-            stock_anterior=stock_ant,
-            stock_nuevo=product.stock,
-            costo_unitario_c=fifo['costo_unitario_c'],
-            costo_total_c=fifo['costo_total_c'],
-            lot_id=fifo['lot_id'],
-            motivo=motivo_k[:200],
-            user_id=user.id if user else None,
-            fecha=now_ts
-        ))
+            ubicacion = _deduct_stock(product, qty, canal, tono=tono_item or None)
+            motivo_k = f'Pedido {numero_pedido} ({canal})' + (f' · {tono_item}' if tono_item else '')
+            db.session.add(InventoryMovement(
+                product_id=product.id,
+                tipo='venta',
+                ubicacion=ubicacion,
+                cantidad=qty,
+                stock_anterior=stock_ant,
+                stock_nuevo=product.stock,
+                costo_unitario_c=fifo['costo_unitario_c'],
+                costo_total_c=fifo['costo_total_c'],
+                lot_id=fifo['lot_id'],
+                motivo=motivo_k[:200],
+                user_id=user.id if user else None,
+                fecha=now_ts
+            ))
+
+    sync_all_combo_stocks(all_by_sku)
 
     db.session.add(OrderStatusHistory(
         order_id=order.id,
@@ -605,36 +621,51 @@ def update_estado(id):
 
     now_ts = now_ni_naive()
 
-    # Si pasa a cancelado desde un estado activo -> devolver stock al inventario
+    # Si pasa a cancelado desde un estado activo -> devolver stock (o componentes de combo) al inventario
     if nuevo_estado == 'cancelado' and estado_anterior != 'cancelado':
+        all_by_sku = load_products_by_sku()
         for item in order.items:
             if item.product_id:
                 product = db.session.get(Product, item.product_id)
                 if product:
-                    stock_ant = product.stock or 0
-                    tono_item = product.extract_tone_from_line_name(item.nombre_producto)
-                    ubicacion = _restore_stock(product, item.cantidad, order.canal, tono=tono_item)
-                    restore_fifo_lots(
-                        product,
-                        item.cantidad,
-                        to_fisico=(order.canal == 'tienda_fisica'),
-                        tono=tono_item,
-                        breakdown_json=item.costo_lotes_json,
-                        fallback_costo_c=item.costo_unitario_c,
-                    )
-                    db.session.add(InventoryMovement(
-                        product_id=product.id,
-                        tipo='anulacion',
-                        ubicacion=ubicacion,
-                        cantidad=item.cantidad,
-                        stock_anterior=stock_ant,
-                        stock_nuevo=product.stock,
-                        costo_unitario_c=item.costo_unitario_c,
-                        costo_total_c=item.costo_total_c,
-                        motivo=(f'Cancelación de pedido {order.numero_pedido}' + (f' · {tono_item}' if tono_item else ''))[:200],
-                        user_id=user.id if user else None,
-                        fecha=now_ts
-                    ))
+                    if is_combo_product(product):
+                        restore_combo_components(
+                            combo_product=product,
+                            qty=item.cantidad,
+                            item_nombre=item.nombre_producto or '',
+                            to_fisico=(order.canal == 'tienda_fisica'),
+                            ref_label=f'Cancelación de pedido {order.numero_pedido}',
+                            user_id=user.id if user else None,
+                            now_ts=now_ts,
+                            breakdown_json=item.costo_lotes_json,
+                            products_by_sku=all_by_sku,
+                        )
+                    else:
+                        stock_ant = product.stock or 0
+                        tono_item = product.extract_tone_from_line_name(item.nombre_producto)
+                        ubicacion = _restore_stock(product, item.cantidad, order.canal, tono=tono_item)
+                        restore_fifo_lots(
+                            product,
+                            item.cantidad,
+                            to_fisico=(order.canal == 'tienda_fisica'),
+                            tono=tono_item,
+                            breakdown_json=item.costo_lotes_json,
+                            fallback_costo_c=item.costo_unitario_c,
+                        )
+                        db.session.add(InventoryMovement(
+                            product_id=product.id,
+                            tipo='anulacion',
+                            ubicacion=ubicacion,
+                            cantidad=item.cantidad,
+                            stock_anterior=stock_ant,
+                            stock_nuevo=product.stock,
+                            costo_unitario_c=item.costo_unitario_c,
+                            costo_total_c=item.costo_total_c,
+                            motivo=(f'Cancelación de pedido {order.numero_pedido}' + (f' · {tono_item}' if tono_item else ''))[:200],
+                            user_id=user.id if user else None,
+                            fecha=now_ts
+                        ))
+        sync_all_combo_stocks(all_by_sku)
         if order.invoice and order.invoice.estado != 'anulada':
             order.invoice.estado = 'anulada'
             order.invoice.motivo_anulacion = f'Pedido {order.numero_pedido} cancelado'
@@ -677,35 +708,55 @@ def update_estado(id):
                 monto_relacionado=order.descuento_puntos or 0,
                 order_id=order.id,
             )
+        all_by_sku = load_products_by_sku()
+        react_lines = []
+        react_items = []
         for item in order.items:
             if item.product_id:
                 product = db.session.get(Product, item.product_id)
-                if not product or (product.stock or 0) < item.cantidad:
-                    return jsonify({
-                        'error': f'No hay stock suficiente de "{item.nombre_producto}" para reactivar el pedido.'
-                    }), 400
-                tono_item = product.extract_tone_from_line_name(item.nombre_producto)
-                if tono_item:
-                    tone_avail = product.get_tone_stock(tono_item)
-                    if tone_avail is not None and tone_avail < item.cantidad:
-                        return jsonify({
-                            'error': f'No hay stock suficiente de "{item.nombre_producto}" ({tono_item}) para reactivar el pedido.'
-                        }), 400
-        for item in order.items:
-            if item.product_id:
-                product = db.session.get(Product, item.product_id)
+                if not product or not product.activo:
+                    return jsonify({'error': f'El producto "{item.nombre_producto}" ya no está disponible.'}), 400
+                tono_hint = (item.nombre_producto or '') if is_combo_product(product) else (product.extract_tone_from_line_name(item.nombre_producto) or '')
+                react_lines.append((product, tono_hint, int(item.cantidad or 1)))
+                react_items.append(item)
+
+        react_meta, err_react = validate_sale_lines_with_combos(
+            react_lines,
+            all_by_sku,
+            prefer_fisico=(order.canal == 'tienda_fisica'),
+        )
+        if err_react:
+            return jsonify({'error': f'No se puede reactivar el pedido: {err_react}'}), 400
+
+        for idx, (product, _th, qty) in enumerate(react_lines):
+            item = react_items[idx]
+            meta = react_meta[idx]
+            if meta.get('is_combo'):
+                combo_res = deduct_combo_components(
+                    combo_product=product,
+                    qty=qty,
+                    resolved_components=meta['components'],
+                    prefer_fisico=(order.canal == 'tienda_fisica'),
+                    ref_label=f'Reactivación de pedido {order.numero_pedido}',
+                    user_id=user.id if user else None,
+                    sale_dt=now_ts,
+                )
+                item.costo_unitario_c = combo_res['costo_unitario_c']
+                item.costo_total_c = combo_res['costo_total_c']
+                item.costo_lotes_json = combo_res['breakdown_json']
+            else:
                 stock_ant = product.stock or 0
-                tono_item = product.extract_tone_from_line_name(item.nombre_producto)
-                fifo = consume_fifo_lots(product, item.cantidad, prefer_fisico=(order.canal == 'tienda_fisica'), tono=tono_item)
+                tono_item = meta.get('canonical_tono') or None
+                fifo = consume_fifo_lots(product, qty, prefer_fisico=(order.canal == 'tienda_fisica'), tono=tono_item)
                 item.costo_unitario_c = fifo['costo_unitario_c']
                 item.costo_total_c = fifo['costo_total_c']
                 item.costo_lotes_json = fifo['breakdown_json']
-                ubicacion = _deduct_stock(product, item.cantidad, order.canal, tono=tono_item)
+                ubicacion = _deduct_stock(product, qty, order.canal, tono=tono_item)
                 db.session.add(InventoryMovement(
                     product_id=product.id,
                     tipo='venta',
                     ubicacion=ubicacion,
-                    cantidad=item.cantidad,
+                    cantidad=qty,
                     stock_anterior=stock_ant,
                     stock_nuevo=product.stock,
                     costo_unitario_c=fifo['costo_unitario_c'],
@@ -715,6 +766,7 @@ def update_estado(id):
                     user_id=user.id if user else None,
                     fecha=now_ts
                 ))
+        sync_all_combo_stocks(all_by_sku)
 
     order.estado = nuevo_estado
     if nuevo_estado == 'entregado':

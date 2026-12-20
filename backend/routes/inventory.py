@@ -11,6 +11,11 @@ from fifo_service import (
     get_lots_valuation_map,
     sync_product_cost_from_lots,
 )
+from combo_service import (
+    is_combo_product,
+    sync_all_combo_stocks,
+    reconcile_historical_combo_sales,
+)
 
 inventory_bp = Blueprint('inventory', __name__)
 
@@ -48,6 +53,8 @@ def entrada_stock():
         return jsonify({'error': 'Selecciona un producto e ingresa una cantidad mayor a cero.'}), 400
 
     product = Product.query.get_or_404(pid)
+    if is_combo_product(product):
+        return jsonify({'error': 'Los Combos Navideños calculan su stock automáticamente según sus productos individuales. Registra la entrada en cada producto componente.'}), 400
     stock_ant = product.stock or 0
     tono_raw = (data.get('tono') or '').strip()
     st_map = product.get_stock_tonos()
@@ -145,6 +152,7 @@ def entrada_stock():
         user_id=user.id if user else data.get('user_id')
     )
     db.session.add(mov)
+    sync_all_combo_stocks()
     db.session.commit()
     return jsonify({
         'message': 'Entrada de inventario y lote PEPS registrados exitosamente.',
@@ -175,6 +183,8 @@ def salida_stock():
         return jsonify({'error': 'Selecciona un producto y una cantidad válida a retirar.'}), 400
 
     product = Product.query.get_or_404(pid)
+    if is_combo_product(product):
+        return jsonify({'error': 'Los Combos Navideños calculan su stock automáticamente según sus productos individuales. Registra la salida en cada producto componente.'}), 400
     stock_ant = product.stock or 0
     tono_raw = (data.get('tono') or '').strip()
     st_map = product.get_stock_tonos()
@@ -249,6 +259,7 @@ def salida_stock():
         user_id=user.id if user else None
     )
     db.session.add(mov)
+    sync_all_combo_stocks()
     db.session.commit()
     return jsonify({
         'message': 'Salida por merma/ajuste registrada.',
@@ -276,6 +287,8 @@ def traslado_stock():
         return jsonify({'error': 'Selecciona producto y cantidad mayor a cero para trasladar.'}), 400
 
     product = Product.query.get_or_404(pid)
+    if is_combo_product(product):
+        return jsonify({'error': 'Los Combos Navideños calculan su stock automáticamente según sus productos individuales. Traslada el stock de cada producto componente.'}), 400
     tono_raw = (data.get('tono') or '').strip()
     st_map = product.get_stock_tonos()
     tkey = product.resolve_tone_key(tono_raw) if (tono_raw and st_map) else None
@@ -334,6 +347,7 @@ def traslado_stock():
         user_id=user.id if user else None
     )
     db.session.add(mov)
+    sync_all_combo_stocks()
     db.session.commit()
     return jsonify({
         'message': detalle,
@@ -360,6 +374,8 @@ def ajuste_stock():
         return jsonify({'error': 'El nuevo stock debe ser un número entero válido.'}), 400
     ubicacion = (data.get('ubicacion') or 'total').lower()
     product = Product.query.get_or_404(pid)
+    if is_combo_product(product):
+        return jsonify({'error': 'Los Combos Navideños calculan su stock automáticamente según sus productos individuales. Ajusta las existencias en cada producto componente.'}), 400
     stock_ant = product.stock or 0
     tono_raw = (data.get('tono') or '').strip()
     st_map = product.get_stock_tonos()
@@ -454,6 +470,7 @@ def ajuste_stock():
         user_id=user.id if user else data.get('user_id')
     )
     db.session.add(mov)
+    sync_all_combo_stocks()
     db.session.commit()
     return jsonify({
         'message': 'Ajuste de inventario aplicado correctamente.',
@@ -557,6 +574,7 @@ def update_lote(lot_id):
 
     if product:
         sync_product_cost_from_lots(product)
+        sync_all_combo_stocks()
 
     db.session.commit()
     return jsonify({
@@ -572,10 +590,25 @@ def get_tipo_cambio():
     return jsonify({'tipo_cambio': get_default_exchange_rate()})
 
 
+@inventory_bp.route('/sincronizar-combos', methods=['POST'])
+@admin_required
+def sincronizar_combos():
+    """Recalcula el stock de los 44 Combos Navideños desde sus componentes (y concilia ventas pendientes)."""
+    data = request.get_json(silent=True) or {}
+    reconciliar = bool(data.get('reconciliar_ventas', False))
+    res = reconcile_historical_combo_sales(force=reconciliar)
+    return jsonify({
+        'message': 'Combos navideños sincronizados con el inventario real de sus componentes.',
+        **res,
+    })
+
+
 @inventory_bp.route('/resumen', methods=['GET'])
 @admin_required
 def resumen():
-    activos = Product.query.filter_by(activo=True).all()
+    all_activos = Product.query.filter_by(activo=True).all()
+    activos = [p for p in all_activos if not is_combo_product(p)]
+    combos_activos = [p for p in all_activos if is_combo_product(p)]
     lots_val = get_lots_valuation_map()
     total_productos = len(activos)
     criticos = [p for p in activos if (p.stock or 0) <= (p.stock_minimo if p.stock_minimo is not None else 5)]
@@ -615,6 +648,8 @@ def resumen():
     valor_venta = round(sum((p.stock or 0) * (p.precio_final or 0) for p in activos), 2)
     return jsonify({
         'total_productos': total_productos,
+        'total_combos': len(combos_activos),
+        'combos_disponibles': sum(1 for c in combos_activos if (c.stock or 0) > 0),
         'total_unidades': unidades_fisico + unidades_online,
         'stock_critico': stock_critico,
         'stock_critico_count': len(criticos),
@@ -634,7 +669,7 @@ def resumen():
 @admin_required
 def rotacion_inventario():
     """HU-11 / UC7: Clasificación en Bajo Stock, Sin Stock, Alta Rotación, Stock Estancado y Por Vencer."""
-    activos = Product.query.filter_by(activo=True).all()
+    activos = [p for p in Product.query.filter_by(activo=True).all() if not is_combo_product(p)]
 
     # Calcular unidades vendidas por producto (pedidos no cancelados + ventas directas en POS no anuladas)
     from models import Order, Invoice

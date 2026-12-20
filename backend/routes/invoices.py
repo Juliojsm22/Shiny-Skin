@@ -11,6 +11,14 @@ from routes.loyalty import (
     calculate_points_earned, compute_redemption, apply_loyalty_tx
 )
 from fifo_service import consume_fifo_lots, restore_fifo_lots
+from combo_service import (
+    is_combo_product,
+    load_products_by_sku,
+    validate_sale_lines_with_combos,
+    deduct_combo_components,
+    restore_combo_components,
+    sync_all_combo_stocks,
+)
 from datetime import datetime
 import io
 import html
@@ -185,15 +193,16 @@ def create_invoice():
     tipo_descuento = (data.get('tipo_descuento') or 'monto').strip()
 
     inv_items = []
-    agrupados = {}
     lineas_detalle = {}
     custom_prices = {}
     productos_map = {}
+    lineas_exec = []
+    all_by_sku = None
 
     if items_data:
         for raw in items_data:
             pid = raw.get('product_id') or raw.get('id')
-            tono_item = str(raw.get('tono') or '').strip()[:80]
+            tono_item = str(raw.get('tono') or '').strip()[:180]
             try:
                 pid = int(pid)
                 qty = int(raw.get('cantidad', 1))
@@ -201,7 +210,6 @@ def create_invoice():
                 return jsonify({'error': 'Formato inválido en los productos de la factura.'}), 400
             if qty <= 0:
                 return jsonify({'error': 'La cantidad debe ser mayor a cero.'}), 400
-            agrupados[pid] = agrupados.get(pid, 0) + qty
             line_key = (pid, tono_item)
             lineas_detalle[line_key] = lineas_detalle.get(line_key, 0) + qty
             if raw.get('precio_unitario') is not None and line_key not in custom_prices:
@@ -210,55 +218,35 @@ def create_invoice():
                 except (TypeError, ValueError):
                     pass
 
-        for pid, total_qty in agrupados.items():
-            product = db.session.get(Product, pid)
-            if not product or not product.activo:
-                return jsonify({'error': f'Producto #{pid} no disponible.'}), 400
-            if (product.stock or 0) < total_qty:
-                return jsonify({
-                    'error': f'Stock insuficiente para "{product.nombre}" (disponible: {product.stock}, solicitado: {total_qty}).'
-                }), 400
-            productos_map[pid] = product
-
-        # Normalizar y validar tonos/variantes cuando el producto controla stock por tono
-        lineas_canon = {}
-        custom_prices_canon = {}
+        lineas_raw_list = []
+        raw_keys_order = []
         for (pid, tono_item), qty in lineas_detalle.items():
-            product = productos_map[pid]
-            st_tonos = product.get_stock_tonos()
-            canon_tono = tono_item
-            if st_tonos:
-                if not tono_item:
-                    return jsonify({
-                        'error': f'Debes seleccionar el tono/variante para "{product.nombre}".'
-                    }), 400
-                tkey = product.resolve_tone_key(tono_item)
-                if tkey is None:
-                    return jsonify({
-                        'error': f'El tono/variante "{tono_item}" no existe para "{product.nombre}".'
-                    }), 400
-                canon_tono = tkey
-            ckey = (pid, canon_tono)
-            lineas_canon[ckey] = lineas_canon.get(ckey, 0) + qty
-            if (pid, tono_item) in custom_prices and ckey not in custom_prices_canon:
-                custom_prices_canon[ckey] = custom_prices[(pid, tono_item)]
+            if pid not in productos_map:
+                product = db.session.get(Product, pid)
+                if not product or not product.activo:
+                    return jsonify({'error': f'Producto #{pid} no disponible.'}), 400
+                productos_map[pid] = product
+            lineas_raw_list.append((productos_map[pid], tono_item, qty))
+            raw_keys_order.append((pid, tono_item))
 
-        lineas_detalle = lineas_canon
-        inv_items_by_key = {}
+        all_by_sku = load_products_by_sku()
+        resolved_meta, err_stock = validate_sale_lines_with_combos(
+            lineas_raw_list,
+            all_by_sku,
+            prefer_fisico=(canal != 'online'),
+        )
+        if err_stock:
+            return jsonify({'error': err_stock}), 400
+
         subtotal = 0.0
-        for (pid, tono_item), qty in lineas_detalle.items():
-            product = productos_map[pid]
-            if tono_item and product.get_stock_tonos():
-                avail_tone = product.get_tone_stock(tono_item)
-                if avail_tone is not None and avail_tone < qty:
-                    return jsonify({
-                        'error': f'Stock insuficiente para "{product.nombre}" en variante "{tono_item}" (disponible: {avail_tone}, solicitado: {qty}).'
-                    }), 400
-            custom_price = custom_prices_canon.get((pid, tono_item))
+        for idx, (product, _raw_t, qty) in enumerate(lineas_raw_list):
+            meta = resolved_meta[idx]
+            canon_tono = meta.get('canonical_tono') or ''
+            custom_price = custom_prices.get(raw_keys_order[idx])
             precio = custom_price if (custom_price is not None and custom_price >= 0) else product.precio_final
             item_sub = round(precio * qty, 2)
             subtotal += item_sub
-            nombre_linea = f'{product.nombre} ({tono_item})' if tono_item and tono_item.lower() not in product.nombre.lower() else product.nombre
+            nombre_linea = f'{product.nombre} ({canon_tono})' if canon_tono and canon_tono.lower() not in product.nombre.lower() else product.nombre
             inv_it = InvoiceItem(
                 product_id=product.id,
                 nombre_producto=nombre_linea[:200],
@@ -268,7 +256,7 @@ def create_invoice():
                 subtotal=item_sub
             )
             inv_items.append(inv_it)
-            inv_items_by_key[(pid, tono_item)] = inv_it
+            lineas_exec.append((product, canon_tono, qty, inv_it, meta))
     else:
         # Compatibilidad con facturación manual rápida por monto
         try:
@@ -403,31 +391,45 @@ def create_invoice():
             fecha=sale_dt,
         )
 
-    # Descontar stock físico de los productos vendidos en POS (por tono/variante y lotes PEPS)
-    for (pid, tono_item), qty in lineas_detalle.items():
-        product = productos_map[pid]
-        stock_ant = product.stock or 0
-        fifo = consume_fifo_lots(product, qty, prefer_fisico=(canal != 'online'), tono=tono_item or None)
-        inv_it = inv_items_by_key.get((pid, tono_item))
-        if inv_it is not None:
+    # Descontar stock físico de los productos (o componentes de combo) vendidos en POS (lotes PEPS)
+    for product, tono_item, qty, inv_it, meta in lineas_exec:
+        if meta.get('is_combo'):
+            combo_res = deduct_combo_components(
+                combo_product=product,
+                qty=qty,
+                resolved_components=meta['components'],
+                prefer_fisico=(canal != 'online'),
+                ref_label=f'Venta POS {numero_factura}',
+                user_id=user.id if user else None,
+                sale_dt=sale_dt,
+            )
+            inv_it.costo_unitario_c = combo_res['costo_unitario_c']
+            inv_it.costo_total_c = combo_res['costo_total_c']
+            inv_it.costo_lotes_json = combo_res['breakdown_json']
+        else:
+            stock_ant = product.stock or 0
+            fifo = consume_fifo_lots(product, qty, prefer_fisico=(canal != 'online'), tono=tono_item or None)
             inv_it.costo_unitario_c = fifo['costo_unitario_c']
             inv_it.costo_total_c = fifo['costo_total_c']
             inv_it.costo_lotes_json = fifo['breakdown_json']
-        _deduct_pos_stock(product, qty, tono=tono_item or None)
-        db.session.add(InventoryMovement(
-            product_id=product.id,
-            tipo='venta',
-            ubicacion='fisico',
-            cantidad=qty,
-            stock_anterior=stock_ant,
-            stock_nuevo=product.stock,
-            costo_unitario_c=fifo['costo_unitario_c'],
-            costo_total_c=fifo['costo_total_c'],
-            lot_id=fifo['lot_id'],
-            motivo=(f'Venta POS {numero_factura}' + (f' · {tono_item}' if tono_item else ''))[:200],
-            user_id=user.id if user else None,
-            fecha=sale_dt
-        ))
+            _deduct_pos_stock(product, qty, tono=tono_item or None)
+            db.session.add(InventoryMovement(
+                product_id=product.id,
+                tipo='venta',
+                ubicacion='fisico' if canal != 'online' else 'online',
+                cantidad=qty,
+                stock_anterior=stock_ant,
+                stock_nuevo=product.stock,
+                costo_unitario_c=fifo['costo_unitario_c'],
+                costo_total_c=fifo['costo_total_c'],
+                lot_id=fifo['lot_id'],
+                motivo=(f'Venta POS {numero_factura}' + (f' · {tono_item}' if tono_item else ''))[:200],
+                user_id=user.id if user else None,
+                fecha=sale_dt
+            ))
+
+    if lineas_exec:
+        sync_all_combo_stocks(all_by_sku)
 
     db.session.commit()
     return jsonify(invoice.to_dict()), 201
@@ -455,35 +457,51 @@ def update_estado(id):
         motivo = (data.get('motivo_anulacion') or data.get('motivo') or 'Anulación administrativa').strip()
         invoice.motivo_anulacion = motivo
 
-        # Si es venta directa POS (sin pedido padre), devolver unidades al stock físico y revertir puntos
+        # Si es venta directa POS (sin pedido padre), devolver unidades (o componentes de combo) y revertir puntos
         if invoice.order_id is None:
+            all_by_sku = load_products_by_sku()
+            now_ts = now_ni_naive()
             for item in invoice.items:
                 if item.product_id:
                     product = db.session.get(Product, item.product_id)
                     if product:
-                        stock_ant = product.stock or 0
-                        tono_item = product.extract_tone_from_line_name(item.nombre_producto)
-                        product.restore_stock(item.cantidad, to_fisico=True, tono=tono_item)
-                        restore_fifo_lots(
-                            product,
-                            item.cantidad,
-                            to_fisico=True,
-                            tono=tono_item,
-                            breakdown_json=item.costo_lotes_json,
-                            fallback_costo_c=item.costo_unitario_c,
-                        )
-                        db.session.add(InventoryMovement(
-                            product_id=product.id,
-                            tipo='anulacion',
-                            ubicacion='fisico',
-                            cantidad=item.cantidad,
-                            stock_anterior=stock_ant,
-                            stock_nuevo=product.stock,
-                            costo_unitario_c=item.costo_unitario_c,
-                            costo_total_c=item.costo_total_c,
-                            motivo=(f'Anulación {invoice.numero_factura}: {motivo}' + (f' · {tono_item}' if tono_item else ''))[:200],
-                            user_id=user.id if user else None
-                        ))
+                        if is_combo_product(product):
+                            restore_combo_components(
+                                combo_product=product,
+                                qty=item.cantidad,
+                                item_nombre=item.nombre_producto or '',
+                                to_fisico=(invoice.canal != 'online'),
+                                ref_label=f'Anulación {invoice.numero_factura}: {motivo}',
+                                user_id=user.id if user else None,
+                                now_ts=now_ts,
+                                breakdown_json=item.costo_lotes_json,
+                                products_by_sku=all_by_sku,
+                            )
+                        else:
+                            stock_ant = product.stock or 0
+                            tono_item = product.extract_tone_from_line_name(item.nombre_producto)
+                            product.restore_stock(item.cantidad, to_fisico=True, tono=tono_item)
+                            restore_fifo_lots(
+                                product,
+                                item.cantidad,
+                                to_fisico=True,
+                                tono=tono_item,
+                                breakdown_json=item.costo_lotes_json,
+                                fallback_costo_c=item.costo_unitario_c,
+                            )
+                            db.session.add(InventoryMovement(
+                                product_id=product.id,
+                                tipo='anulacion',
+                                ubicacion='fisico',
+                                cantidad=item.cantidad,
+                                stock_anterior=stock_ant,
+                                stock_nuevo=product.stock,
+                                costo_unitario_c=item.costo_unitario_c,
+                                costo_total_c=item.costo_total_c,
+                                motivo=(f'Anulación {invoice.numero_factura}: {motivo}' + (f' · {tono_item}' if tono_item else ''))[:200],
+                                user_id=user.id if user else None
+                            ))
+            sync_all_combo_stocks(all_by_sku)
             if invoice.cliente_user_id:
                 cust = db.session.get(User, invoice.cliente_user_id)
                 if cust:

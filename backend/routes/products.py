@@ -9,6 +9,12 @@ from models import db, Product, Category, Brand, InventoryLot, InventoryMovement
 from routes.utils import strip_accents, staff_required, admin_required, get_current_user_obj
 from fifo_service import normalize_currency, get_default_exchange_rate
 from christmas_combos_data import COMBO_LIVE_OPTION_SPECS
+from combo_service import (
+    is_combo_product,
+    load_products_by_sku,
+    build_combo_live_options_and_components,
+    sync_all_combo_stocks,
+)
 
 products_bp = Blueprint('products', __name__)
 
@@ -371,7 +377,7 @@ def get_products():
 
     products = query.order_by(Product.created_at.desc(), Product.id.desc()).all()
     sales_map = _get_product_sales_map()
-    all_by_sku = {p.sku: p for p in Product.query.all() if p.sku}
+    all_by_sku = load_products_by_sku()
 
     # Filtrado flexible por categoría/subcategoría/línea, marca, búsqueda y precio final
     result = []
@@ -383,7 +389,9 @@ def get_products():
     for p in products:
         p_dict = p.to_dict()
         p_dict['unidades_vendidas'] = sales_map.get(p.id, 0)
-        if p.sku and p.sku in COMBO_LIVE_OPTION_SPECS:
+        if is_combo_product(p):
+            build_combo_live_options_and_components(p_dict, all_by_sku)
+        elif p.sku and p.sku in COMBO_LIVE_OPTION_SPECS:
             _enrich_combo_live_options(p_dict, all_by_sku)
         if cat_norm and cat_norm != 'all':
             p_cat = strip_accents(p_dict.get('categoria') or '')
@@ -432,8 +440,10 @@ def get_product(id):
     product = Product.query.get_or_404(id)
     data = product.to_dict()
     data['unidades_vendidas'] = _get_product_sales_map().get(product.id, 0)
-    if product.sku and product.sku in COMBO_LIVE_OPTION_SPECS:
-        all_by_sku = {p.sku: p for p in Product.query.all() if p.sku}
+    if is_combo_product(product):
+        build_combo_live_options_and_components(data, load_products_by_sku())
+    elif product.sku and product.sku in COMBO_LIVE_OPTION_SPECS:
+        all_by_sku = load_products_by_sku()
         _enrich_combo_live_options(data, all_by_sku)
     return jsonify(data)
 
@@ -607,6 +617,7 @@ def create_product():
             user_id=user.id if user else None
         ))
 
+    sync_all_combo_stocks()
     db.session.commit()
     return jsonify(product.to_dict()), 201
 
@@ -672,26 +683,27 @@ def update_product(id):
             product.stock_minimo = max(0, int(float(data['stock_minimo'])))
 
         stock_prev = product.stock or 0
-        if 'stock_tonos' in data and data.get('stock_tonos') not in (None, ''):
-            parsed_st = _parse_stock_tonos(data.get('stock_tonos'))
-            if parsed_st is not None:
-                product.set_stock_tonos(parsed_st, resync_totals=True)
-        elif 'stock_fisico' in data or 'stock_online' in data:
-            if 'stock_fisico' in data and data['stock_fisico'] not in ('', None):
-                product.stock_fisico = max(0, int(float(data['stock_fisico'])))
-            if 'stock_online' in data and data['stock_online'] not in ('', None):
-                product.stock_online = max(0, int(float(data['stock_online'])))
-            product.sync_stock()
-        elif 'stock' in data and data['stock'] not in ('', None):
-            new_total = max(0, int(float(data['stock'])))
-            if new_total != stock_prev:
-                product.stock_fisico = new_total
-                product.stock_online = 0
+        if not is_combo_product(product):
+            if 'stock_tonos' in data and data.get('stock_tonos') not in (None, ''):
+                parsed_st = _parse_stock_tonos(data.get('stock_tonos'))
+                if parsed_st is not None:
+                    product.set_stock_tonos(parsed_st, resync_totals=True)
+            elif 'stock_fisico' in data or 'stock_online' in data:
+                if 'stock_fisico' in data and data['stock_fisico'] not in ('', None):
+                    product.stock_fisico = max(0, int(float(data['stock_fisico'])))
+                if 'stock_online' in data and data['stock_online'] not in ('', None):
+                    product.stock_online = max(0, int(float(data['stock_online'])))
                 product.sync_stock()
+            elif 'stock' in data and data['stock'] not in ('', None):
+                new_total = max(0, int(float(data['stock'])))
+                if new_total != stock_prev:
+                    product.stock_fisico = new_total
+                    product.stock_online = 0
+                    product.sync_stock()
     except (TypeError, ValueError):
         return jsonify({'error': 'Verifica que precios, descuento y stock sean números válidos.'}), 400
 
-    if (product.stock or 0) != stock_prev:
+    if not is_combo_product(product) and (product.stock or 0) != stock_prev:
         user = get_current_user_obj()
         db.session.add(InventoryMovement(
             product_id=product.id,
@@ -730,8 +742,12 @@ def update_product(id):
     if product.precio_costo > 0 and product.precio_venta > 0:
         product.porcentaje_ganancia = round(((product.precio_venta - product.precio_costo) / product.precio_costo) * 100, 2)
 
+    sync_all_combo_stocks()
     db.session.commit()
-    return jsonify(product.to_dict())
+    out = product.to_dict()
+    if is_combo_product(product):
+        build_combo_live_options_and_components(out, load_products_by_sku())
+    return jsonify(out)
 
 
 @products_bp.route('/<int:id>', methods=['DELETE'])
@@ -739,6 +755,7 @@ def update_product(id):
 def delete_product(id):
     product = Product.query.get_or_404(id)
     product.activo = False
+    sync_all_combo_stocks()
     db.session.commit()
     return jsonify({'message': 'Producto dado de baja del catálogo público.', 'product': product.to_dict()})
 

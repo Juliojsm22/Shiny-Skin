@@ -5,6 +5,7 @@ from models import (
 )
 from routes.expenses import get_reference_exchange_rate
 from routes.utils import admin_required, today_ni, month_ni, now_ni
+from combo_service import is_combo_product
 from sqlalchemy import func
 from datetime import timedelta
 
@@ -102,11 +103,9 @@ def get_kpis():
     pedidos_pendientes = Order.query.filter_by(estado='pendiente').count()
     pedidos_hoy = Order.query.filter(func.date(Order.fecha) == hoy).count()
 
-    total_productos = Product.query.filter_by(activo=True).count()
-    stock_critico = Product.query.filter(
-        Product.activo.is_(True),
-        Product.stock <= Product.stock_minimo
-    ).count()
+    activos_fisicos = [p for p in Product.query.filter_by(activo=True).all() if not is_combo_product(p)]
+    total_productos = len(activos_fisicos)
+    stock_critico = sum(1 for p in activos_fisicos if (p.stock or 0) <= (p.stock_minimo if p.stock_minimo is not None else 5))
 
     facturas_pendientes = Invoice.query.filter_by(estado='emitida').count()
     total_clientes = Client.query.count()
@@ -210,10 +209,13 @@ def top_productos():
 @dashboard_bp.route('/stock-critico', methods=['GET'])
 @admin_required
 def productos_stock_critico():
-    productos = Product.query.filter(
-        Product.activo.is_(True),
-        Product.stock <= Product.stock_minimo
-    ).order_by(Product.stock.asc()).limit(10).all()
+    productos = [
+        p for p in Product.query.filter(
+            Product.activo.is_(True),
+            Product.stock <= Product.stock_minimo
+        ).order_by(Product.stock.asc()).all()
+        if not is_combo_product(p)
+    ][:10]
     return jsonify([p.to_dict() for p in productos])
 
 

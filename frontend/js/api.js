@@ -2388,6 +2388,7 @@ const api = {
     ajuste:      (data)        => api.post('/inventario/ajuste', data, true),
     resumen:     ()            => api.get('/inventario/resumen', true),
     rotacion:    ()            => api.get('/inventario/rotacion', true),
+    sincronizarCombos: (data = {}) => api.post('/inventario/sincronizar-combos', data, true),
   },
 
   // ---- Cartera de Clientes ----

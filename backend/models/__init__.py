@@ -479,6 +479,7 @@ class Product(db.Model):
             'imagenes_tonos': self.get_imagenes_tonos(),
             'stock_tonos': self.get_stock_tonos(),
             'codigos_tonos': self.get_codigos_tonos(),
+            'es_combo': str(self.sku or '').strip().upper().startswith('NAV-CMB-'),
             'es_nuevo': bool(self.es_nuevo),
             'es_destacado': bool(self.es_destacado),
             'activo': bool(self.activo),
