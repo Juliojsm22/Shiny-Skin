@@ -27,6 +27,7 @@ from models import (
     MonthlyClosing,
 )
 from routes.utils import admin_required, month_ni, now_ni_naive, _extract_uid
+from fifo_service import get_lots_valuation_map
 from xlsx_builder import (
     XlsxWorkbook,
     col_letter,
@@ -206,30 +207,39 @@ def _get_admin_from_header_or_query():
 
 
 def _build_inventory_rows(tipo_cambio: float) -> dict:
-    """Genera filas de inventario valorizado Tienda (SHAP) vs Casa, expandiendo tonos si existen."""
+    """Genera filas de inventario valorizado Tienda (SHAP) vs Casa con costos reales de lotes PEPS."""
     products = (
         Product.query
         .filter_by(activo=True)
         .order_by(Product.sku.asc(), Product.nombre.asc())
         .all()
     )
+    lots_val = get_lots_valuation_map()
     items = []
     tot_uds_tienda = 0
     tot_uds_casa = 0
     tot_val_tienda_c = 0.0
     tot_val_casa_c = 0.0
 
+    def _compute_loc_vals(pid, tono_key, fis, onl, fallback_c):
+        lv = lots_val.get((pid, tono_key))
+        if lv and (lv['fis_qty'] + lv['onl_qty']) > 0:
+            val_t = round(lv['fis_val_c'] + max(0, fis - lv['fis_qty']) * fallback_c, 2)
+            val_c = round(lv['onl_val_c'] + max(0, onl - lv['onl_qty']) * fallback_c, 2)
+            eff_cost = round((val_t + val_c) / (fis + onl), 4) if (fis + onl) > 0 else fallback_c
+            return val_t, val_c, eff_cost
+        return round(fis * fallback_c, 2), round(onl * fallback_c, 2), fallback_c
+
     for p in products:
-        costo_c = round(float(p.precio_costo or 0.0), 4)
-        costo_usd = round(costo_c / tipo_cambio, 4) if tipo_cambio > 0 else 0.0
+        fallback_c = round(float(p.precio_costo or 0.0), 4)
         sku = (p.sku or f'P{p.id:03d}').strip()
         st = p.get_stock_tonos()
         if st:
             for tono_name, entry in st.items():
                 fis = max(0, int(entry.get('fisico') or 0))
                 onl = max(0, int(entry.get('online') or 0))
-                val_t_c = round(fis * costo_c, 2)
-                val_c_c = round(onl * costo_c, 2)
+                val_t_c, val_c_c, costo_c = _compute_loc_vals(p.id, tono_name, fis, onl, fallback_c)
+                costo_usd = round(costo_c / tipo_cambio, 4) if tipo_cambio > 0 else 0.0
                 val_t_usd = round(val_t_c / tipo_cambio, 2) if tipo_cambio > 0 else 0.0
                 val_c_usd = round(val_c_c / tipo_cambio, 2) if tipo_cambio > 0 else 0.0
                 tot_uds_tienda += fis
@@ -253,8 +263,8 @@ def _build_inventory_rows(tipo_cambio: float) -> dict:
         else:
             fis = max(0, int(p.stock_fisico if p.stock_fisico is not None else (p.stock or 0)))
             onl = max(0, int(p.stock_online or 0))
-            val_t_c = round(fis * costo_c, 2)
-            val_c_c = round(onl * costo_c, 2)
+            val_t_c, val_c_c, costo_c = _compute_loc_vals(p.id, None, fis, onl, fallback_c)
+            costo_usd = round(costo_c / tipo_cambio, 4) if tipo_cambio > 0 else 0.0
             val_t_usd = round(val_t_c / tipo_cambio, 2) if tipo_cambio > 0 else 0.0
             val_c_usd = round(val_c_c / tipo_cambio, 2) if tipo_cambio > 0 else 0.0
             tot_uds_tienda += fis
@@ -492,8 +502,15 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
             comisiones_shap_c += shap_fee_c
             comisiones_pos_c += pos_fee_c
 
-            costo_unit_c = float(prod.precio_costo or 0.0) if prod else 0.0
-            costo_tot_c = costo_unit_c * qty
+            if it.costo_total_c is not None:
+                costo_tot_c = float(it.costo_total_c)
+                costo_unit_c = float(it.costo_unitario_c) if it.costo_unitario_c is not None else (costo_tot_c / qty)
+            elif it.costo_unitario_c is not None:
+                costo_unit_c = float(it.costo_unitario_c)
+                costo_tot_c = costo_unit_c * qty
+            else:
+                costo_unit_c = float(prod.precio_costo or 0.0) if prod else 0.0
+                costo_tot_c = costo_unit_c * qty
             util_c = net_line_c - costo_tot_c
             pct_util = (util_c / costo_tot_c) if costo_tot_c > 0 else 0.0
 
@@ -575,8 +592,15 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
             comisiones_shap_c += shap_fee_c
             comisiones_pos_c += pos_fee_c
 
-            costo_unit_c = float(prod.precio_costo or 0.0) if prod else 0.0
-            costo_tot_c = costo_unit_c * qty
+            if it.costo_total_c is not None:
+                costo_tot_c = float(it.costo_total_c)
+                costo_unit_c = float(it.costo_unitario_c) if it.costo_unitario_c is not None else (costo_tot_c / qty)
+            elif it.costo_unitario_c is not None:
+                costo_unit_c = float(it.costo_unitario_c)
+                costo_tot_c = costo_unit_c * qty
+            else:
+                costo_unit_c = float(prod.precio_costo or 0.0) if prod else 0.0
+                costo_tot_c = costo_unit_c * qty
             util_c = net_line_c - costo_tot_c
             pct_util = (util_c / costo_tot_c) if costo_tot_c > 0 else 0.0
 
@@ -922,9 +946,19 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
         sku = prod.sku if (prod and prod.sku) else f'P{mv.product_id:03d}'
         nombre_p = prod.nombre if prod else f'Producto #{mv.product_id}'
         qty = max(0, int(mv.cantidad or 0))
-        costo_u_c = float(prod.precio_costo or 0.0) if prod else 0.0
-        costo_tot_c = round(costo_u_c * qty, 2)
-        costo_tot_usd = round(costo_tot_c / tipo_cambio, 2)
+        if mv.costo_unitario_c is not None:
+            costo_u_c = float(mv.costo_unitario_c)
+            costo_tot_c = round(float(mv.costo_total_c), 2) if mv.costo_total_c is not None else round(costo_u_c * qty, 2)
+        else:
+            costo_u_c = float(prod.precio_costo or 0.0) if prod else 0.0
+            costo_tot_c = round(costo_u_c * qty, 2)
+        tc_mv = float(mv.tipo_cambio) if (mv.tipo_cambio and float(mv.tipo_cambio) > 0) else tipo_cambio
+        if mv.moneda == 'USD' and mv.costo_original is not None:
+            costo_u_usd = round(float(mv.costo_original), 4)
+            costo_tot_usd = round(costo_u_usd * qty, 2)
+        else:
+            costo_u_usd = round(costo_u_c / tc_mv, 4) if tc_mv > 0 else 0.0
+            costo_tot_usd = round(costo_tot_c / tc_mv, 2) if tc_mv > 0 else 0.0
         ubic_raw = (mv.ubicacion or 'online').lower()
         ubic_lbl = 'Tienda (SHAP)' if ubic_raw == 'fisico' else ('Casa (Online)' if ubic_raw == 'online' else 'Ambas')
         fecha_s = mv.fecha.strftime('%Y-%m-%d') if mv.fecha else f'{mes}-01'
@@ -937,7 +971,7 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
             'ubicacion': ubic_lbl,
             'cantidad': qty,
             'costo_unit_c': round(costo_u_c, 2),
-            'costo_unit_usd': round(costo_u_c / tipo_cambio, 4),
+            'costo_unit_usd': costo_u_usd,
             'total_c': costo_tot_c,
             'total_usd': costo_tot_usd,
             'motivo': mv.motivo or '',

@@ -1,7 +1,15 @@
 from flask import Blueprint, jsonify, request
 from sqlalchemy import func
-from models import db, Product, InventoryMovement, OrderItem, InvoiceItem
+from models import db, Product, InventoryLot, InventoryMovement, OrderItem, InvoiceItem
 from routes.utils import admin_required, get_current_user_obj
+from fifo_service import (
+    get_default_exchange_rate,
+    register_lot_entry,
+    consume_fifo_lots,
+    transfer_fifo_lots,
+    get_lots_valuation_map,
+    sync_product_cost_from_lots,
+)
 
 inventory_bp = Blueprint('inventory', __name__)
 
@@ -26,14 +34,14 @@ def get_movements():
 @inventory_bp.route('/entrada', methods=['POST'])
 @admin_required
 def entrada_stock():
-    """FRQ-0010 / UC5: Entrada manual de inventario por importación o compra."""
+    """FRQ-0010 / UC5: Entrada manual de inventario por importación/paquetería con lote PEPS en C$ o $ USD."""
     data = request.get_json(silent=True) or {}
     pid = data.get('product_id')
     try:
         cantidad = int(data.get('cantidad') or 0)
     except (TypeError, ValueError):
         return jsonify({'error': 'La cantidad debe ser un número entero válido.'}), 400
-    ubicacion = (data.get('ubicacion') or 'total').lower()
+    ubicacion = (data.get('ubicacion') or 'fisico').lower()
 
     if not pid or cantidad <= 0:
         return jsonify({'error': 'Selecciona un producto e ingresa una cantidad mayor a cero.'}), 400
@@ -43,6 +51,44 @@ def entrada_stock():
     tono_raw = (data.get('tono') or '').strip()
     st_map = product.get_stock_tonos()
     tkey = product.resolve_tone_key(tono_raw) if (tono_raw and st_map) else None
+
+    # Capturar stock previo ANTES de sumar para que el motor PEPS cree el Lote Base con el costo viejo
+    if tkey is not None:
+        pre_fis = max(0, int(st_map[tkey]['fisico']))
+        pre_onl = max(0, int(st_map[tkey]['online']))
+    else:
+        pre_fis = max(0, int(product.stock_fisico or 0))
+        pre_onl = max(0, int(product.stock_online or 0))
+
+    raw_cost = data.get('costo')
+    if raw_cost in (None, ''):
+        raw_cost = data.get('costo_unitario')
+    moneda = data.get('moneda') or 'NIO'
+    tipo_cambio = data.get('tipo_cambio')
+    modo_costo = data.get('modo_costo') or 'unitario'
+    fecha_vencimiento = (data.get('fecha_vencimiento') or '').strip() or None
+    user = get_current_user_obj()
+    motivo_txt = (data.get('motivo') or 'Entrada de paquetería').strip()
+    referencia_txt = (data.get('referencia') or motivo_txt).strip()
+
+    lot, cost_info, err_cost = register_lot_entry(
+        product=product,
+        qty=cantidad,
+        ubicacion=ubicacion,
+        tono=tkey,
+        raw_cost=raw_cost,
+        moneda=moneda,
+        tipo_cambio=tipo_cambio,
+        modo_costo=modo_costo,
+        referencia=referencia_txt,
+        fecha_vencimiento=fecha_vencimiento,
+        user_id=user.id if user else data.get('user_id'),
+        pre_fis=pre_fis,
+        pre_onl=pre_onl,
+    )
+    if err_cost:
+        db.session.rollback()
+        return jsonify({'error': err_cost}), 400
 
     if tkey is not None:
         if ubicacion == 'online':
@@ -68,10 +114,19 @@ def entrada_stock():
             ubicacion_log = 'general'
         product.sync_stock()
 
-    user = get_current_user_obj()
-    motivo_txt = (data.get('motivo') or 'Entrada de inventario').strip()
+    sync_product_cost_from_lots(product)
+
+    cost_tag = ''
+    if cost_info and cost_info.get('custom_cost_provided'):
+        if cost_info['moneda'] == 'USD':
+            cost_tag = f" · ${cost_info['costo_unitario_usd']:.2f} (C$ {cost_info['costo_unitario_c']:.2f})"
+        else:
+            cost_tag = f" · C$ {cost_info['costo_unitario_c']:.2f}"
     if tkey:
-        motivo_txt = f'{motivo_txt} [{tkey}]'[:200]
+        motivo_log = f'{motivo_txt} [{tkey}]{cost_tag}'[:200]
+    else:
+        motivo_log = f'{motivo_txt}{cost_tag}'[:200]
+
     mov = InventoryMovement(
         product_id=product.id,
         tipo='entrada',
@@ -79,17 +134,25 @@ def entrada_stock():
         cantidad=cantidad,
         stock_anterior=stock_ant,
         stock_nuevo=product.stock,
-        motivo=motivo_txt,
+        moneda=cost_info['moneda'],
+        costo_original=cost_info['costo_original'],
+        tipo_cambio=cost_info['tipo_cambio'],
+        costo_unitario_c=cost_info['costo_unitario_c'],
+        costo_total_c=cost_info['costo_total_c'],
+        lot_id=lot.id if lot else None,
+        motivo=motivo_log,
         user_id=user.id if user else data.get('user_id')
     )
     db.session.add(mov)
     db.session.commit()
     return jsonify({
-        'message': 'Entrada de inventario registrada exitosamente.',
+        'message': 'Entrada de inventario y lote PEPS registrados exitosamente.',
         'stock_nuevo': product.stock,
         'stock_fisico': product.stock_fisico,
         'stock_online': product.stock_online,
         'stock_tonos': product.get_stock_tonos(),
+        'precio_costo': round(float(product.precio_costo or 0), 2),
+        'lote': lot.to_dict() if lot else None,
         'movimiento': mov.to_dict()
     })
 
@@ -97,7 +160,7 @@ def entrada_stock():
 @inventory_bp.route('/salida', methods=['POST'])
 @admin_required
 def salida_stock():
-    """FRQ-0011 / UC5: Salida manual justificada por merma, daño o vencimiento."""
+    """FRQ-0011 / UC5: Salida manual justificada por merma, daño o vencimiento (descuento PEPS)."""
     data = request.get_json(silent=True) or {}
     pid = data.get('product_id')
     try:
@@ -116,51 +179,59 @@ def salida_stock():
     st_map = product.get_stock_tonos()
     tkey = product.resolve_tone_key(tono_raw) if (tono_raw and st_map) else None
 
+    # Validar disponibilidad primero antes de consumir lotes FIFO
+    if tkey is not None:
+        if ubicacion == 'fisico' and cantidad > st_map[tkey]['fisico']:
+            return jsonify({'error': f'Stock en Tienda insuficiente para "{tkey}" (disponible: {st_map[tkey]["fisico"]} uds).'}), 400
+        if ubicacion == 'online' and cantidad > st_map[tkey]['online']:
+            return jsonify({'error': f'Stock en Casa insuficiente para "{tkey}" (disponible: {st_map[tkey]["online"]} uds).'}), 400
+        if ubicacion not in ('fisico', 'online') and cantidad > st_map[tkey]['stock']:
+            return jsonify({'error': f'Stock insuficiente para "{tkey}" (disponible: {st_map[tkey]["stock"]} uds).'}), 400
+    else:
+        if ubicacion == 'fisico' and cantidad > (product.stock_fisico or 0):
+            return jsonify({'error': f'Stock en Tienda insuficiente (disponible: {product.stock_fisico or 0} uds).'}), 400
+        if ubicacion == 'online' and cantidad > (product.stock_online or 0):
+            return jsonify({'error': f'Stock en Casa insuficiente (disponible: {product.stock_online or 0} uds).'}), 400
+        if ubicacion not in ('fisico', 'online') and cantidad > (product.stock or 0):
+            return jsonify({'error': f'Stock insuficiente (disponible: {product.stock or 0} uds).'}), 400
+
+    fifo = consume_fifo_lots(
+        product,
+        cantidad,
+        prefer_fisico=(ubicacion != 'online'),
+        tono=tkey,
+        only_location=ubicacion if ubicacion in ('fisico', 'online') else None,
+    )
+
     if tkey is not None:
         if ubicacion == 'fisico':
-            disponible = st_map[tkey]['fisico']
-            if cantidad > disponible:
-                return jsonify({'error': f'Stock en Tienda insuficiente para "{tkey}" (disponible: {disponible} uds).'}), 400
-            st_map[tkey]['fisico'] = disponible - cantidad
+            st_map[tkey]['fisico'] -= cantidad
             st_map[tkey]['stock'] = st_map[tkey]['fisico'] + st_map[tkey]['online']
             product.set_stock_tonos(st_map, resync_totals=True)
             ubicacion_log = 'fisico'
         elif ubicacion == 'online':
-            disponible = st_map[tkey]['online']
-            if cantidad > disponible:
-                return jsonify({'error': f'Stock en Casa insuficiente para "{tkey}" (disponible: {disponible} uds).'}), 400
-            st_map[tkey]['online'] = disponible - cantidad
+            st_map[tkey]['online'] -= cantidad
             st_map[tkey]['stock'] = st_map[tkey]['fisico'] + st_map[tkey]['online']
             product.set_stock_tonos(st_map, resync_totals=True)
             ubicacion_log = 'online'
         else:
-            disponible = st_map[tkey]['stock']
-            if cantidad > disponible:
-                return jsonify({'error': f'Stock insuficiente para "{tkey}" (disponible: {disponible} uds).'}), 400
             product.deduct_stock(cantidad, prefer_fisico=True, tono=tkey)
             ubicacion_log = 'general'
         motivo = f'{motivo} [{tkey}]'[:200]
     else:
         if ubicacion == 'fisico':
-            disponible = product.stock_fisico or 0
-            if cantidad > disponible:
-                return jsonify({'error': f'Stock en Tienda insuficiente (disponible: {disponible} uds).'}), 400
-            product.stock_fisico = disponible - cantidad
+            product.stock_fisico = (product.stock_fisico or 0) - cantidad
             product.sync_stock()
             ubicacion_log = 'fisico'
         elif ubicacion == 'online':
-            disponible = product.stock_online or 0
-            if cantidad > disponible:
-                return jsonify({'error': f'Stock en Casa insuficiente (disponible: {disponible} uds).'}), 400
-            product.stock_online = disponible - cantidad
+            product.stock_online = (product.stock_online or 0) - cantidad
             product.sync_stock()
             ubicacion_log = 'online'
         else:
-            disponible = product.stock or 0
-            if cantidad > disponible:
-                return jsonify({'error': f'Stock insuficiente (disponible: {disponible} uds).'}), 400
             product.deduct_stock(cantidad, prefer_fisico=True)
             ubicacion_log = 'general'
+
+    sync_product_cost_from_lots(product)
 
     user = get_current_user_obj()
     mov = InventoryMovement(
@@ -170,6 +241,9 @@ def salida_stock():
         cantidad=cantidad,
         stock_anterior=stock_ant,
         stock_nuevo=product.stock,
+        costo_unitario_c=fifo['costo_unitario_c'],
+        costo_total_c=fifo['costo_total_c'],
+        lot_id=fifo['lot_id'],
         motivo=motivo,
         user_id=user.id if user else None
     )
@@ -188,7 +262,7 @@ def salida_stock():
 @inventory_bp.route('/traslado', methods=['POST'])
 @admin_required
 def traslado_stock():
-    """FRQ-0009: Traslado de existencias entre Concept Store (Físico) y E-commerce (Online)."""
+    """FRQ-0009: Traslado de existencias entre Concept Store (Físico) y E-commerce (Online), preservando lotes PEPS."""
     data = request.get_json(silent=True) or {}
     pid = data.get('product_id')
     try:
@@ -206,16 +280,20 @@ def traslado_stock():
     tkey = product.resolve_tone_key(tono_raw) if (tono_raw and st_map) else None
 
     if tkey is not None:
+        pre_fis = max(0, int(st_map[tkey]['fisico']))
+        pre_onl = max(0, int(st_map[tkey]['online']))
         if origen == 'online':
-            if st_map[tkey]['online'] < cantidad:
-                return jsonify({'error': f'Stock en Casa insuficiente para "{tkey}" (disponible: {st_map[tkey]["online"]} uds).'}), 400
+            if pre_onl < cantidad:
+                return jsonify({'error': f'Stock en Casa insuficiente para "{tkey}" (disponible: {pre_onl} uds).'}), 400
+            transfer_fifo_lots(product, cantidad, origen='online', tono=tkey, pre_fis=pre_fis, pre_onl=pre_onl)
             st_map[tkey]['online'] -= cantidad
             st_map[tkey]['fisico'] += cantidad
             detalle = f'Traslado [{tkey}]: Casa → Tienda'
             destino = 'fisico'
         else:
-            if st_map[tkey]['fisico'] < cantidad:
-                return jsonify({'error': f'Stock en Tienda insuficiente para "{tkey}" (disponible: {st_map[tkey]["fisico"]} uds).'}), 400
+            if pre_fis < cantidad:
+                return jsonify({'error': f'Stock en Tienda insuficiente para "{tkey}" (disponible: {pre_fis} uds).'}), 400
+            transfer_fifo_lots(product, cantidad, origen='fisico', tono=tkey, pre_fis=pre_fis, pre_onl=pre_onl)
             st_map[tkey]['fisico'] -= cantidad
             st_map[tkey]['online'] += cantidad
             detalle = f'Traslado [{tkey}]: Tienda → Casa'
@@ -223,18 +301,22 @@ def traslado_stock():
         st_map[tkey]['stock'] = st_map[tkey]['fisico'] + st_map[tkey]['online']
         product.set_stock_tonos(st_map, resync_totals=True)
     else:
+        pre_fis = max(0, int(product.stock_fisico or 0))
+        pre_onl = max(0, int(product.stock_online or 0))
         if origen == 'online':
-            if (product.stock_online or 0) < cantidad:
-                return jsonify({'error': f'Stock en Casa insuficiente (disponible: {product.stock_online or 0} uds).'}), 400
+            if pre_onl < cantidad:
+                return jsonify({'error': f'Stock en Casa insuficiente (disponible: {pre_onl} uds).'}), 400
+            transfer_fifo_lots(product, cantidad, origen='online', tono=None, pre_fis=pre_fis, pre_onl=pre_onl)
             product.stock_online -= cantidad
-            product.stock_fisico = (product.stock_fisico or 0) + cantidad
+            product.stock_fisico = pre_fis + cantidad
             detalle = 'Traslado: Casa → Tienda'
             destino = 'fisico'
         else:
-            if (product.stock_fisico or 0) < cantidad:
-                return jsonify({'error': f'Stock en Tienda insuficiente (disponible: {product.stock_fisico or 0} uds).'}), 400
+            if pre_fis < cantidad:
+                return jsonify({'error': f'Stock en Tienda insuficiente (disponible: {pre_fis} uds).'}), 400
+            transfer_fifo_lots(product, cantidad, origen='fisico', tono=None, pre_fis=pre_fis, pre_onl=pre_onl)
             product.stock_fisico -= cantidad
-            product.stock_online = (product.stock_online or 0) + cantidad
+            product.stock_online = pre_onl + cantidad
             detalle = 'Traslado: Tienda → Casa'
             destino = 'online'
         product.sync_stock()
@@ -281,6 +363,50 @@ def ajuste_stock():
     tono_raw = (data.get('tono') or '').strip()
     st_map = product.get_stock_tonos()
     tkey = product.resolve_tone_key(tono_raw) if (tono_raw and st_map) else None
+    user = get_current_user_obj()
+    motivo_txt = (data.get('motivo') or 'Conteo físico de inventario').strip()
+
+    if tkey is not None:
+        pre_fis = max(0, int(st_map[tkey]['fisico']))
+        pre_onl = max(0, int(st_map[tkey]['online']))
+    else:
+        pre_fis = max(0, int(product.stock_fisico or 0))
+        pre_onl = max(0, int(product.stock_online or 0))
+
+    target_loc = 'online' if ubicacion == 'online' else ('fisico' if ubicacion == 'fisico' else 'general')
+    cur_loc_qty = pre_onl if target_loc == 'online' else (pre_fis if target_loc == 'fisico' else (pre_fis + pre_onl))
+    delta_loc = nuevo_stock - cur_loc_qty
+    fifo_info = None
+    created_lot = None
+
+    if delta_loc > 0 and (data.get('costo') not in (None, '') or InventoryLot.query.filter_by(product_id=product.id).first() is not None):
+        created_lot, c_info, err_c = register_lot_entry(
+            product=product,
+            qty=delta_loc,
+            ubicacion='online' if target_loc == 'online' else 'fisico',
+            tono=tkey,
+            raw_cost=data.get('costo'),
+            moneda=data.get('moneda') or 'NIO',
+            tipo_cambio=data.get('tipo_cambio'),
+            modo_costo=data.get('modo_costo') or 'unitario',
+            referencia=f'Ajuste (+{delta_loc}): {motivo_txt}',
+            fecha_vencimiento=(data.get('fecha_vencimiento') or '').strip() or None,
+            user_id=user.id if user else data.get('user_id'),
+            pre_fis=pre_fis,
+            pre_onl=pre_onl,
+        )
+        if err_c:
+            db.session.rollback()
+            return jsonify({'error': err_c}), 400
+        fifo_info = c_info
+    elif delta_loc < 0:
+        fifo_info = consume_fifo_lots(
+            product,
+            abs(delta_loc),
+            prefer_fisico=(target_loc != 'online'),
+            tono=tkey,
+            only_location=target_loc if target_loc in ('fisico', 'online') else None,
+        )
 
     if tkey is not None:
         if ubicacion == 'fisico':
@@ -308,9 +434,9 @@ def ajuste_stock():
             ubicacion_log = 'general'
         product.sync_stock()
 
+    sync_product_cost_from_lots(product)
+
     diferencia = product.stock - stock_ant
-    user = get_current_user_obj()
-    motivo_txt = (data.get('motivo') or 'Conteo físico de inventario').strip()
     if tkey:
         motivo_txt = f'{motivo_txt} [{tkey}]'[:200]
     mov = InventoryMovement(
@@ -320,6 +446,9 @@ def ajuste_stock():
         cantidad=abs(diferencia),
         stock_anterior=stock_ant,
         stock_nuevo=product.stock,
+        costo_unitario_c=fifo_info.get('costo_unitario_c') if fifo_info else None,
+        costo_total_c=fifo_info.get('costo_total_c') if fifo_info else None,
+        lot_id=created_lot.id if created_lot else (fifo_info.get('lot_id') if fifo_info else None),
         motivo=motivo_txt,
         user_id=user.id if user else data.get('user_id')
     )
@@ -331,14 +460,64 @@ def ajuste_stock():
         'stock_fisico': product.stock_fisico,
         'stock_online': product.stock_online,
         'stock_tonos': product.get_stock_tonos(),
+        'precio_costo': round(float(product.precio_costo or 0), 2),
         'movimiento': mov.to_dict()
     })
+
+
+@inventory_bp.route('/lotes', methods=['GET'])
+@admin_required
+def get_lotes():
+    """Lista los lotes PEPS (FIFO) con costos en C$ y USD, filtrables por producto o estado."""
+    product_id = request.args.get('product_id', type=int)
+    solo_activos = str(request.args.get('solo_activos', '1')).strip().lower() not in ('0', 'false', 'no')
+    query = InventoryLot.query
+    if product_id:
+        query = query.filter_by(product_id=product_id)
+    if solo_activos:
+        query = query.filter(InventoryLot.cantidad_disponible > 0)
+    lots = query.order_by(InventoryLot.product_id.asc(), InventoryLot.fecha_ingreso.asc(), InventoryLot.id.asc()).all()
+
+    # Calcular orden de salida PEPS (1 = próximo a salir) dentro de cada (product_id, tono) activo
+    queue_pos = {}
+    items = []
+    tot_uds = 0
+    tot_val_c = 0.0
+    tot_val_usd = 0.0
+    for l in lots:
+        d = l.to_dict()
+        if l.cantidad_disponible > 0:
+            k = (l.product_id, l.tono or '')
+            queue_pos[k] = queue_pos.get(k, 0) + 1
+            d['orden_fifo'] = queue_pos[k]
+            tot_uds += d['cantidad_disponible']
+            tot_val_c += d['valor_disponible_c']
+            tot_val_usd += d['valor_disponible_usd']
+        else:
+            d['orden_fifo'] = None
+        items.append(d)
+
+    return jsonify({
+        'tipo_cambio_default': get_default_exchange_rate(),
+        'total_lotes': len(items),
+        'total_unidades': tot_uds,
+        'valor_total_c': round(tot_val_c, 2),
+        'valor_total_usd': round(tot_val_usd, 2),
+        'lotes': items,
+    })
+
+
+@inventory_bp.route('/tipo-cambio', methods=['GET'])
+@admin_required
+def get_tipo_cambio():
+    return jsonify({'tipo_cambio': get_default_exchange_rate()})
 
 
 @inventory_bp.route('/resumen', methods=['GET'])
 @admin_required
 def resumen():
     activos = Product.query.filter_by(activo=True).all()
+    lots_val = get_lots_valuation_map()
     total_productos = len(activos)
     criticos = [p for p in activos if (p.stock or 0) <= (p.stock_minimo if p.stock_minimo is not None else 5)]
     stock_critico = sum(1 for p in activos if 0 < (p.stock or 0) <= (p.stock_minimo if p.stock_minimo is not None else 5))
@@ -346,7 +525,34 @@ def resumen():
     por_vencer = [p for p in activos if p.dias_para_vencer is not None and p.dias_para_vencer <= 60]
     unidades_fisico = sum(p.stock_fisico or 0 for p in activos)
     unidades_online = sum(p.stock_online or 0 for p in activos)
-    valor_costo = round(sum((p.stock or 0) * (p.precio_costo or 0) for p in activos), 2)
+
+    valor_costo = 0.0
+    for p in activos:
+        st = p.get_stock_tonos()
+        fallback_c = float(p.precio_costo or 0)
+        if st:
+            for tname, entry in st.items():
+                fis = max(0, int(entry.get('fisico') or 0))
+                onl = max(0, int(entry.get('online') or 0))
+                lv = lots_val.get((p.id, tname))
+                if lv and (lv['fis_qty'] + lv['onl_qty']) > 0:
+                    extra_f = max(0, fis - lv['fis_qty'])
+                    extra_o = max(0, onl - lv['onl_qty'])
+                    valor_costo += lv['fis_val_c'] + lv['onl_val_c'] + (extra_f + extra_o) * fallback_c
+                else:
+                    valor_costo += (fis + onl) * fallback_c
+        else:
+            fis = max(0, int(p.stock_fisico or 0))
+            onl = max(0, int(p.stock_online or 0))
+            lv = lots_val.get((p.id, None))
+            if lv and (lv['fis_qty'] + lv['onl_qty']) > 0:
+                extra_f = max(0, fis - lv['fis_qty'])
+                extra_o = max(0, onl - lv['onl_qty'])
+                valor_costo += lv['fis_val_c'] + lv['onl_val_c'] + (extra_f + extra_o) * fallback_c
+            else:
+                valor_costo += (p.stock or 0) * fallback_c
+
+    valor_costo = round(valor_costo, 2)
     valor_venta = round(sum((p.stock or 0) * (p.precio_final or 0) for p in activos), 2)
     return jsonify({
         'total_productos': total_productos,
@@ -360,7 +566,8 @@ def resumen():
         'valor_inventario': valor_costo,
         'valor_costo_total': valor_costo,
         'valor_venta_total': valor_venta,
-        'ganancia_potencial': round(valor_venta - valor_costo, 2)
+        'ganancia_potencial': round(valor_venta - valor_costo, 2),
+        'tipo_cambio_default': get_default_exchange_rate(),
     })
 
 

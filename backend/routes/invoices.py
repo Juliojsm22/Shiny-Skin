@@ -10,6 +10,7 @@ from routes.loyalty import (
     get_or_create_loyalty_config, find_customer_user,
     calculate_points_earned, compute_redemption, apply_loyalty_tx
 )
+from fifo_service import consume_fifo_lots, restore_fifo_lots
 from datetime import datetime
 import io
 import html
@@ -114,7 +115,10 @@ def create_invoice():
                 cantidad=it.cantidad,
                 precio_unitario=it.precio_unitario,
                 descuento=0,
-                subtotal=it.subtotal
+                subtotal=it.subtotal,
+                costo_unitario_c=it.costo_unitario_c,
+                costo_total_c=it.costo_total_c,
+                costo_lotes_json=it.costo_lotes_json,
             )
             for it in order.items
         ]
@@ -240,6 +244,7 @@ def create_invoice():
                 custom_prices_canon[ckey] = custom_prices[(pid, tono_item)]
 
         lineas_detalle = lineas_canon
+        inv_items_by_key = {}
         subtotal = 0.0
         for (pid, tono_item), qty in lineas_detalle.items():
             product = productos_map[pid]
@@ -254,14 +259,16 @@ def create_invoice():
             item_sub = round(precio * qty, 2)
             subtotal += item_sub
             nombre_linea = f'{product.nombre} ({tono_item})' if tono_item and tono_item.lower() not in product.nombre.lower() else product.nombre
-            inv_items.append(InvoiceItem(
+            inv_it = InvoiceItem(
                 product_id=product.id,
                 nombre_producto=nombre_linea[:200],
                 cantidad=qty,
                 precio_unitario=round(precio, 2),
                 descuento=0,
                 subtotal=item_sub
-            ))
+            )
+            inv_items.append(inv_it)
+            inv_items_by_key[(pid, tono_item)] = inv_it
     else:
         # Compatibilidad con facturación manual rápida por monto
         try:
@@ -396,10 +403,16 @@ def create_invoice():
             fecha=sale_dt,
         )
 
-    # Descontar stock físico de los productos vendidos en POS (por tono/variante si aplica)
+    # Descontar stock físico de los productos vendidos en POS (por tono/variante y lotes PEPS)
     for (pid, tono_item), qty in lineas_detalle.items():
         product = productos_map[pid]
         stock_ant = product.stock or 0
+        fifo = consume_fifo_lots(product, qty, prefer_fisico=(canal != 'online'), tono=tono_item or None)
+        inv_it = inv_items_by_key.get((pid, tono_item))
+        if inv_it is not None:
+            inv_it.costo_unitario_c = fifo['costo_unitario_c']
+            inv_it.costo_total_c = fifo['costo_total_c']
+            inv_it.costo_lotes_json = fifo['breakdown_json']
         _deduct_pos_stock(product, qty, tono=tono_item or None)
         db.session.add(InventoryMovement(
             product_id=product.id,
@@ -408,6 +421,9 @@ def create_invoice():
             cantidad=qty,
             stock_anterior=stock_ant,
             stock_nuevo=product.stock,
+            costo_unitario_c=fifo['costo_unitario_c'],
+            costo_total_c=fifo['costo_total_c'],
+            lot_id=fifo['lot_id'],
             motivo=(f'Venta POS {numero_factura}' + (f' · {tono_item}' if tono_item else ''))[:200],
             user_id=user.id if user else None,
             fecha=sale_dt
@@ -448,6 +464,14 @@ def update_estado(id):
                         stock_ant = product.stock or 0
                         tono_item = product.extract_tone_from_line_name(item.nombre_producto)
                         product.restore_stock(item.cantidad, to_fisico=True, tono=tono_item)
+                        restore_fifo_lots(
+                            product,
+                            item.cantidad,
+                            to_fisico=True,
+                            tono=tono_item,
+                            breakdown_json=item.costo_lotes_json,
+                            fallback_costo_c=item.costo_unitario_c,
+                        )
                         db.session.add(InventoryMovement(
                             product_id=product.id,
                             tipo='anulacion',
@@ -455,6 +479,8 @@ def update_estado(id):
                             cantidad=item.cantidad,
                             stock_anterior=stock_ant,
                             stock_nuevo=product.stock,
+                            costo_unitario_c=item.costo_unitario_c,
+                            costo_total_c=item.costo_total_c,
                             motivo=(f'Anulación {invoice.numero_factura}: {motivo}' + (f' · {tono_item}' if tono_item else ''))[:200],
                             user_id=user.id if user else None
                         ))

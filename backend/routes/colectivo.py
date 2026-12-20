@@ -13,6 +13,7 @@ from routes.utils import (
     validate_full_name, validate_ni_phone, parse_sale_datetime
 )
 from routes.invoices import generar_numero_factura
+from fifo_service import consume_fifo_lots
 
 colectivo_bp = Blueprint('colectivo', __name__)
 
@@ -316,6 +317,7 @@ def registrar_venta_colectivo():
     # Validar stock exacto por tono/aroma y calcular subtotal (precios oficiales del servidor, NO manipulables por cliente)
     subtotal = 0.0
     inv_items = []
+    lineas_canon_list = []
     for (pid, tono_item), qty in lineas_detalle.items():
         product = productos_map[pid]
         st_map = product.get_stock_tonos()
@@ -336,14 +338,16 @@ def registrar_venta_colectivo():
         item_sub = round(precio * qty, 2)
         subtotal += item_sub
         nombre_linea = f'{product.nombre} ({tono_item})' if tono_item and tono_item.lower() not in product.nombre.lower() else product.nombre
-        inv_items.append(InvoiceItem(
+        inv_item = InvoiceItem(
             product_id=product.id,
             nombre_producto=nombre_linea[:200],
             cantidad=qty,
             precio_unitario=round(precio, 2),
             descuento=0,
             subtotal=item_sub,
-        ))
+        )
+        inv_items.append(inv_item)
+        lineas_canon_list.append((pid, tono_item, qty, inv_item))
     subtotal = round(subtotal, 2)
 
     # Descuento manual en caja Colectivo (soporta porcentaje % o monto fijo en C$, respetando el tope Admin)
@@ -434,12 +438,16 @@ def registrar_venta_colectivo():
     db.session.add(invoice)
     db.session.flush()
 
-    # Descontar stock priorizando tienda física (SHAP) y tono exacto
+    # Descontar stock priorizando tienda física (SHAP) y tono exacto (con consumo PEPS/FIFO)
     updated_products = []
     seen_pids = set()
-    for (pid, tono_item), qty in lineas_detalle.items():
+    for pid, tono_item, qty, inv_item in lineas_canon_list:
         product = productos_map[pid]
         stock_ant = product.stock or 0
+        fifo = consume_fifo_lots(product, qty, prefer_fisico=True, tono=tono_item or None)
+        inv_item.costo_unitario_c = fifo['costo_unitario_c']
+        inv_item.costo_total_c = fifo['costo_total_c']
+        inv_item.costo_lotes_json = fifo['breakdown_json']
         ubicacion = product.deduct_stock(qty, prefer_fisico=True, tono=tono_item or None)
         motivo_k = f'Venta Colectivo {numero_factura} ({user.nombre})' + (f' · {tono_item}' if tono_item else '')
         db.session.add(InventoryMovement(
@@ -449,6 +457,9 @@ def registrar_venta_colectivo():
             cantidad=qty,
             stock_anterior=stock_ant,
             stock_nuevo=product.stock,
+            costo_unitario_c=fifo['costo_unitario_c'],
+            costo_total_c=fifo['costo_total_c'],
+            lot_id=fifo['lot_id'],
             motivo=motivo_k[:200],
             user_id=user.id,
             fecha=sale_dt,

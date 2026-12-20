@@ -2379,6 +2379,8 @@ const api = {
   // ---- Inventario Dual ----
   inventario: {
     movimientos: (params = {}) => api.get('/inventario/movimientos' + buildQuery(params), true),
+    lotes:       (params = {}) => api.get('/inventario/lotes' + buildQuery(params), true),
+    tipoCambio:  ()            => api.get('/inventario/tipo-cambio', true),
     entrada:     (data)        => api.post('/inventario/entrada', data, true),
     salida:      (data)        => api.post('/inventario/salida', data, true),
     traslado:    (data)        => api.post('/inventario/traslado', data, true),

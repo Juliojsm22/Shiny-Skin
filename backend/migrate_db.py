@@ -10,7 +10,7 @@ from catalog_data import (
 from christmas_combos_data import CATALOG_HOLIDAY_SYNC_VERSION
 
 
-SCHEMA_MIGRATIONS_VERSION = '2026-schema-v4'
+SCHEMA_MIGRATIONS_VERSION = '2026-schema-v5'
 DATA_MIGRATIONS_VERSION = '2026-data-v11'
 
 
@@ -58,6 +58,22 @@ def run_schema_migrations() -> bool:
         ],
         'inventory_movements': [
             ('ubicacion', "VARCHAR(20) DEFAULT 'online'"),
+            ('moneda', 'VARCHAR(10)'),
+            ('costo_original', 'FLOAT'),
+            ('tipo_cambio', 'FLOAT'),
+            ('costo_unitario_c', 'FLOAT'),
+            ('costo_total_c', 'FLOAT'),
+            ('lot_id', 'INTEGER'),
+        ],
+        'order_items': [
+            ('costo_unitario_c', 'FLOAT'),
+            ('costo_total_c', 'FLOAT'),
+            ('costo_lotes_json', 'TEXT'),
+        ],
+        'invoice_items': [
+            ('costo_unitario_c', 'FLOAT'),
+            ('costo_total_c', 'FLOAT'),
+            ('costo_lotes_json', 'TEXT'),
         ],
         'orders': [
             ('client_id', 'INTEGER'),

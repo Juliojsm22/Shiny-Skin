@@ -61,6 +61,7 @@
     <!-- Pestañas -->
     <div class="admin-tabs">
       <div class="admin-tab active" id="tabBtnStock" onclick="switchInvTab('stock')">Existencias por Ubicación</div>
+      <div class="admin-tab" id="tabBtnLotes" onclick="switchInvTab('lotes')">Lotes y Costos (PEPS)</div>
       <div class="admin-tab" id="tabBtnKardex" onclick="switchInvTab('kardex')">Kardex de Movimientos</div>
       <div class="admin-tab" id="tabBtnRotacion" onclick="switchInvTab('rotacion')">Rotación y Vencimientos (HU-11)</div>
     </div>
@@ -102,7 +103,47 @@
       </div>
     </div>
 
-    <!-- TAB 2: Kardex -->
+    <!-- TAB 2: Lotes PEPS / Costos por Paquetería -->
+    <div id="tabLotes" style="display:none;">
+      <div class="actions-bar" style="flex-wrap:wrap;gap:10px;">
+        <div class="actions-bar-left" style="flex-wrap:wrap;gap:8px;">
+          <div class="search-wrapper">
+            <span class="search-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+            <input class="search-input-admin" type="text" id="lotesSearch" placeholder="Filtrar lote por producto, código, tono o paquetería..." oninput="renderLotesTable()" />
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.82rem;color:rgba(255,255,255,0.78);cursor:pointer;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,0.05);border:1px solid var(--admin-border);">
+            <input type="checkbox" id="lotesShowEmpty" onchange="loadLotes()" />
+            Mostrar lotes agotados
+          </label>
+        </div>
+        <div id="lotesSummaryPill" style="font-size:0.82rem;font-weight:700;color:#93c5fd;background:rgba(59,130,246,0.14);border:1px solid rgba(59,130,246,0.32);padding:7px 13px;border-radius:10px;">
+          Cargando lotes PEPS...
+        </div>
+      </div>
+
+      <div class="admin-card">
+        <div class="admin-table-wrapper">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Orden PEPS</th>
+                <th>Producto / Tono</th>
+                <th>Paquetería / Ref.</th>
+                <th>Tienda / Casa</th>
+                <th>Disponible</th>
+                <th>Costo Original</th>
+                <th>Costo en C$</th>
+                <th>Valor Activo</th>
+                <th>Ingreso / Venc.</th>
+              </tr>
+            </thead>
+            <tbody id="lotesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: Kardex -->
     <div id="tabKardex" style="display:none;">
       <div class="actions-bar">
         <div class="actions-bar-left">
@@ -212,8 +253,44 @@
             <label class="admin-form-label" id="cantidadLabel" for="movCantidad" style="margin:0;">Cantidad *</label>
             <button type="button" id="movQtyAllBtn" class="btn-admin-secondary" style="display:none;padding:2px 8px;font-size:0.7rem;" onclick="setMovQtyMax()">Todo</button>
           </div>
-          <input class="admin-form-control" type="number" min="0" id="movCantidad" required value="1" />
+          <input class="admin-form-control" type="number" min="0" id="movCantidad" required value="1" oninput="updateMovCostPreview()" />
         </div>
+      </div>
+
+      <!-- Costo del lote / paquetería (PEPS / FIFO en $ USD o C$ Córdobas) -->
+      <div id="movCostSection" style="display:none;margin-bottom:14px;padding:12px 13px;border-radius:12px;background:rgba(59,130,246,0.08);border:1px solid rgba(96,165,250,0.28);">
+        <div class="flex-between" style="margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+          <span style="font-size:0.77rem;font-weight:800;color:#93c5fd;text-transform:uppercase;letter-spacing:0.4px;">Costo de Paquetería / Lote (PEPS)</span>
+          <div style="display:flex;gap:5px;">
+            <button type="button" id="btnMonUsd" class="btn-admin-secondary" style="padding:3px 10px;font-size:0.74rem;font-weight:800;" onclick="setMovMoneda('USD')">$ USD</button>
+            <button type="button" id="btnMonNio" class="btn-admin-secondary" style="padding:3px 10px;font-size:0.74rem;font-weight:800;" onclick="setMovMoneda('NIO')">C$ Córdobas</button>
+          </div>
+        </div>
+        <input type="hidden" id="movMoneda" value="USD" />
+        <div class="admin-form-grid" style="gap:10px;margin-bottom:8px;">
+          <div class="admin-form-group" style="margin:0;">
+            <label class="admin-form-label" for="movModoCosto" style="font-size:0.74rem;">¿Cómo ingresas el costo?</label>
+            <select class="admin-form-control" id="movModoCosto" onchange="updateMovCostPreview()">
+              <option value="unitario">Costo por unidad (c/u)</option>
+              <option value="total">Costo total del lote</option>
+            </select>
+          </div>
+          <div class="admin-form-group" style="margin:0;">
+            <label class="admin-form-label" id="movCostoLbl" for="movCosto" style="font-size:0.74rem;">Costo unitario ($ USD)</label>
+            <input class="admin-form-control" type="number" min="0" step="0.01" id="movCosto" placeholder="Vacío = costo actual" oninput="updateMovCostPreview()" />
+          </div>
+        </div>
+        <div class="admin-form-grid" style="gap:10px;">
+          <div class="admin-form-group" id="movTcGroup" style="margin:0;">
+            <label class="admin-form-label" for="movTipoCambio" style="font-size:0.74rem;">Tipo de cambio (C$ por $1)</label>
+            <input class="admin-form-control" type="number" min="1" step="0.01" id="movTipoCambio" value="37.00" oninput="updateMovCostPreview()" />
+          </div>
+          <div class="admin-form-group" style="margin:0;">
+            <label class="admin-form-label" for="movFechaVenc" style="font-size:0.74rem;">Vencimiento del lote (opcional)</label>
+            <input class="admin-form-control" type="date" id="movFechaVenc" />
+          </div>
+        </div>
+        <div id="movCostPreview" style="margin-top:8px;padding:7px 9px;border-radius:8px;background:rgba(15,23,42,0.45);font-size:0.76rem;color:#e2e8f0;line-height:1.45;"></div>
       </div>
 
       <div class="admin-form-group" style="margin-bottom:18px;">
@@ -236,16 +313,24 @@
 renderAdminSidebar('inventario');
 
 let allProducts = [];
+let allLotes = [];
+let activeLotsCountByPid = new Map();
+let defaultTipoCambio = 37.0;
 let movSearchMatchMeta = new Map();
 let movOrigenTouched = false;
 
 async function init() {
+  try {
+    const tcRes = await api.inventario.tipoCambio();
+    if (tcRes && Number(tcRes.tipo_cambio) > 0) defaultTipoCambio = Number(tcRes.tipo_cambio);
+  } catch {}
   await refreshAll();
   if (window.location.hash === '#entrada') openMovModal('entrada');
 }
 
 async function refreshAll() {
   allProducts = await fetchProductos();
+  await loadLotes(true);
   populateProductSelect();
   renderKPIs();
   renderStockTable();
@@ -543,6 +628,85 @@ function updateMovTonoInfo(allowAutoDir = true) {
   } else {
     if (qtyAllBtn) qtyAllBtn.style.display = 'none';
   }
+  updateMovCostPreview();
+}
+
+function setMovMoneda(mon) {
+  const clean = mon === 'USD' ? 'USD' : 'NIO';
+  const hiddenEl = document.getElementById('movMoneda');
+  if (hiddenEl) hiddenEl.value = clean;
+  const bUsd = document.getElementById('btnMonUsd');
+  const bNio = document.getElementById('btnMonNio');
+  if (bUsd) {
+    bUsd.style.background = clean === 'USD' ? '#2563eb' : '';
+    bUsd.style.borderColor = clean === 'USD' ? '#60a5fa' : '';
+    bUsd.style.color = clean === 'USD' ? '#ffffff' : '';
+  }
+  if (bNio) {
+    bNio.style.background = clean === 'NIO' ? '#2563eb' : '';
+    bNio.style.borderColor = clean === 'NIO' ? '#60a5fa' : '';
+    bNio.style.color = clean === 'NIO' ? '#ffffff' : '';
+  }
+  const tcGrp = document.getElementById('movTcGroup');
+  if (tcGrp) tcGrp.style.opacity = clean === 'USD' ? '1' : '0.68';
+  updateMovCostPreview();
+}
+
+function updateMovCostPreview() {
+  const sec = document.getElementById('movCostSection');
+  const prev = document.getElementById('movCostPreview');
+  const lbl = document.getElementById('movCostoLbl');
+  if (!sec || !prev) return;
+  const mode = document.getElementById('movMode')?.value;
+  const pair = _getCurrentMovStockPair();
+
+  // Mostrar sección de costo en Entradas (y en Ajuste solo si está sumando unidades)
+  let showCost = (mode === 'entrada');
+  if (mode === 'ajuste' && pair) {
+    const ubi = document.getElementById('movUbicacion')?.value || 'fisico';
+    const curLoc = ubi === 'online' ? pair.onl : pair.fis;
+    const nextVal = parseInt(document.getElementById('movCantidad')?.value || '0') || 0;
+    showCost = nextVal > curLoc;
+  }
+  sec.style.display = showCost ? 'block' : 'none';
+  if (!showCost) return;
+
+  const moneda = document.getElementById('movMoneda')?.value || 'USD';
+  const modo = document.getElementById('movModoCosto')?.value || 'unitario';
+  const tc = Math.max(0.01, parseFloat(document.getElementById('movTipoCambio')?.value || defaultTipoCambio) || defaultTipoCambio);
+  const rawCostStr = (document.getElementById('movCosto')?.value || '').trim();
+  const sym = moneda === 'USD' ? '$' : 'C$';
+  if (lbl) {
+    lbl.textContent = modo === 'total'
+      ? `Costo total del lote (${moneda === 'USD' ? '$ USD' : 'C$'})`
+      : `Costo por unidad (${moneda === 'USD' ? '$ USD' : 'C$'})`;
+  }
+
+  let qty = parseInt(document.getElementById('movCantidad')?.value || '0') || 0;
+  if (mode === 'ajuste' && pair) {
+    const ubi = document.getElementById('movUbicacion')?.value || 'fisico';
+    qty = Math.max(0, qty - (ubi === 'online' ? pair.onl : pair.fis));
+  }
+  const curCostC = Number(pair?.p?.precio_costo || 0);
+
+  if (rawCostStr === '') {
+    prev.innerHTML = `Sin costo nuevo: el lote usará el costo actual del producto (<strong>${formatCurrency(curCostC)}</strong> / $${(curCostC / tc).toFixed(2)}).`;
+    return;
+  }
+  const rawVal = parseFloat(rawCostStr);
+  if (isNaN(rawVal) || rawVal < 0 || qty <= 0) {
+    prev.innerHTML = `<span style="color:#fca5a5;">Ingresa una cantidad y costo válidos para calcular el lote.</span>`;
+    return;
+  }
+  const unitOrig = modo === 'total' ? (rawVal / qty) : rawVal;
+  const unitC = moneda === 'USD' ? (unitOrig * tc) : unitOrig;
+  const unitUsd = moneda === 'USD' ? unitOrig : (unitOrig / tc);
+  const totC = unitC * qty;
+  const totUsd = unitUsd * qty;
+  const diffNote = curCostC > 0 && Math.abs(unitC - curCostC) >= 0.05
+    ? `<br><span style="color:#fde68a;">Tu stock previo (${pair?.tot ?? 0} uds) conservará su costo anterior de ${formatCurrency(curCostC)} y saldrá primero (PEPS).</span>`
+    : '';
+  prev.innerHTML = `<strong>Nuevo lote PEPS:</strong> ${qty} ud${qty !== 1 ? 's' : ''} × <strong>${sym} ${unitOrig.toFixed(2)}</strong> = <strong>${formatCurrency(unitC)}</strong> ($${unitUsd.toFixed(2)} c/u) · Total: <strong>${formatCurrency(totC)}</strong> ($${totUsd.toFixed(2)})${diffNote}`;
 }
 
 function renderStockTable() {
@@ -582,11 +746,15 @@ function renderStockTable() {
     const stSum = typeof getAvailableShadesSummary === 'function' ? getAvailableShadesSummary(p) : { tracked: false };
     const stChip = stSum.tracked ? ` · ${stSum.available}/${stSum.total} variantes con stock` : '';
     const codeLabel = p.codigo ? `[${p.codigo}] ` : '';
+    const lotCount = activeLotsCountByPid.get(p.id) || 0;
+    const lotBadge = lotCount > 0
+      ? ` · <a href="#" onclick="event.preventDefault();openProductLotes(${p.id})" style="color:#93c5fd;text-decoration:underline;font-weight:700;">${lotCount} lote${lotCount !== 1 ? 's' : ''} PEPS</a>`
+      : '';
     return `
       <tr>
         <td>
           <div class="table-product-name">${escapeHtml(p.nombre)}</div>
-          <div class="table-product-sku">${escapeHtml(codeLabel)}${escapeHtml(p.sku || '')} · ${escapeHtml(p.marca || '')}${stChip}</div>
+          <div class="table-product-sku">${escapeHtml(codeLabel)}${escapeHtml(p.sku || '')} · ${escapeHtml(p.marca || '')}${stChip}${lotBadge}</div>
         </td>
         <td style="font-weight:700;">${p.stock_fisico ?? p.stock} uds.</td>
         <td style="font-weight:700;">${p.stock_online ?? 0} uds.</td>
@@ -640,7 +808,10 @@ async function loadMovimientos() {
           <td>${ubiLabel}</td>
           <td>${signHtml}</td>
           <td style="font-size:0.82rem;">${m.stock_anterior ?? '—'} → <strong>${m.stock_nuevo ?? '—'}</strong></td>
-          <td style="font-size:0.82rem;">${m.motivo || '—'}</td>
+          <td style="font-size:0.82rem;">
+            <div>${escapeHtml(m.motivo || '—')}</div>
+            ${m.costo_unitario_c != null ? `<div style="font-size:0.73rem;color:#93c5fd;margin-top:2px;">Costo: ${m.moneda === 'USD' && m.costo_original != null ? `$${Number(m.costo_original).toFixed(2)} (${formatCurrency(m.costo_unitario_c)})` : formatCurrency(m.costo_unitario_c)} c/u${m.costo_total_c != null ? ` · Total: ${formatCurrency(m.costo_total_c)}` : ''}</div>` : ''}
+          </td>
           <td style="font-size:0.8rem;">${m.usuario || 'Sistema'}</td>
         </tr>`;
     }).join('');
@@ -672,13 +843,100 @@ async function loadRotacion() {
   }
 }
 
+async function loadLotes(silent = false) {
+  const showEmpty = Boolean(document.getElementById('lotesShowEmpty')?.checked);
+  try {
+    const res = await api.inventario.lotes({ solo_activos: showEmpty ? '0' : '1' });
+    if (res && Number(res.tipo_cambio_default) > 0) defaultTipoCambio = Number(res.tipo_cambio_default);
+    allLotes = res.lotes || [];
+    activeLotsCountByPid = new Map();
+    for (const l of allLotes) {
+      if (Number(l.cantidad_disponible || 0) > 0) {
+        activeLotsCountByPid.set(l.product_id, (activeLotsCountByPid.get(l.product_id) || 0) + 1);
+      }
+    }
+    const pill = document.getElementById('lotesSummaryPill');
+    if (pill) {
+      pill.textContent = `${res.total_lotes || 0} lotes · ${res.total_unidades || 0} uds · ${formatCurrency(res.valor_total_c || 0)} ($${Number(res.valor_total_usd || 0).toFixed(2)})`;
+    }
+    if (!silent) renderLotesTable();
+  } catch {
+    allLotes = [];
+    if (!silent) {
+      const tbody = document.getElementById('lotesTableBody');
+      if (tbody) tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:30px;">Conecta el servidor para consultar los lotes PEPS</td></tr>';
+    }
+  }
+}
+
+function renderLotesTable() {
+  const tbody = document.getElementById('lotesTableBody');
+  if (!tbody) return;
+  const rawQ = (document.getElementById('lotesSearch')?.value || '').trim();
+  const q = normalizeText(rawQ);
+  const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+  const list = allLotes.filter(l => {
+    if (!tokens.length) return true;
+    const hay = normalizeText(`${l.producto || ''} ${l.codigo || ''} ${l.sku || ''} ${l.tono || ''} ${l.referencia || ''}`);
+    return tokens.every(tk => hay.includes(tk));
+  });
+
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:34px;color:rgba(255,255,255,0.45);">Aún no hay lotes PEPS registrados. Al ingresar una paquetería con <strong>+ Entrada de Mercadería</strong> se crearán automáticamente aquí.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = list.map(l => {
+    const isOut = Number(l.cantidad_disponible || 0) <= 0;
+    const orderBadge = isOut
+      ? '<span class="badge" style="background:rgba(148,163,184,0.2);color:#cbd5e1;">Agotado</span>'
+      : (l.orden_fifo === 1
+        ? '<span class="badge badge-success">#1 Sale primero</span>'
+        : `<span class="badge badge-primary">#${l.orden_fifo} En cola</span>`);
+    const origTxt = l.moneda === 'USD'
+      ? `<strong>$${Number(l.costo_original || 0).toFixed(2)}</strong> <span style="font-size:0.72rem;color:rgba(255,255,255,0.55);">(TC ${Number(l.tipo_cambio || 37).toFixed(2)})</span>`
+      : `<strong>${formatCurrency(l.costo_original || 0)}</strong>`;
+    return `
+      <tr style="${isOut ? 'opacity:0.55;' : ''}">
+        <td style="white-space:nowrap;">${orderBadge}</td>
+        <td>
+          <div class="table-product-name">${escapeHtml(l.producto || '—')}${l.tono ? ` <span style="color:#fde68a;font-size:0.78rem;">(${escapeHtml(l.tono)})</span>` : ''}</div>
+          <div class="table-product-sku">${l.codigo ? `[${escapeHtml(l.codigo)}] ` : ''}${escapeHtml(l.sku || '')}${l.es_lote_inicial ? ' · Stock previo' : ''}</div>
+        </td>
+        <td style="font-size:0.82rem;">${escapeHtml(l.referencia || '—')}</td>
+        <td style="font-size:0.82rem;white-space:nowrap;">T: <strong>${l.cantidad_fisico}</strong> · C: <strong>${l.cantidad_online}</strong></td>
+        <td style="font-weight:800;white-space:nowrap;">${l.cantidad_disponible} / ${l.cantidad_inicial}</td>
+        <td style="white-space:nowrap;">${origTxt}</td>
+        <td style="font-weight:700;color:#93c5fd;white-space:nowrap;">${formatCurrency(l.costo_unitario_c)}</td>
+        <td style="white-space:nowrap;">
+          <div style="font-weight:700;color:#34d399;">${formatCurrency(l.valor_disponible_c)}</div>
+          <div style="font-size:0.72rem;color:rgba(255,255,255,0.55);">$${Number(l.valor_disponible_usd || 0).toFixed(2)}</div>
+        </td>
+        <td style="font-size:0.76rem;white-space:nowrap;">
+          <div>${formatDateTime(l.fecha_ingreso)}</div>
+          ${l.fecha_vencimiento ? `<div style="color:#fbbf24;">Vence: ${escapeHtml(l.fecha_vencimiento)}</div>` : ''}
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+function openProductLotes(pid) {
+  const p = allProducts.find(x => x.id == pid);
+  const inp = document.getElementById('lotesSearch');
+  if (inp && p) inp.value = p.codigo || p.sku || p.nombre;
+  switchInvTab('lotes');
+}
+
 function switchInvTab(tab) {
   document.getElementById('tabBtnStock').classList.toggle('active', tab === 'stock');
+  document.getElementById('tabBtnLotes').classList.toggle('active', tab === 'lotes');
   document.getElementById('tabBtnKardex').classList.toggle('active', tab === 'kardex');
   document.getElementById('tabBtnRotacion').classList.toggle('active', tab === 'rotacion');
   document.getElementById('tabStock').style.display = tab === 'stock' ? 'block' : 'none';
+  document.getElementById('tabLotes').style.display = tab === 'lotes' ? 'block' : 'none';
   document.getElementById('tabKardex').style.display = tab === 'kardex' ? 'block' : 'none';
   document.getElementById('tabRotacion').style.display = tab === 'rotacion' ? 'block' : 'none';
+  if (tab === 'lotes') loadLotes(false);
   if (tab === 'rotacion') loadRotacion();
   if (tab === 'kardex') loadMovimientos();
 }
@@ -710,6 +968,15 @@ function openMovModal(mode, prodId = null) {
   document.getElementById('movCantidad').min = mode === 'ajuste' ? 0 : 1;
   document.getElementById('movCantidad').value = mode === 'entrada' ? 5 : 1;
   document.getElementById('movMotivo').value = mode === 'traslado' ? 'Traslado entre Tienda y Casa' : '';
+  const costoEl = document.getElementById('movCosto');
+  const tcEl = document.getElementById('movTipoCambio');
+  const modoEl = document.getElementById('movModoCosto');
+  const vencEl = document.getElementById('movFechaVenc');
+  if (costoEl) costoEl.value = '';
+  if (tcEl) tcEl.value = Number(defaultTipoCambio || 37).toFixed(2);
+  if (modoEl) modoEl.value = 'unitario';
+  if (vencEl) vencEl.value = '';
+  setMovMoneda('USD');
 
   filterMovProducts(prodId);
   document.getElementById('movModal').classList.add('active');
@@ -730,11 +997,21 @@ async function submitMovimiento(e) {
   const tonoGrp = document.getElementById('movTonoGroup');
   const tono = (tonoGrp && tonoGrp.style.display !== 'none') ? document.getElementById('movTono').value : '';
 
+  const rawCosto = (document.getElementById('movCosto')?.value || '').trim();
+  const moneda = document.getElementById('movMoneda')?.value || 'USD';
+  const modo_costo = document.getElementById('movModoCosto')?.value || 'unitario';
+  const tipo_cambio = parseFloat(document.getElementById('movTipoCambio')?.value || defaultTipoCambio) || defaultTipoCambio;
+  const fecha_vencimiento = (document.getElementById('movFechaVenc')?.value || '').trim();
+  const costPayload = {
+    ...(rawCosto !== '' ? { costo: parseFloat(rawCosto), moneda, modo_costo, tipo_cambio } : { tipo_cambio }),
+    ...(fecha_vencimiento ? { fecha_vencimiento } : {}),
+  };
+
   const btn = document.getElementById('btnSubmitMov');
   btn.disabled = true;
   try {
     if (mode === 'entrada') {
-      await api.inventario.entrada({ product_id, cantidad, ubicacion, motivo, ...(tono ? { tono } : {}) });
+      await api.inventario.entrada({ product_id, cantidad, ubicacion, motivo, ...(tono ? { tono } : {}), ...costPayload });
     } else if (mode === 'salida') {
       await api.inventario.salida({ product_id, cantidad, ubicacion, motivo, ...(tono ? { tono } : {}) });
     } else if (mode === 'traslado') {
@@ -743,11 +1020,12 @@ async function submitMovimiento(e) {
       const destino = dir === 'fisico_a_online' ? 'online' : 'fisico';
       await api.inventario.traslado({ product_id, cantidad, origen, destino, motivo, ...(tono ? { tono } : {}) });
     } else if (mode === 'ajuste') {
-      await api.inventario.ajuste({ product_id, stock_nuevo: cantidad, ubicacion, motivo, ...(tono ? { tono } : {}) });
+      await api.inventario.ajuste({ product_id, stock_nuevo: cantidad, ubicacion, motivo, ...(tono ? { tono } : {}), ...costPayload });
     }
-    showToast('Inventario actualizado y registrado en Kardex', 'success');
+    showToast('Inventario y lotes PEPS actualizados', 'success');
     closeMovModal();
     await refreshAll();
+    if (document.getElementById('tabLotes')?.style.display === 'block') renderLotesTable();
   } catch (err) {
     showToast(err.message || 'No se pudo procesar el movimiento', 'error');
   } finally {

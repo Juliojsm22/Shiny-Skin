@@ -15,6 +15,7 @@ from routes.loyalty import (
 )
 from events import order_event_bus
 from push_service import notify_new_pending_order_async
+from fifo_service import consume_fifo_lots, restore_fifo_lots
 from datetime import datetime
 import json
 import queue
@@ -269,19 +270,22 @@ def create_order():
 
     subtotal = 0.0
     order_items = []
+    order_items_by_key = {}
     for (pid, tono_item), qty in lineas_detalle.items():
         product = productos_map[pid]
         precio = product.precio_final
         item_sub = round(precio * qty, 2)
         subtotal += item_sub
         nombre_linea = f'{product.nombre} ({tono_item})' if tono_item and tono_item.lower() not in product.nombre.lower() else product.nombre
-        order_items.append(OrderItem(
+        ord_it = OrderItem(
             product_id=product.id,
             nombre_producto=nombre_linea[:200],
             cantidad=qty,
             precio_unitario=precio,
             subtotal=item_sub
-        ))
+        )
+        order_items.append(ord_it)
+        order_items_by_key[(pid, tono_item)] = ord_it
     subtotal = round(subtotal, 2)
 
     canal_raw = (data.get('canal') or 'web').strip().lower()
@@ -480,10 +484,16 @@ def create_order():
             fecha=now_ts,
         )
 
-    # Descontar stock (por tono/aroma si aplica) y registrar kardex
+    # Descontar stock (por tono/aroma y lotes PEPS) y registrar kardex
     for (pid, tono_item), qty in lineas_detalle.items():
         product = productos_map[pid]
         stock_ant = product.stock or 0
+        fifo = consume_fifo_lots(product, qty, prefer_fisico=(canal == 'tienda_fisica'), tono=tono_item or None)
+        ord_it = order_items_by_key.get((pid, tono_item))
+        if ord_it is not None:
+            ord_it.costo_unitario_c = fifo['costo_unitario_c']
+            ord_it.costo_total_c = fifo['costo_total_c']
+            ord_it.costo_lotes_json = fifo['breakdown_json']
         ubicacion = _deduct_stock(product, qty, canal, tono=tono_item or None)
         motivo_k = f'Pedido {numero_pedido} ({canal})' + (f' · {tono_item}' if tono_item else '')
         db.session.add(InventoryMovement(
@@ -493,6 +503,9 @@ def create_order():
             cantidad=qty,
             stock_anterior=stock_ant,
             stock_nuevo=product.stock,
+            costo_unitario_c=fifo['costo_unitario_c'],
+            costo_total_c=fifo['costo_total_c'],
+            lot_id=fifo['lot_id'],
             motivo=motivo_k[:200],
             user_id=user.id if user else None,
             fecha=now_ts
@@ -601,6 +614,14 @@ def update_estado(id):
                     stock_ant = product.stock or 0
                     tono_item = product.extract_tone_from_line_name(item.nombre_producto)
                     ubicacion = _restore_stock(product, item.cantidad, order.canal, tono=tono_item)
+                    restore_fifo_lots(
+                        product,
+                        item.cantidad,
+                        to_fisico=(order.canal == 'tienda_fisica'),
+                        tono=tono_item,
+                        breakdown_json=item.costo_lotes_json,
+                        fallback_costo_c=item.costo_unitario_c,
+                    )
                     db.session.add(InventoryMovement(
                         product_id=product.id,
                         tipo='anulacion',
@@ -608,6 +629,8 @@ def update_estado(id):
                         cantidad=item.cantidad,
                         stock_anterior=stock_ant,
                         stock_nuevo=product.stock,
+                        costo_unitario_c=item.costo_unitario_c,
+                        costo_total_c=item.costo_total_c,
                         motivo=(f'Cancelación de pedido {order.numero_pedido}' + (f' · {tono_item}' if tono_item else ''))[:200],
                         user_id=user.id if user else None,
                         fecha=now_ts
@@ -673,6 +696,10 @@ def update_estado(id):
                 product = db.session.get(Product, item.product_id)
                 stock_ant = product.stock or 0
                 tono_item = product.extract_tone_from_line_name(item.nombre_producto)
+                fifo = consume_fifo_lots(product, item.cantidad, prefer_fisico=(order.canal == 'tienda_fisica'), tono=tono_item)
+                item.costo_unitario_c = fifo['costo_unitario_c']
+                item.costo_total_c = fifo['costo_total_c']
+                item.costo_lotes_json = fifo['breakdown_json']
                 ubicacion = _deduct_stock(product, item.cantidad, order.canal, tono=tono_item)
                 db.session.add(InventoryMovement(
                     product_id=product.id,
@@ -681,6 +708,9 @@ def update_estado(id):
                     cantidad=item.cantidad,
                     stock_anterior=stock_ant,
                     stock_nuevo=product.stock,
+                    costo_unitario_c=fifo['costo_unitario_c'],
+                    costo_total_c=fifo['costo_total_c'],
+                    lot_id=fifo['lot_id'],
                     motivo=(f'Reactivación de pedido {order.numero_pedido}' + (f' · {tono_item}' if tono_item else ''))[:200],
                     user_id=user.id if user else None,
                     fecha=now_ts

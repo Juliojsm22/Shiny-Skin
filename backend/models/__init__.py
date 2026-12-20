@@ -486,6 +486,74 @@ class Product(db.Model):
         }
 
 
+class InventoryLot(db.Model):
+    """Lote PEPS (FIFO) de entrada de inventario con costo exacto en C$ y USD."""
+    __tablename__ = 'inventory_lots'
+    id = db.Column(db.Integer, primary_key=True)
+    product_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=False, index=True)
+    tono = db.Column(db.String(80), nullable=True, index=True)
+    cantidad_inicial = db.Column(db.Integer, nullable=False, default=0)
+    cantidad_disponible = db.Column(db.Integer, nullable=False, default=0)
+    cantidad_fisico = db.Column(db.Integer, nullable=False, default=0)
+    cantidad_online = db.Column(db.Integer, nullable=False, default=0)
+    moneda = db.Column(db.String(10), nullable=False, default='NIO')  # NIO, USD
+    costo_original = db.Column(db.Float, nullable=False, default=0.0)  # Costo unitario en moneda original
+    tipo_cambio = db.Column(db.Float, nullable=False, default=37.0)
+    costo_unitario_c = db.Column(db.Float, nullable=False, default=0.0)
+    costo_unitario_usd = db.Column(db.Float, nullable=False, default=0.0)
+    referencia = db.Column(db.String(120), nullable=True)
+    fecha_vencimiento = db.Column(db.String(20), nullable=True)
+    fecha_ingreso = db.Column(db.DateTime, default=ni_now, index=True)
+    es_lote_inicial = db.Column(db.Boolean, default=False)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    notas = db.Column(db.String(200), nullable=True)
+
+    producto = db.relationship('Product', backref=db.backref('lotes', lazy=True))
+    usuario = db.relationship('User')
+
+    def sync_disponible(self):
+        self.cantidad_fisico = max(0, int(self.cantidad_fisico or 0))
+        self.cantidad_online = max(0, int(self.cantidad_online or 0))
+        self.cantidad_disponible = self.cantidad_fisico + self.cantidad_online
+
+    def to_dict(self):
+        disp = max(0, int(self.cantidad_disponible or 0))
+        fis = max(0, int(self.cantidad_fisico or 0))
+        onl = max(0, int(self.cantidad_online or 0))
+        cu_c = round(float(self.costo_unitario_c or 0.0), 4)
+        cu_u = round(float(self.costo_unitario_usd or 0.0), 4)
+        p = self.producto
+        codigo = None
+        if p:
+            codigo = p.resolve_tone_code(self.tono) if self.tono else (p.codigo or p.sku)
+        return {
+            'id': self.id,
+            'product_id': self.product_id,
+            'producto': p.nombre if p else f'Producto #{self.product_id}',
+            'sku': p.sku if p else None,
+            'codigo': codigo,
+            'tamano': p.tamano if p else None,
+            'tono': self.tono or None,
+            'cantidad_inicial': int(self.cantidad_inicial or 0),
+            'cantidad_disponible': disp,
+            'cantidad_fisico': fis,
+            'cantidad_online': onl,
+            'moneda': (self.moneda or 'NIO').upper(),
+            'costo_original': round(float(self.costo_original or 0.0), 4),
+            'tipo_cambio': round(float(self.tipo_cambio or 37.0), 4),
+            'costo_unitario_c': round(cu_c, 2),
+            'costo_unitario_usd': round(cu_u, 4),
+            'valor_disponible_c': round(disp * cu_c, 2),
+            'valor_disponible_usd': round(disp * cu_u, 2),
+            'referencia': self.referencia or '',
+            'fecha_vencimiento': self.fecha_vencimiento or None,
+            'fecha_ingreso': self.fecha_ingreso.isoformat() if self.fecha_ingreso else None,
+            'es_lote_inicial': bool(self.es_lote_inicial),
+            'usuario': self.usuario.nombre if self.usuario else 'Sistema',
+            'notas': self.notas or '',
+        }
+
+
 class InventoryMovement(db.Model):
     __tablename__ = 'inventory_movements'
     id = db.Column(db.Integer, primary_key=True)
@@ -495,6 +563,12 @@ class InventoryMovement(db.Model):
     cantidad = db.Column(db.Integer, nullable=False)
     stock_anterior = db.Column(db.Integer)
     stock_nuevo = db.Column(db.Integer)
+    moneda = db.Column(db.String(10), nullable=True)
+    costo_original = db.Column(db.Float, nullable=True)
+    tipo_cambio = db.Column(db.Float, nullable=True)
+    costo_unitario_c = db.Column(db.Float, nullable=True)
+    costo_total_c = db.Column(db.Float, nullable=True)
+    lot_id = db.Column(db.Integer, nullable=True)
     motivo = db.Column(db.String(200))
     user_id = db.Column(db.Integer, db.ForeignKey('users.id'))
     fecha = db.Column(db.DateTime, default=ni_now)
@@ -511,6 +585,12 @@ class InventoryMovement(db.Model):
             'cantidad': self.cantidad,
             'stock_anterior': self.stock_anterior,
             'stock_nuevo': self.stock_nuevo,
+            'moneda': self.moneda,
+            'costo_original': round(float(self.costo_original), 4) if self.costo_original is not None else None,
+            'tipo_cambio': round(float(self.tipo_cambio), 4) if self.tipo_cambio is not None else None,
+            'costo_unitario_c': round(float(self.costo_unitario_c), 2) if self.costo_unitario_c is not None else None,
+            'costo_total_c': round(float(self.costo_total_c), 2) if self.costo_total_c is not None else None,
+            'lot_id': self.lot_id,
             'motivo': self.motivo,
             'usuario': self.usuario.nombre if self.usuario else 'Sistema',
             'fecha': self.fecha.isoformat() if self.fecha else None
@@ -650,6 +730,9 @@ class OrderItem(db.Model):
     cantidad = db.Column(db.Integer, nullable=False)
     precio_unitario = db.Column(db.Float, nullable=False)
     subtotal = db.Column(db.Float, nullable=False)
+    costo_unitario_c = db.Column(db.Float, nullable=True)
+    costo_total_c = db.Column(db.Float, nullable=True)
+    costo_lotes_json = db.Column(db.Text, nullable=True)
     product = db.relationship('Product')
 
     def to_dict(self):
@@ -660,7 +743,9 @@ class OrderItem(db.Model):
             'sku': self.product.sku if self.product else None,
             'cantidad': self.cantidad,
             'precio_unitario': round(float(self.precio_unitario or 0), 2),
-            'subtotal': round(float(self.subtotal or 0), 2)
+            'subtotal': round(float(self.subtotal or 0), 2),
+            'costo_unitario_c': round(float(self.costo_unitario_c), 2) if self.costo_unitario_c is not None else None,
+            'costo_total_c': round(float(self.costo_total_c), 2) if self.costo_total_c is not None else None,
         }
 
 
@@ -762,6 +847,9 @@ class InvoiceItem(db.Model):
     precio_unitario = db.Column(db.Float, nullable=False, default=0)
     descuento = db.Column(db.Float, default=0)
     subtotal = db.Column(db.Float, nullable=False, default=0)
+    costo_unitario_c = db.Column(db.Float, nullable=True)
+    costo_total_c = db.Column(db.Float, nullable=True)
+    costo_lotes_json = db.Column(db.Text, nullable=True)
     product = db.relationship('Product')
 
     def to_dict(self):
@@ -773,7 +861,9 @@ class InvoiceItem(db.Model):
             'cantidad': self.cantidad,
             'precio_unitario': round(float(self.precio_unitario or 0), 2),
             'descuento': round(float(self.descuento or 0), 2),
-            'subtotal': round(float(self.subtotal or 0), 2)
+            'subtotal': round(float(self.subtotal or 0), 2),
+            'costo_unitario_c': round(float(self.costo_unitario_c), 2) if self.costo_unitario_c is not None else None,
+            'costo_total_c': round(float(self.costo_total_c), 2) if self.costo_total_c is not None else None,
         }
 
 
