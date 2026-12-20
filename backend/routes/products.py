@@ -5,8 +5,9 @@ import uuid
 from werkzeug.utils import secure_filename
 from flask import Blueprint, jsonify, request
 from sqlalchemy import func
-from models import db, Product, Category, Brand, InventoryMovement, Order, OrderItem, Invoice, InvoiceItem, UploadedMedia
+from models import db, Product, Category, Brand, InventoryLot, InventoryMovement, Order, OrderItem, Invoice, InvoiceItem, UploadedMedia, ni_now
 from routes.utils import strip_accents, staff_required, admin_required, get_current_user_obj
+from fifo_service import normalize_currency, get_default_exchange_rate
 from christmas_combos_data import COMBO_LIVE_OPTION_SPECS
 
 products_bp = Blueprint('products', __name__)
@@ -455,13 +456,23 @@ def create_product():
 
     try:
         precio_venta = float(data.get('precio_venta') or 0)
-        precio_costo = float(data.get('precio_costo') or 0)
+        costo_moneda = normalize_currency(data.get('costo_moneda') or data.get('moneda') or 'NIO')
+        tipo_cambio = float(data.get('tipo_cambio') or 0) or get_default_exchange_rate()
+        if tipo_cambio <= 0:
+            tipo_cambio = get_default_exchange_rate()
+        raw_costo_orig = data.get('costo_original')
+        if costo_moneda == 'USD' and raw_costo_orig not in (None, ''):
+            costo_original = float(raw_costo_orig)
+            precio_costo = round(costo_original * tipo_cambio, 2)
+        else:
+            precio_costo = float(data.get('precio_costo') or 0)
+            costo_original = round(precio_costo / tipo_cambio, 4) if costo_moneda == 'USD' else round(precio_costo, 4)
         descuento = float(data.get('descuento') or 0)
         stock_minimo = int(float(data.get('stock_minimo') or 5))
     except ValueError:
         return jsonify({'error': 'Verifica que los precios, descuento y stock sean valores numéricos válidos.'}), 400
 
-    if precio_venta < 0 or precio_costo < 0 or not (0 <= descuento <= 100):
+    if precio_venta < 0 or precio_costo < 0 or costo_original < 0 or not (0 <= descuento <= 100):
         return jsonify({'error': 'Los precios deben ser positivos y el descuento entre 0% y 100%.'}), 400
 
     # Manejo de stock unificado (con compatibilidad si se envían stock_fisico/stock_online)
@@ -526,6 +537,59 @@ def create_product():
 
     user = get_current_user_obj()
     if product.stock > 0:
+        costo_u_usd = round(costo_original, 4) if costo_moneda == 'USD' else round(precio_costo / tipo_cambio, 4)
+        first_lot_id = None
+        st_saved = product.get_stock_tonos()
+        if st_saved:
+            for tone_k, tinfo in st_saved.items():
+                tf = max(0, int(tinfo.get('fisico') or 0))
+                to = max(0, int(tinfo.get('online') or 0))
+                if tf + to > 0:
+                    lot = InventoryLot(
+                        product_id=product.id,
+                        tono=tone_k,
+                        cantidad_inicial=tf + to,
+                        cantidad_disponible=tf + to,
+                        cantidad_fisico=tf,
+                        cantidad_online=to,
+                        moneda=costo_moneda,
+                        costo_original=round(costo_original, 4),
+                        tipo_cambio=round(tipo_cambio, 4),
+                        costo_unitario_c=round(precio_costo, 4),
+                        costo_unitario_usd=costo_u_usd,
+                        referencia='Inventario inicial al registrar producto',
+                        fecha_vencimiento=product.fecha_vencimiento or None,
+                        fecha_ingreso=ni_now(),
+                        es_lote_inicial=True,
+                        user_id=user.id if user else None,
+                    )
+                    db.session.add(lot)
+                    db.session.flush()
+                    if first_lot_id is None:
+                        first_lot_id = lot.id
+        else:
+            lot = InventoryLot(
+                product_id=product.id,
+                tono=None,
+                cantidad_inicial=product.stock,
+                cantidad_disponible=product.stock,
+                cantidad_fisico=stock_fisico,
+                cantidad_online=stock_online,
+                moneda=costo_moneda,
+                costo_original=round(costo_original, 4),
+                tipo_cambio=round(tipo_cambio, 4),
+                costo_unitario_c=round(precio_costo, 4),
+                costo_unitario_usd=costo_u_usd,
+                referencia='Inventario inicial al registrar producto',
+                fecha_vencimiento=product.fecha_vencimiento or None,
+                fecha_ingreso=ni_now(),
+                es_lote_inicial=True,
+                user_id=user.id if user else None,
+            )
+            db.session.add(lot)
+            db.session.flush()
+            first_lot_id = lot.id
+
         db.session.add(InventoryMovement(
             product_id=product.id,
             tipo='entrada',
@@ -533,6 +597,12 @@ def create_product():
             cantidad=product.stock,
             stock_anterior=0,
             stock_nuevo=product.stock,
+            moneda=costo_moneda,
+            costo_original=round(costo_original, 4),
+            tipo_cambio=round(tipo_cambio, 4),
+            costo_unitario_c=round(precio_costo, 4),
+            costo_total_c=round(precio_costo * product.stock, 2),
+            lot_id=first_lot_id,
             motivo=f'Inventario inicial al registrar producto (Tienda: {stock_fisico}, Casa: {stock_online})',
             user_id=user.id if user else None
         ))
@@ -579,6 +649,16 @@ def update_product(id):
             setattr(product, str_field, val or None)
 
     try:
+        costo_moneda_upd = normalize_currency(data.get('costo_moneda') or data.get('moneda') or 'NIO')
+        if costo_moneda_upd == 'USD' and data.get('costo_original') not in ('', None):
+            tc_upd = float(data.get('tipo_cambio') or 0) or get_default_exchange_rate()
+            if tc_upd <= 0:
+                tc_upd = get_default_exchange_rate()
+            orig_u = float(data.get('costo_original'))
+            if orig_u < 0:
+                return jsonify({'error': 'Los precios deben ser valores positivos.'}), 400
+            data['precio_costo'] = round(orig_u * tc_upd, 2)
+
         for num_field in ('precio_costo', 'precio_venta', 'descuento', 'porcentaje_ganancia'):
             if num_field in data and data[num_field] not in ('', None):
                 val = float(data[num_field])

@@ -126,12 +126,23 @@
 
         <!-- Calculadora de Precio Sugerido (FRQ-0012 / HU-12) -->
         <div class="admin-form-full" style="background:rgba(188,210,233,0.06);border:1px solid var(--admin-border);border-radius:var(--radius-md);padding:14px;">
-          <div style="font-size:0.76rem;font-weight:700;color:var(--color-brand-pastel);margin-bottom:10px;text-transform:uppercase;letter-spacing:0.6px;">
-            Calculadora de Costo, Margen y Precio de Venta (C$)
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <div style="font-size:0.76rem;font-weight:700;color:var(--color-brand-pastel);text-transform:uppercase;letter-spacing:0.6px;">
+              Calculadora de Costo ($ / C$), Margen y Precio de Venta
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <button type="button" id="btnProdMonUsd" class="btn-admin-secondary" style="padding:3px 10px;font-size:0.74rem;font-weight:800;" onclick="setProdCostoMoneda('USD', true)">$ USD</button>
+              <button type="button" id="btnProdMonNio" class="btn-admin-secondary" style="padding:3px 10px;font-size:0.74rem;font-weight:800;" onclick="setProdCostoMoneda('NIO', true)">C$ Córdobas</button>
+              <label id="prodTcWrap" style="display:inline-flex;align-items:center;gap:4px;font-size:0.72rem;color:rgba(255,255,255,0.75);margin-left:4px;">
+                TC:
+                <input class="admin-form-control" type="number" step="0.01" min="1" id="fTipoCambio" value="37.00" oninput="onProdTcChange()" style="width:74px;padding:3px 7px;font-size:0.76rem;font-weight:700;" />
+              </label>
+            </div>
           </div>
+          <input type="hidden" id="fCostoMoneda" value="NIO" />
           <div class="price-calc-grid">
             <div class="admin-form-group">
-              <label class="admin-form-label">Costo (C$) *</label>
+              <label class="admin-form-label" id="fCostoLabel">Costo (C$) *</label>
               <input class="admin-form-control" type="number" step="0.01" min="0" id="fCosto" required oninput="calcSuggestedFromMargin()" />
             </div>
             <div class="admin-form-group">
@@ -139,7 +150,7 @@
               <input class="admin-form-control" type="number" step="0.1" min="0" id="fMargen" value="75" oninput="calcSuggestedFromMargin()" />
             </div>
             <div class="admin-form-group">
-              <label class="admin-form-label">Precio Venta *</label>
+              <label class="admin-form-label">Precio Venta (C$) *</label>
               <input class="admin-form-control" type="number" step="0.01" min="0.01" id="fVenta" required oninput="calcMarginFromSale()" />
             </div>
             <div class="admin-form-group">
@@ -147,7 +158,7 @@
               <input class="admin-form-control" type="number" step="1" min="0" max="95" id="fDescuento" value="0" oninput="updateFinalPriceHint()" />
             </div>
           </div>
-          <div style="font-size:0.78rem;color:#34d399;margin-top:8px;" id="pricePreviewHint">Precio final al público: C$ 0.00</div>
+          <div style="font-size:0.78rem;color:#34d399;margin-top:8px;line-height:1.45;" id="pricePreviewHint">Precio final al público: C$ 0.00</div>
         </div>
 
         <!-- Stock Dual Tienda + Casa (FRQ-0009) -->
@@ -226,10 +237,15 @@ renderAdminSidebar('productos');
 let allProducts = [];
 let categoriesList = [];
 let brandsList = [];
+let defaultProdTipoCambio = 37.0;
 
 async function init() {
   try { categoriesList = await api.productos.categorias(); } catch { categoriesList = []; }
   try { brandsList = await api.productos.marcas(); } catch { brandsList = []; }
+  try {
+    const tcRes = await api.inventario.tipoCambio();
+    if (tcRes && Number(tcRes.tipo_cambio) > 0) defaultProdTipoCambio = Number(tcRes.tipo_cambio);
+  } catch {}
 
   const catSel = document.getElementById('filterCat');
   const subcats = categoriesList.filter(c => c.parent_id !== null);
@@ -331,8 +347,68 @@ function renderTable() {
   }).join('');
 }
 
+function getProdTipoCambio() {
+  const v = parseFloat(document.getElementById('fTipoCambio')?.value || defaultProdTipoCambio);
+  return (v && v > 0) ? v : defaultProdTipoCambio;
+}
+
+function getProdCostInCordobas() {
+  const raw = parseFloat(document.getElementById('fCosto')?.value) || 0;
+  const mon = document.getElementById('fCostoMoneda')?.value || 'NIO';
+  return mon === 'USD' ? (raw * getProdTipoCambio()) : raw;
+}
+
+function setProdCostoMoneda(mon, convertExisting = false) {
+  const next = mon === 'USD' ? 'USD' : 'NIO';
+  const hiddenEl = document.getElementById('fCostoMoneda');
+  const prev = hiddenEl ? hiddenEl.value : 'NIO';
+  const costoEl = document.getElementById('fCosto');
+  const tc = getProdTipoCambio();
+
+  if (convertExisting && costoEl && prev !== next) {
+    const rawStr = (costoEl.value || '').trim();
+    if (rawStr !== '') {
+      const val = parseFloat(rawStr);
+      if (!isNaN(val) && val >= 0) {
+        costoEl.value = next === 'USD' ? (val / tc).toFixed(2) : (val * tc).toFixed(2);
+      }
+    }
+  }
+  if (hiddenEl) hiddenEl.value = next;
+
+  const lbl = document.getElementById('fCostoLabel');
+  if (lbl) lbl.textContent = next === 'USD' ? 'Costo ($ USD) *' : 'Costo (C$) *';
+
+  const bUsd = document.getElementById('btnProdMonUsd');
+  const bNio = document.getElementById('btnProdMonNio');
+  if (bUsd) {
+    bUsd.style.background = next === 'USD' ? '#2563eb' : '';
+    bUsd.style.borderColor = next === 'USD' ? '#60a5fa' : '';
+    bUsd.style.color = next === 'USD' ? '#ffffff' : '';
+  }
+  if (bNio) {
+    bNio.style.background = next === 'NIO' ? '#2563eb' : '';
+    bNio.style.borderColor = next === 'NIO' ? '#60a5fa' : '';
+    bNio.style.color = next === 'NIO' ? '#ffffff' : '';
+  }
+  const tcWrap = document.getElementById('prodTcWrap');
+  if (tcWrap) tcWrap.style.opacity = next === 'USD' ? '1' : '0.68';
+
+  updateFinalPriceHint();
+}
+
+function onProdTcChange() {
+  if ((document.getElementById('fCostoMoneda')?.value || 'NIO') === 'USD') {
+    const isEdit = Boolean(document.getElementById('prodId')?.value);
+    if (isEdit) calcMarginFromSale();
+    else calcSuggestedFromMargin();
+  } else {
+    updateFinalPriceHint();
+  }
+}
+
 function calcSuggestedFromMargin() {
-  const costo = parseFloat(document.getElementById('fCosto').value) || 0;
+  const costo = getProdCostInCordobas();
   const margen = parseFloat(document.getElementById('fMargen').value) || 0;
   if (costo > 0) {
     document.getElementById('fVenta').value = (costo * (1 + margen / 100)).toFixed(2);
@@ -341,7 +417,7 @@ function calcSuggestedFromMargin() {
 }
 
 function calcMarginFromSale() {
-  const costo = parseFloat(document.getElementById('fCosto').value) || 0;
+  const costo = getProdCostInCordobas();
   const venta = parseFloat(document.getElementById('fVenta').value) || 0;
   if (costo > 0 && venta > 0) {
     document.getElementById('fMargen').value = (((venta - costo) / costo) * 100).toFixed(1);
@@ -350,13 +426,19 @@ function calcMarginFromSale() {
 }
 
 function updateFinalPriceHint() {
-  const costo = parseFloat(document.getElementById('fCosto').value) || 0;
+  const costoC = getProdCostInCordobas();
+  const tc = getProdTipoCambio();
+  const costoUsd = tc > 0 ? (costoC / tc) : 0;
+  const mon = document.getElementById('fCostoMoneda')?.value || 'NIO';
   const venta = parseFloat(document.getElementById('fVenta').value) || 0;
   const desc = parseFloat(document.getElementById('fDescuento').value) || 0;
   const finalP = venta * (1 - desc / 100);
-  const utilidad = finalP - costo;
+  const utilidad = finalP - costoC;
+  const costSummary = mon === 'USD'
+    ? `Costo: $${(parseFloat(document.getElementById('fCosto').value) || 0).toFixed(2)} = ${formatCurrency(costoC)} (TC ${tc.toFixed(2)}) · `
+    : `Costo: ${formatCurrency(costoC)} ($${costoUsd.toFixed(2)}) · `;
   document.getElementById('pricePreviewHint').textContent =
-    `Precio final al cliente: ${formatCurrency(finalP)} · Utilidad unitaria estimada: ${formatCurrency(utilidad)}`;
+    `${costSummary}Precio final: ${formatCurrency(finalP)} · Utilidad estimada: ${formatCurrency(utilidad)}`;
 }
 
 function updateTotalStockHint() {
@@ -471,7 +553,11 @@ function openModal(prod = null) {
   document.getElementById('fImagenFile').value = '';
   const img = document.getElementById('imgPreview');
 
+  const tcInput = document.getElementById('fTipoCambio');
+  if (tcInput) tcInput.value = Number(defaultProdTipoCambio || 37).toFixed(2);
+
   if (prod) {
+    setProdCostoMoneda('NIO', false);
     document.getElementById('modalTitle').textContent = 'Editar Producto';
     document.getElementById('prodId').value = prod.id;
     document.getElementById('fNombre').value = prod.nombre || '';
@@ -501,6 +587,7 @@ function openModal(prod = null) {
     if (prod.imagen_url) { img.src = resolveImageUrl(prod.imagen_url); img.style.display = 'block'; }
     else img.style.display = 'none';
   } else {
+    setProdCostoMoneda('USD', false);
     document.getElementById('modalTitle').textContent = 'Registrar Nuevo Producto';
     document.getElementById('prodId').value = '';
     document.getElementById('fCodigo').value = '';
@@ -530,6 +617,11 @@ async function saveProduct(e) {
   const id = document.getElementById('prodId').value;
   const file = document.getElementById('fImagenFile').files[0];
 
+  const costoMoneda = document.getElementById('fCostoMoneda')?.value || 'NIO';
+  const costoOriginal = parseFloat(document.getElementById('fCosto').value) || 0;
+  const tipoCambio = getProdTipoCambio();
+  const precioCostoC = Math.round(getProdCostInCordobas() * 100) / 100;
+
   const payload = {
     nombre: document.getElementById('fNombre').value.trim(),
     codigo: document.getElementById('fCodigo').value.trim().toUpperCase(),
@@ -539,7 +631,10 @@ async function saveProduct(e) {
     linea: document.getElementById('fLinea').value,
     tamano: document.getElementById('fTamano').value.trim(),
     tono: document.getElementById('fTono').value.trim(),
-    precio_costo: parseFloat(document.getElementById('fCosto').value) || 0,
+    precio_costo: precioCostoC,
+    costo_moneda: costoMoneda,
+    costo_original: costoOriginal,
+    tipo_cambio: tipoCambio,
     porcentaje_ganancia: parseFloat(document.getElementById('fMargen').value) || 0,
     precio_venta: parseFloat(document.getElementById('fVenta').value) || 0,
     descuento: parseFloat(document.getElementById('fDescuento').value) || 0,
