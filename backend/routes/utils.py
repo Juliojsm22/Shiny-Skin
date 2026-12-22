@@ -295,3 +295,86 @@ def upsert_client(nombre: str, telefono: str = None, email: str = None, direccio
         db.session.add(client)
         db.session.flush()
     return client
+
+
+def matches_sale_search(
+    raw_query: str,
+    numero: str = '',
+    nombre_cliente: str = '',
+    telefono: str = '',
+    notas: str = '',
+    items=None,
+    extra_ref: str = '',
+) -> bool:
+    """
+    Coincidencia inteligente para buscar facturas o pedidos por:
+      - N.° de factura / pedido, nombre o teléfono del cliente, notas
+      - Código oficial del producto/tono (SS###, LM###, respetando el tono exacto vendido)
+      - SKU (ej. SKN-S14-012, NAV-CMB-001) o nombre/marca/tono del producto
+    """
+    raw = (raw_query or '').strip()
+    if not raw:
+        return True
+    q_norm = strip_accents(raw)
+    code_norm = re.sub(r'[\s\-_]+', '', q_norm).upper()
+    tokens = [t for t in q_norm.split() if t]
+
+    header_bits = [
+        strip_accents(numero or ''),
+        strip_accents(extra_ref or ''),
+        strip_accents(nombre_cliente or ''),
+        strip_accents(telefono or ''),
+        strip_accents(notas or ''),
+    ]
+    header_hay = ' '.join(b for b in header_bits if b)
+    if q_norm in header_hay:
+        return True
+    if code_norm:
+        for ref_s in (numero, extra_ref, telefono):
+            ref_code = re.sub(r'[\s\-_]+', '', str(ref_s or '')).upper()
+            if ref_code and code_norm in ref_code:
+                return True
+
+    all_hay_parts = [header_hay]
+    for it in (items or []):
+        it_name = strip_accents(getattr(it, 'nombre_producto', '') or '')
+        if it_name:
+            if q_norm in it_name:
+                return True
+            all_hay_parts.append(it_name)
+        prod = getattr(it, 'product', None)
+        if prod:
+            p_name = strip_accents(prod.nombre or '')
+            p_brand = strip_accents(prod.marca.nombre) if getattr(prod, 'marca', None) else ''
+            p_sku = str(prod.sku or '').strip().upper()
+            item_code = prod.resolve_line_item_code(getattr(it, 'nombre_producto', '') or '')
+
+            if p_name and q_norm in p_name:
+                return True
+            if p_sku:
+                sku_clean = re.sub(r'[\s\-_]+', '', p_sku)
+                if code_norm and code_norm in sku_clean:
+                    return True
+                all_hay_parts.append(p_sku.lower())
+            if item_code:
+                ic_clean = re.sub(r'[\s\-_]+', '', item_code).upper()
+                if code_norm and code_norm in ic_clean:
+                    return True
+                all_hay_parts.append(item_code.lower())
+            else:
+                # Respaldo solo si el ítem no tiene tono específico resuelto
+                for c in prod.get_all_codes():
+                    c_clean = re.sub(r'[\s\-_]+', '', c).upper()
+                    if code_norm and code_norm in c_clean:
+                        return True
+                    all_hay_parts.append(c.lower())
+            if p_name:
+                all_hay_parts.append(p_name)
+            if p_brand:
+                all_hay_parts.append(p_brand)
+
+    if len(tokens) >= 2 and not re.match(r'^(?:ss|lm|nav)\s*[-]?\s*\d+$', q_norm):
+        full_hay = ' '.join(all_hay_parts)
+        if all(tk in full_hay for tk in tokens):
+            return True
+    return False

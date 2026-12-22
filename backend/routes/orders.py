@@ -7,7 +7,8 @@ from models import (
 from routes.utils import (
     get_current_user_obj, get_staff_from_request_or_query, is_staff_request,
     staff_required, admin_required, upsert_client, now_ni, now_ni_naive,
-    validate_full_name, validate_ni_phone, parse_sale_datetime
+    validate_full_name, validate_ni_phone, parse_sale_datetime,
+    matches_sale_search
 )
 from routes.loyalty import (
     get_or_create_loyalty_config, find_customer_user,
@@ -79,13 +80,6 @@ def get_orders():
         query = query.filter_by(estado=estado)
     if canal:
         query = query.filter_by(canal=canal)
-    if q:
-        like_q = f'%{q}%'
-        query = query.filter(or_(
-            Order.numero_pedido.ilike(like_q),
-            Order.nombre_cliente.ilike(like_q),
-            Order.telefono_cliente.ilike(like_q)
-        ))
     if fecha_desde:
         try:
             dt_desde = datetime.strptime(fecha_desde, '%Y-%m-%d')
@@ -100,6 +94,19 @@ def get_orders():
             pass
 
     orders = query.order_by(Order.fecha.desc(), Order.id.desc()).all()
+    if q:
+        orders = [
+            o for o in orders
+            if matches_sale_search(
+                q,
+                numero=o.numero_pedido,
+                extra_ref=o.invoice.numero_factura if o.invoice else '',
+                nombre_cliente=o.nombre_cliente,
+                telefono=o.telefono_cliente,
+                notas=o.notas,
+                items=o.items,
+            )
+        ]
     return jsonify([o.to_dict() for o in orders])
 
 

@@ -4,7 +4,8 @@ from models import db, Invoice, InvoiceItem, Order, Product, InventoryMovement, 
 from routes.utils import (
     get_current_user_obj, get_staff_from_request_or_query,
     staff_required, upsert_client, now_ni, now_ni_naive, today_ni,
-    validate_full_name, validate_ni_phone, parse_sale_datetime
+    validate_full_name, validate_ni_phone, parse_sale_datetime,
+    matches_sale_search
 )
 from routes.loyalty import (
     get_or_create_loyalty_config, find_customer_user,
@@ -56,13 +57,6 @@ def get_invoices():
         query = query.filter_by(estado=estado)
     if canal:
         query = query.filter_by(canal=canal)
-    if q:
-        like_q = f'%{q}%'
-        query = query.filter(or_(
-            Invoice.numero_factura.ilike(like_q),
-            Invoice.nombre_cliente.ilike(like_q),
-            Invoice.telefono_cliente.ilike(like_q)
-        ))
     if fecha_desde:
         try:
             dt_desde = datetime.strptime(fecha_desde, '%Y-%m-%d')
@@ -77,6 +71,21 @@ def get_invoices():
             pass
 
     invoices = query.order_by(Invoice.fecha.desc()).all()
+    if q:
+        filtered = []
+        for inv in invoices:
+            inv_items = list(inv.items) if inv.items else (list(inv.pedido.items) if inv.pedido else [])
+            if matches_sale_search(
+                q,
+                numero=inv.numero_factura,
+                extra_ref=inv.pedido.numero_pedido if inv.pedido else '',
+                nombre_cliente=inv.nombre_cliente,
+                telefono=inv.telefono_cliente,
+                notas=inv.notas,
+                items=inv_items,
+            ):
+                filtered.append(inv)
+        invoices = filtered
     return jsonify([i.to_dict() for i in invoices])
 
 

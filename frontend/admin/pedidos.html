@@ -43,7 +43,7 @@
       <div class="actions-bar-left">
         <div class="search-wrapper">
           <span class="search-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
-          <input class="search-input-admin" type="text" id="orderSearch" placeholder="Código SS-..., cliente o teléfono..." oninput="renderOrders()" />
+          <input class="search-input-admin" type="text" id="orderSearch" placeholder="Pedido SS-..., cliente, producto o código (SS001, LM065)..." oninput="renderOrders()" />
         </div>
         <select class="admin-form-control" style="width:auto;padding:9px 14px;" id="filterCanal" onchange="renderOrders()">
           <option value="">Todos los canales</option>
@@ -333,14 +333,85 @@ async function setOrderState(st, el) {
   await loadOrders();
 }
 
+function _resolveOrderItemCode(it) {
+  if (!it) return '';
+  if (it.codigo) return String(it.codigo).trim().toUpperCase();
+  const prod = it.product_id ? allProducts.find(p => Number(p.id) === Number(it.product_id)) : null;
+  if (!prod) return it.sku ? String(it.sku).trim().toUpperCase() : '';
+  const nameStr = String(it.nombre_producto || '').trim();
+  if (prod.codigos_tonos && nameStr.endsWith(')') && nameStr.includes('(')) {
+    const cand = nameStr.slice(nameStr.lastIndexOf('(') + 1, -1).trim();
+    const tCode = _getManualToneCode(prod, cand);
+    if (tCode) return tCode;
+  }
+  return prod.codigo ? String(prod.codigo).trim().toUpperCase() : (it.sku ? String(it.sku).trim().toUpperCase() : '');
+}
+
+function _orderItemMatchesQuery(it, qNorm, codeQ) {
+  if (!qNorm) return false;
+  const code = _resolveOrderItemCode(it);
+  if (codeQ && code && _normManualCode(code).includes(codeQ)) return true;
+  if (codeQ && it.sku && _normManualCode(it.sku).includes(codeQ)) return true;
+  if (normalizeText(it.nombre_producto || '').includes(qNorm)) return true;
+  const prod = it.product_id ? allProducts.find(p => Number(p.id) === Number(it.product_id)) : null;
+  if (prod) {
+    if (normalizeText(`${prod.nombre || ''} ${prod.marca || ''}`).includes(qNorm)) return true;
+    if (!code && codeQ) {
+      const allCodes = [prod.codigo, ...Object.values(prod.codigos_tonos || {})].filter(Boolean);
+      if (allCodes.some(c => _normManualCode(c).includes(codeQ))) return true;
+    }
+  }
+  return false;
+}
+
+function _orderMatchesSearch(o, rawQ) {
+  const qNorm = normalizeText(rawQ || '');
+  if (!qNorm) return true;
+  const codeQ = _normManualCode(rawQ || '');
+  const headerHay = normalizeText(`${o.numero_pedido || ''} ${o.numero_factura || ''} ${o.nombre_cliente || ''} ${o.telefono_cliente || ''} ${o.notas || ''}`);
+  if (headerHay.includes(qNorm)) return true;
+  if (codeQ && (_normManualCode(o.numero_pedido || '').includes(codeQ) || _normManualCode(o.numero_factura || '').includes(codeQ))) return true;
+  const items = Array.isArray(o.items) ? o.items : [];
+  if (items.some(it => _orderItemMatchesQuery(it, qNorm, codeQ))) return true;
+  const tokens = qNorm.split(/\s+/).filter(Boolean);
+  if (tokens.length >= 2 && !/^(?:ss|lm|nav)\s*[-]?\s*\d+$/.test(qNorm)) {
+    const fullHay = normalizeText([
+      headerHay,
+      ...items.map(it => `${_resolveOrderItemCode(it)} ${it.sku || ''} ${it.nombre_producto || ''}`),
+    ].join(' '));
+    return tokens.every(tk => fullHay.includes(tk));
+  }
+  return false;
+}
+
+function _formatOrderItemsPreview(o, rawQ) {
+  const items = Array.isArray(o.items) ? o.items : [];
+  if (!items.length) return '';
+  const qNorm = normalizeText(rawQ || '');
+  const codeQ = _normManualCode(rawQ || '');
+  const ordered = qNorm
+    ? [...items.filter(it => _orderItemMatchesQuery(it, qNorm, codeQ)), ...items.filter(it => !_orderItemMatchesQuery(it, qNorm, codeQ))]
+    : items;
+  const shown = ordered.slice(0, 2).map(it => {
+    const code = _resolveOrderItemCode(it);
+    const hit = _orderItemMatchesQuery(it, qNorm, codeQ);
+    const badgeStyle = hit
+      ? 'background:rgba(251,191,36,0.22);color:#fde68a;border:1px solid rgba(251,191,36,0.45);'
+      : 'background:rgba(96,165,250,0.14);color:#93c5fd;';
+    return `<span style="display:inline-block;margin:2px 4px 0 0;padding:1px 6px;border-radius:6px;font-size:0.7rem;${badgeStyle}">${code ? `<strong>[${escapeHtml(code)}]</strong> ` : ''}${escapeHtml((it.nombre_producto || '').slice(0, 36))}${(it.nombre_producto || '').length > 36 ? '…' : ''} ×${it.cantidad}</span>`;
+  }).join('');
+  const extra = ordered.length > 2 ? `<span style="font-size:0.7rem;color:rgba(188,210,233,0.6);">+${ordered.length - 2} más</span>` : '';
+  return `<div style="margin-top:3px;line-height:1.35;">${shown}${extra}</div>`;
+}
+
 function renderOrders() {
-  const q = normalizeText(document.getElementById('orderSearch').value);
+  const rawQ = (document.getElementById('orderSearch').value || '').trim();
   const canal = document.getElementById('filterCanal').value;
 
   const list = allOrders.filter(o => {
     if (stateFilter && o.estado !== stateFilter) return false;
     if (canal && o.canal !== canal) return false;
-    if (q && !normalizeText(`${o.numero_pedido} ${o.nombre_cliente} ${o.telefono_cliente || ''}`).includes(q)) return false;
+    if (!_orderMatchesSearch(o, rawQ)) return false;
     return true;
   });
 
@@ -357,6 +428,7 @@ function renderOrders() {
       <td>
         <div class="table-product-name">${escapeHtml(o.nombre_cliente)}</div>
         <div class="table-product-sku">${escapeHtml(o.telefono_cliente || 'Sin teléfono')}</div>
+        ${_formatOrderItemsPreview(o, rawQ)}
       </td>
       <td><span class="badge badge-muted">${escapeHtml(o.canal || 'web')}</span></td>
       <td style="font-size:0.8rem;">
@@ -425,12 +497,13 @@ function openOrderDetail(id) {
       `<option value="${m.id}" ${o.motorizado_id == m.id ? 'selected' : ''}>${m.nombre} (${m.telefono})</option>`
     ).join('');
 
-  const itemsHtml = (o.items || []).map(it =>
-    `<div class="flex-between" style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.06);font-size:0.86rem;">
-      <span>${it.cantidad} × ${it.nombre_producto}</span>
+  const itemsHtml = (o.items || []).map(it => {
+    const code = _resolveOrderItemCode(it);
+    return `<div class="flex-between" style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,0.06);font-size:0.86rem;">
+      <span>${it.cantidad} × ${code ? `<span style="display:inline-block;padding:1px 6px;border-radius:6px;background:rgba(96,165,250,0.18);color:#93c5fd;font-size:0.74rem;font-weight:700;margin-right:5px;">${escapeHtml(code)}</span>` : ''}${escapeHtml(it.nombre_producto)}</span>
       <strong>${formatCurrency(it.subtotal)}</strong>
-    </div>`
-  ).join('') || '<div style="color:rgba(255,255,255,0.4);font-size:0.84rem;">Sin detalle de ítems</div>';
+    </div>`;
+  }).join('') || '<div style="color:rgba(255,255,255,0.4);font-size:0.84rem;">Sin detalle de ítems</div>';
 
   const waClean = formatWhatsAppPhone(o.telefono_cliente);
   const waMsgDet = typeof buildOrderWhatsAppMessage === 'function'

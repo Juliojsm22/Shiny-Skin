@@ -355,6 +355,24 @@ class Product(db.Model):
                 return resolved
         return None
 
+    def resolve_line_item_code(self, nombre_linea: str):
+        """Resuelve el código oficial exacto (SS### / LM###) de un ítem vendido, respetando su tono."""
+        tone = self.extract_tone_from_line_name(nombre_linea)
+        if not tone and nombre_linea:
+            ct = self.get_codigos_tonos()
+            text_name = str(nombre_linea).strip()
+            if ct and text_name.endswith(')') and '(' in text_name:
+                cand = text_name[text_name.rfind('(') + 1:-1].strip()
+                low = cand.lower().replace('\u2019', "'")
+                for k, v in ct.items():
+                    if k.lower().replace('\u2019', "'") == low:
+                        return v
+        if tone:
+            code = self.resolve_tone_code(tone)
+            if code:
+                return code
+        return (self.codigo or '').strip().upper() or None
+
     def get_tone_stock(self, tone_name: str):
         key = self.resolve_tone_key(tone_name)
         if not key:
@@ -741,6 +759,7 @@ class OrderItem(db.Model):
             'id': self.id,
             'product_id': self.product_id,
             'nombre_producto': self.nombre_producto,
+            'codigo': self.product.resolve_line_item_code(self.nombre_producto) if self.product else None,
             'sku': self.product.sku if self.product else None,
             'cantidad': self.cantidad,
             'precio_unitario': round(float(self.precio_unitario or 0), 2),
@@ -858,6 +877,7 @@ class InvoiceItem(db.Model):
             'id': self.id,
             'product_id': self.product_id,
             'nombre_producto': self.nombre_producto,
+            'codigo': self.product.resolve_line_item_code(self.nombre_producto) if self.product else None,
             'sku': self.product.sku if self.product else None,
             'cantidad': self.cantidad,
             'precio_unitario': round(float(self.precio_unitario or 0), 2),
