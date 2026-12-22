@@ -900,6 +900,21 @@ function exportProductsCSV() {
 }
 
 init();
+
+let _prodLastAutoSync = 0;
+async function autoRefreshProducts() {
+  const modalOpen = document.getElementById('prodModal')?.classList.contains('active');
+  if (modalOpen) return;
+  const now = Date.now();
+  if (now - _prodLastAutoSync < 3500) return;
+  _prodLastAutoSync = now;
+  try { await loadProducts(); } catch {}
+}
+window.addEventListener('sisco:orders-changed', autoRefreshProducts);
+window.addEventListener('focus', autoRefreshProducts);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') autoRefreshProducts();
+});
 </script>
 </body>
 </html>

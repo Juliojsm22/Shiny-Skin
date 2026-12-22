@@ -13,7 +13,7 @@ from routes.utils import (
     validate_full_name, validate_ni_phone, parse_sale_datetime
 )
 from routes.invoices import generar_numero_factura
-from fifo_service import consume_fifo_lots
+from fifo_service import consume_fifo_lots, sync_product_cost_from_lots
 from combo_service import (
     is_combo_product,
     load_products_by_sku,
@@ -470,6 +470,7 @@ def registrar_venta_colectivo():
             inv_item.costo_total_c = fifo['costo_total_c']
             inv_item.costo_lotes_json = fifo['breakdown_json']
             ubicacion = product.deduct_stock(qty, prefer_fisico=True, tono=tono_item or None)
+            sync_product_cost_from_lots(product)
             motivo_k = f'Venta Colectivo {numero_factura} ({user.nombre})' + (f' · {tono_item}' if tono_item else '')
             db.session.add(InventoryMovement(
                 product_id=product.id,

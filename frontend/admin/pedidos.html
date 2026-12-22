@@ -948,7 +948,7 @@ function updateManualDateHint() {
   }
 }
 
-function openManualOrderModal() {
+async function openManualOrderModal() {
   manualItems = [];
   document.getElementById('moNombre').value = '';
   document.getElementById('moTel').value = '';
@@ -969,6 +969,7 @@ function openManualOrderModal() {
   }
   setManualDateOffset(0);
 
+  try { allProducts = await fetchProductos(); } catch {}
   filterManualProducts();
 
   document.getElementById('moMotorizado').innerHTML = `<option value="">— Sin asignar aún —</option>` +
@@ -1228,6 +1229,7 @@ async function autoSyncOrders(ev) {
     if (ev && ev.detail && ev.detail.order && ev.detail.type === 'new_order') {
       highlightedOrderId = Number(ev.detail.order.id);
     }
+    try { allProducts = await fetchProductos(); } catch {}
     await loadOrders();
   } catch {}
   _syncingOrders = false;

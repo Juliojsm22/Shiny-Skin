@@ -11,7 +11,7 @@ from routes.loyalty import (
     get_or_create_loyalty_config, find_customer_user,
     calculate_points_earned, compute_redemption, apply_loyalty_tx
 )
-from fifo_service import consume_fifo_lots, restore_fifo_lots
+from fifo_service import consume_fifo_lots, restore_fifo_lots, sync_product_cost_from_lots
 from combo_service import (
     is_combo_product,
     load_products_by_sku,
@@ -39,8 +39,8 @@ def generar_numero_factura(ref_dt=None):
     return prefix + now_ni().strftime('%H%M%S')
 
 
-def _deduct_pos_stock(product: Product, qty: int, tono: str = None) -> None:
-    product.deduct_stock(qty, prefer_fisico=True, tono=tono)
+def _deduct_pos_stock(product: Product, qty: int, tono: str = None, prefer_fisico: bool = True) -> str:
+    return product.deduct_stock(qty, prefer_fisico=prefer_fisico, tono=tono)
 
 
 @invoices_bp.route('/', methods=['GET'])
@@ -400,14 +400,15 @@ def create_invoice():
             fecha=sale_dt,
         )
 
-    # Descontar stock físico de los productos (o componentes de combo) vendidos en POS (lotes PEPS)
+    # Descontar stock (respetando Tienda vs Casa según canal) de productos o componentes de combo (lotes PEPS)
+    prefer_fis_pos = (canal != 'online')
     for product, tono_item, qty, inv_it, meta in lineas_exec:
         if meta.get('is_combo'):
             combo_res = deduct_combo_components(
                 combo_product=product,
                 qty=qty,
                 resolved_components=meta['components'],
-                prefer_fisico=(canal != 'online'),
+                prefer_fisico=prefer_fis_pos,
                 ref_label=f'Venta POS {numero_factura}',
                 user_id=user.id if user else None,
                 sale_dt=sale_dt,
@@ -417,15 +418,16 @@ def create_invoice():
             inv_it.costo_lotes_json = combo_res['breakdown_json']
         else:
             stock_ant = product.stock or 0
-            fifo = consume_fifo_lots(product, qty, prefer_fisico=(canal != 'online'), tono=tono_item or None)
+            fifo = consume_fifo_lots(product, qty, prefer_fisico=prefer_fis_pos, tono=tono_item or None)
             inv_it.costo_unitario_c = fifo['costo_unitario_c']
             inv_it.costo_total_c = fifo['costo_total_c']
             inv_it.costo_lotes_json = fifo['breakdown_json']
-            _deduct_pos_stock(product, qty, tono=tono_item or None)
+            ubicacion_real = _deduct_pos_stock(product, qty, tono=tono_item or None, prefer_fisico=prefer_fis_pos)
+            sync_product_cost_from_lots(product)
             db.session.add(InventoryMovement(
                 product_id=product.id,
                 tipo='venta',
-                ubicacion='fisico' if canal != 'online' else 'online',
+                ubicacion=ubicacion_real,
                 cantidad=qty,
                 stock_anterior=stock_ant,
                 stock_nuevo=product.stock,
@@ -489,19 +491,21 @@ def update_estado(id):
                         else:
                             stock_ant = product.stock or 0
                             tono_item = product.extract_tone_from_line_name(item.nombre_producto)
-                            product.restore_stock(item.cantidad, to_fisico=True, tono=tono_item)
+                            restore_to_fis = (invoice.canal != 'online')
+                            ubicacion_rest = product.restore_stock(item.cantidad, to_fisico=restore_to_fis, tono=tono_item)
                             restore_fifo_lots(
                                 product,
                                 item.cantidad,
-                                to_fisico=True,
+                                to_fisico=restore_to_fis,
                                 tono=tono_item,
                                 breakdown_json=item.costo_lotes_json,
                                 fallback_costo_c=item.costo_unitario_c,
                             )
+                            sync_product_cost_from_lots(product)
                             db.session.add(InventoryMovement(
                                 product_id=product.id,
                                 tipo='anulacion',
-                                ubicacion='fisico',
+                                ubicacion=ubicacion_rest,
                                 cantidad=item.cantidad,
                                 stock_anterior=stock_ant,
                                 stock_nuevo=product.stock,

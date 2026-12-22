@@ -1102,6 +1102,21 @@ function exportInventoryCSV() {
 }
 
 init();
+
+let _invLastAutoSync = 0;
+async function autoRefreshInventory() {
+  const modalOpen = document.getElementById('movModal')?.classList.contains('active');
+  if (modalOpen) return;
+  const now = Date.now();
+  if (now - _invLastAutoSync < 3500) return;
+  _invLastAutoSync = now;
+  try { await refreshAll(); } catch {}
+}
+window.addEventListener('sisco:orders-changed', autoRefreshInventory);
+window.addEventListener('focus', autoRefreshInventory);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') autoRefreshInventory();
+});
 </script>
 </body>
 </html>

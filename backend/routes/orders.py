@@ -16,7 +16,7 @@ from routes.loyalty import (
 )
 from events import order_event_bus
 from push_service import notify_new_pending_order_async
-from fifo_service import consume_fifo_lots, restore_fifo_lots
+from fifo_service import consume_fifo_lots, restore_fifo_lots, sync_product_cost_from_lots
 from combo_service import (
     is_combo_product,
     load_products_by_sku,
@@ -46,13 +46,18 @@ def generar_numero_pedido():
     return 'SS-' + now_ni().strftime('%H%M%S')
 
 
-def _deduct_stock(product: Product, qty: int, canal: str, tono: str = None) -> str:
-    """Descuenta stock priorizando tienda física u online según el canal, respetando stock_tonos."""
-    return product.deduct_stock(qty, prefer_fisico=(canal == 'tienda_fisica'), tono=tono)
+def _prefer_fisico_order(canal: str, metodo_entrega: str = 'domicilio') -> bool:
+    """Tienda física o retiro en Concept Store descuenta primero de Tienda; envíos online primero de Casa."""
+    return (canal == 'tienda_fisica') or (metodo_entrega == 'retiro')
 
 
-def _restore_stock(product: Product, qty: int, canal: str, tono: str = None) -> str:
-    return product.restore_stock(qty, to_fisico=(canal == 'tienda_fisica'), tono=tono)
+def _deduct_stock(product: Product, qty: int, canal: str, tono: str = None, metodo_entrega: str = 'domicilio') -> str:
+    """Descuenta stock priorizando tienda física u online según canal/entrega, respetando stock_tonos."""
+    return product.deduct_stock(qty, prefer_fisico=_prefer_fisico_order(canal, metodo_entrega), tono=tono)
+
+
+def _restore_stock(product: Product, qty: int, canal: str, tono: str = None, metodo_entrega: str = 'domicilio') -> str:
+    return product.restore_stock(qty, to_fisico=_prefer_fisico_order(canal, metodo_entrega), tono=tono)
 
 
 def _public_tracking_dict(order: Order) -> dict:
@@ -264,6 +269,11 @@ def create_order():
     else:
         canal = 'web'
 
+    metodo_entrega = (data.get('metodo_entrega') or 'domicilio').strip().lower()
+    if metodo_entrega not in ('domicilio', 'retiro'):
+        metodo_entrega = 'domicilio'
+    prefer_fis_ord = _prefer_fisico_order(canal, metodo_entrega)
+
     productos_map = {}
     lineas_raw_list = []
     for (pid, tono_item), qty in lineas_detalle.items():
@@ -278,7 +288,7 @@ def create_order():
     resolved_meta, err_stock = validate_sale_lines_with_combos(
         lineas_raw_list,
         all_by_sku,
-        prefer_fisico=(canal == 'tienda_fisica'),
+        prefer_fisico=prefer_fis_ord,
     )
     if err_stock:
         return jsonify({'error': err_stock}), 400
@@ -303,10 +313,6 @@ def create_order():
         order_items.append(ord_it)
         lineas_exec.append((product, canon_tono, qty, ord_it, meta))
     subtotal = round(subtotal, 2)
-
-    metodo_entrega = (data.get('metodo_entrega') or 'domicilio').strip().lower()
-    if metodo_entrega not in ('domicilio', 'retiro'):
-        metodo_entrega = 'domicilio'
 
     # Validación estricta de descuento general de la tienda en servidor
     cupon_code = (data.get('cupon') or '').strip().upper()
@@ -501,7 +507,7 @@ def create_order():
                 combo_product=product,
                 qty=qty,
                 resolved_components=meta['components'],
-                prefer_fisico=(canal == 'tienda_fisica'),
+                prefer_fisico=prefer_fis_ord,
                 ref_label=f'Pedido {numero_pedido} ({canal})',
                 user_id=user.id if user else None,
                 sale_dt=now_ts,
@@ -511,11 +517,12 @@ def create_order():
             ord_it.costo_lotes_json = combo_res['breakdown_json']
         else:
             stock_ant = product.stock or 0
-            fifo = consume_fifo_lots(product, qty, prefer_fisico=(canal == 'tienda_fisica'), tono=tono_item or None)
+            fifo = consume_fifo_lots(product, qty, prefer_fisico=prefer_fis_ord, tono=tono_item or None)
             ord_it.costo_unitario_c = fifo['costo_unitario_c']
             ord_it.costo_total_c = fifo['costo_total_c']
             ord_it.costo_lotes_json = fifo['breakdown_json']
-            ubicacion = _deduct_stock(product, qty, canal, tono=tono_item or None)
+            ubicacion = _deduct_stock(product, qty, canal, tono=tono_item or None, metodo_entrega=metodo_entrega)
+            sync_product_cost_from_lots(product)
             motivo_k = f'Pedido {numero_pedido} ({canal})' + (f' · {tono_item}' if tono_item else '')
             db.session.add(InventoryMovement(
                 product_id=product.id,
@@ -631,6 +638,7 @@ def update_estado(id):
     # Si pasa a cancelado desde un estado activo -> devolver stock (o componentes de combo) al inventario
     if nuevo_estado == 'cancelado' and estado_anterior != 'cancelado':
         all_by_sku = load_products_by_sku()
+        ord_pref_fis = _prefer_fisico_order(order.canal, order.metodo_entrega or 'domicilio')
         for item in order.items:
             if item.product_id:
                 product = db.session.get(Product, item.product_id)
@@ -640,7 +648,7 @@ def update_estado(id):
                             combo_product=product,
                             qty=item.cantidad,
                             item_nombre=item.nombre_producto or '',
-                            to_fisico=(order.canal == 'tienda_fisica'),
+                            to_fisico=ord_pref_fis,
                             ref_label=f'Cancelación de pedido {order.numero_pedido}',
                             user_id=user.id if user else None,
                             now_ts=now_ts,
@@ -650,15 +658,16 @@ def update_estado(id):
                     else:
                         stock_ant = product.stock or 0
                         tono_item = product.extract_tone_from_line_name(item.nombre_producto)
-                        ubicacion = _restore_stock(product, item.cantidad, order.canal, tono=tono_item)
+                        ubicacion = _restore_stock(product, item.cantidad, order.canal, tono=tono_item, metodo_entrega=order.metodo_entrega or 'domicilio')
                         restore_fifo_lots(
                             product,
                             item.cantidad,
-                            to_fisico=(order.canal == 'tienda_fisica'),
+                            to_fisico=ord_pref_fis,
                             tono=tono_item,
                             breakdown_json=item.costo_lotes_json,
                             fallback_costo_c=item.costo_unitario_c,
                         )
+                        sync_product_cost_from_lots(product)
                         db.session.add(InventoryMovement(
                             product_id=product.id,
                             tipo='anulacion',
@@ -716,6 +725,7 @@ def update_estado(id):
                 order_id=order.id,
             )
         all_by_sku = load_products_by_sku()
+        ord_pref_fis = _prefer_fisico_order(order.canal, order.metodo_entrega or 'domicilio')
         react_lines = []
         react_items = []
         for item in order.items:
@@ -730,7 +740,7 @@ def update_estado(id):
         react_meta, err_react = validate_sale_lines_with_combos(
             react_lines,
             all_by_sku,
-            prefer_fisico=(order.canal == 'tienda_fisica'),
+            prefer_fisico=ord_pref_fis,
         )
         if err_react:
             return jsonify({'error': f'No se puede reactivar el pedido: {err_react}'}), 400
@@ -743,7 +753,7 @@ def update_estado(id):
                     combo_product=product,
                     qty=qty,
                     resolved_components=meta['components'],
-                    prefer_fisico=(order.canal == 'tienda_fisica'),
+                    prefer_fisico=ord_pref_fis,
                     ref_label=f'Reactivación de pedido {order.numero_pedido}',
                     user_id=user.id if user else None,
                     sale_dt=now_ts,
@@ -754,11 +764,12 @@ def update_estado(id):
             else:
                 stock_ant = product.stock or 0
                 tono_item = meta.get('canonical_tono') or None
-                fifo = consume_fifo_lots(product, qty, prefer_fisico=(order.canal == 'tienda_fisica'), tono=tono_item)
+                fifo = consume_fifo_lots(product, qty, prefer_fisico=ord_pref_fis, tono=tono_item)
                 item.costo_unitario_c = fifo['costo_unitario_c']
                 item.costo_total_c = fifo['costo_total_c']
                 item.costo_lotes_json = fifo['breakdown_json']
-                ubicacion = _deduct_stock(product, qty, order.canal, tono=tono_item)
+                ubicacion = _deduct_stock(product, qty, order.canal, tono=tono_item, metodo_entrega=order.metodo_entrega or 'domicilio')
+                sync_product_cost_from_lots(product)
                 db.session.add(InventoryMovement(
                     product_id=product.id,
                     tipo='venta',

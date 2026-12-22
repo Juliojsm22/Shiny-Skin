@@ -1085,6 +1085,8 @@ async function submitInvoice(e) {
     const created = await api.facturas.create(payload);
     showToast(`Comprobante ${created.numero_factura} emitido con éxito`, 'success');
     document.getElementById('posModal').classList.remove('active');
+    allProducts = await fetchProductos();
+    buildPosVariants(allProducts);
     await loadStats();
     await loadFacturas();
     viewReceipt(created.id, created);
@@ -1161,11 +1163,22 @@ async function annulInvoice(id) {
     showToast('Solo la Administradora tiene permiso para anular facturas.', 'error');
     return;
   }
-  const motivo = prompt('Indica el motivo de anulación de la factura (las unidades vendidas en POS retornarán automáticamente al stock de Tienda):');
+  const fObj = allFacturas.find(x => Number(x.id) === Number(id));
+  const promptMsg = fObj && fObj.order_id
+    ? `Esta factura proviene del pedido ${fObj.numero_pedido || '#' + fObj.order_id}. Anularla no cancela automáticamente el pedido (para devolver stock al inventario, cancela también el pedido en Pedidos & Envíos).\n\nIndica el motivo de anulación:`
+    : 'Indica el motivo de anulación de la factura (las unidades vendidas retornarán automáticamente al inventario):';
+  const motivo = prompt(promptMsg);
   if (motivo === null) return;
   try {
     await api.facturas.updateEstado(id, 'anulada', { motivo_anulacion: motivo || 'Anulación en caja' });
-    showToast('Factura anulada y existencias devueltas al inventario', 'info');
+    showToast(
+      fObj && fObj.order_id
+        ? 'Factura anulada. Recuerda cancelar el pedido asociado si deseas devolver el stock.'
+        : 'Factura anulada y existencias devueltas al inventario',
+      'info'
+    );
+    allProducts = await fetchProductos();
+    buildPosVariants(allProducts);
     await loadStats();
     await loadFacturas();
   } catch (err) {

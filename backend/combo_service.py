@@ -32,7 +32,7 @@ from models import (
     InvoiceItem,
     SystemState,
 )
-from fifo_service import consume_fifo_lots, restore_fifo_lots
+from fifo_service import consume_fifo_lots, restore_fifo_lots, sync_product_cost_from_lots
 
 COMBO_BOM_SYNC_VERSION = '2026-combo-bom-v1'
 COMBO_MOV_MARKER = '[combo-bom]'
@@ -877,6 +877,7 @@ def deduct_combo_components(
         if deduct_qty > 0:
             fifo = consume_fifo_lots(comp, deduct_qty, prefer_fisico=prefer_fisico, tono=c_tono)
             ubicacion = comp.deduct_stock(deduct_qty, prefer_fisico=prefer_fisico, tono=c_tono)
+            sync_product_cost_from_lots(comp)
             c_unit = float(fifo['costo_unitario_c'] or 0.0)
             c_tot = float(fifo['costo_total_c'] or 0.0)
             lots_list = json.loads(fifo['breakdown_json']) if fifo.get('breakdown_json') else []
@@ -978,6 +979,7 @@ def restore_combo_components(
                 breakdown_json=lots_json,
                 fallback_costo_c=rec.get('costo_unitario_c'),
             )
+            sync_product_cost_from_lots(comp)
             motivo = (
                 f'{ref_label} · Devolución componente {combo_product.sku}'
                 + (f' [{c_tono}]' if c_tono else '')

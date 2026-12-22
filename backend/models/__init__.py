@@ -380,7 +380,7 @@ class Product(db.Model):
         return self.get_stock_tonos()[key]['stock']
 
     def deduct_stock(self, qty: int, prefer_fisico: bool = False, tono: str = None) -> str:
-        """Descuenta stock (y stock_tonos si el producto maneja existencias por tono/aroma)."""
+        """Descuenta stock (y stock_tonos si el producto maneja existencias por tono/aroma) y devuelve la ubicación real descontada."""
         qty = max(0, int(qty or 0))
         st = self.get_stock_tonos()
         tkey = self.resolve_tone_key(tono) if st else None
@@ -388,22 +388,18 @@ class Product(db.Model):
             fis = max(0, int(st[tkey]['fisico']))
             onl = max(0, int(st[tkey]['online']))
             if prefer_fisico:
-                if fis >= qty:
-                    fis -= qty
-                else:
-                    onl = max(0, onl - (qty - fis))
-                    fis = 0
-                ubicacion = 'fisico'
+                take_fis = min(fis, qty)
+                take_onl = min(onl, qty - take_fis)
             else:
-                if onl >= qty:
-                    onl -= qty
-                else:
-                    fis = max(0, fis - (qty - onl))
-                    onl = 0
-                ubicacion = 'online'
+                take_onl = min(onl, qty)
+                take_fis = min(fis, qty - take_onl)
+            fis -= take_fis
+            onl -= take_onl
             st[tkey] = {'fisico': fis, 'online': onl, 'stock': fis + onl}
             self.set_stock_tonos(st, resync_totals=True)
-            return ubicacion
+            if take_fis > 0 and take_onl > 0:
+                return 'ambos'
+            return 'fisico' if take_fis > 0 else ('online' if take_onl > 0 else ('fisico' if prefer_fisico else 'online'))
 
         fis = max(0, int(self.stock_fisico or 0))
         onl = max(0, int(self.stock_online or 0))
@@ -413,23 +409,17 @@ class Product(db.Model):
             else:
                 onl = int(self.stock)
         if prefer_fisico:
-            if fis >= qty:
-                self.stock_fisico = fis - qty
-                self.stock_online = onl
-            else:
-                self.stock_fisico = 0
-                self.stock_online = max(0, onl - (qty - fis))
-            ubicacion = 'fisico'
+            take_fis = min(fis, qty)
+            take_onl = min(onl, qty - take_fis)
         else:
-            if onl >= qty:
-                self.stock_online = onl - qty
-                self.stock_fisico = fis
-            else:
-                self.stock_online = 0
-                self.stock_fisico = max(0, fis - (qty - onl))
-            ubicacion = 'online'
+            take_onl = min(onl, qty)
+            take_fis = min(fis, qty - take_onl)
+        self.stock_fisico = fis - take_fis
+        self.stock_online = onl - take_onl
         self.sync_stock()
-        return ubicacion
+        if take_fis > 0 and take_onl > 0:
+            return 'ambos'
+        return 'fisico' if take_fis > 0 else ('online' if take_onl > 0 else ('fisico' if prefer_fisico else 'online'))
 
     def restore_stock(self, qty: int, to_fisico: bool = False, tono: str = None) -> str:
         """Restaura stock al cancelar pedido o anular factura (respetando stock_tonos)."""
