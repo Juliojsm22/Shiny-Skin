@@ -254,6 +254,15 @@ def is_combo_product(product: Optional[Product]) -> bool:
     return is_combo_sku(product.sku)
 
 
+def get_combo_units_per_pack(product_or_sku) -> int:
+    """Devuelve la cantidad real de productos físicos incluidos en 1 unidad del combo (1 si no es combo)."""
+    sku = product_or_sku.sku if hasattr(product_or_sku, 'sku') else product_or_sku
+    bom = COMBO_BOM_SPECS.get(str(sku or '').strip().upper())
+    if not bom:
+        return 1
+    return max(1, sum(max(1, int(slot.get('qty', 1))) for slot in bom))
+
+
 def load_products_by_sku() -> dict[str, Product]:
     return {
         str(p.sku).strip().upper(): p

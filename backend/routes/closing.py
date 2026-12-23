@@ -28,7 +28,7 @@ from models import (
 )
 from routes.utils import admin_required, month_ni, now_ni_naive, _extract_uid
 from fifo_service import get_lots_valuation_map
-from combo_service import is_combo_product
+from combo_service import is_combo_product, get_combo_units_per_pack
 from xlsx_builder import (
     XlsxWorkbook,
     col_letter,
@@ -494,10 +494,12 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
         order_net_venta_c = 0.0
 
         for it in o.items:
-            qty = max(1, int(it.cantidad or 1))
+            line_qty = max(1, int(it.cantidad or 1))
             prod = prod_map.get(it.product_id) if it.product_id else None
+            units_per_pack = get_combo_units_per_pack(prod)
+            qty = line_qty * units_per_pack
             sku = (prod.sku if prod and prod.sku else 'SIN-SKU')
-            raw_line_c = float(it.subtotal or (float(it.precio_unitario or 0) * qty))
+            raw_line_c = float(it.subtotal or (float(it.precio_unitario or 0) * line_qty))
             net_line_before_pos_c = raw_line_c * disc_factor
             shap_fee_c = (net_line_before_pos_c * (comision_shap_pct / 100.0)) if (canal_bucket == 'TIENDA (SHAP)' and comision_shap_pct > 0) else 0.0
             pos_fee_c = (net_line_before_pos_c * (comision_pos_pct / 100.0)) if (is_pos_card and comision_pos_pct > 0) else 0.0
@@ -508,13 +510,11 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
 
             if it.costo_total_c is not None:
                 costo_tot_c = float(it.costo_total_c)
-                costo_unit_c = float(it.costo_unitario_c) if it.costo_unitario_c is not None else (costo_tot_c / qty)
             elif it.costo_unitario_c is not None:
-                costo_unit_c = float(it.costo_unitario_c)
-                costo_tot_c = costo_unit_c * qty
+                costo_tot_c = float(it.costo_unitario_c) * line_qty
             else:
-                costo_unit_c = float(prod.precio_costo or 0.0) if prod else 0.0
-                costo_tot_c = costo_unit_c * qty
+                costo_tot_c = (float(prod.precio_costo or 0.0) if prod else 0.0) * line_qty
+            costo_unit_c = costo_tot_c / qty
             util_c = net_line_c - costo_tot_c
             pct_util = (util_c / costo_tot_c) if costo_tot_c > 0 else 0.0
 
@@ -537,6 +537,8 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
                 'codigo': sku,
                 'producto': it.nombre_producto or (prod.nombre if prod else 'Producto'),
                 'cantidad': qty,
+                'cantidad_paquetes': line_qty,
+                'unidades_por_combo': units_per_pack,
                 'tienda': canal_bucket,
                 'metodo': metodo_lbl,
                 'venta_unit_c': round(venta_unit_c, 2),
@@ -584,10 +586,12 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
         inv_net_venta_c = 0.0
 
         for it in inv.items:
-            qty = max(1, int(it.cantidad or 1))
+            line_qty = max(1, int(it.cantidad or 1))
             prod = prod_map.get(it.product_id) if it.product_id else None
+            units_per_pack = get_combo_units_per_pack(prod)
+            qty = line_qty * units_per_pack
             sku = (prod.sku if prod and prod.sku else 'SIN-SKU')
-            raw_line_c = float(it.subtotal or (float(it.precio_unitario or 0) * qty))
+            raw_line_c = float(it.subtotal or (float(it.precio_unitario or 0) * line_qty))
             net_line_before_pos_c = raw_line_c * disc_factor
             shap_fee_c = (net_line_before_pos_c * (comision_shap_pct / 100.0)) if (canal_bucket == 'TIENDA (SHAP)' and comision_shap_pct > 0) else 0.0
             pos_fee_c = (net_line_before_pos_c * (comision_pos_pct / 100.0)) if (is_pos_card and comision_pos_pct > 0) else 0.0
@@ -598,13 +602,11 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
 
             if it.costo_total_c is not None:
                 costo_tot_c = float(it.costo_total_c)
-                costo_unit_c = float(it.costo_unitario_c) if it.costo_unitario_c is not None else (costo_tot_c / qty)
             elif it.costo_unitario_c is not None:
-                costo_unit_c = float(it.costo_unitario_c)
-                costo_tot_c = costo_unit_c * qty
+                costo_tot_c = float(it.costo_unitario_c) * line_qty
             else:
-                costo_unit_c = float(prod.precio_costo or 0.0) if prod else 0.0
-                costo_tot_c = costo_unit_c * qty
+                costo_tot_c = (float(prod.precio_costo or 0.0) if prod else 0.0) * line_qty
+            costo_unit_c = costo_tot_c / qty
             util_c = net_line_c - costo_tot_c
             pct_util = (util_c / costo_tot_c) if costo_tot_c > 0 else 0.0
 
@@ -627,6 +629,8 @@ def compute_monthly_closing(mes_raw: str = None, tipo_cambio_override=None, comi
                 'codigo': sku,
                 'producto': it.nombre_producto or (prod.nombre if prod else 'Producto'),
                 'cantidad': qty,
+                'cantidad_paquetes': line_qty,
+                'unidades_por_combo': units_per_pack,
                 'tienda': canal_bucket,
                 'metodo': metodo_lbl,
                 'venta_unit_c': round(venta_unit_c, 2),
