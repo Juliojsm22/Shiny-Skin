@@ -1,8 +1,9 @@
+from datetime import datetime
 import json
 import re
 from sqlalchemy import inspect, text
 from werkzeug.security import generate_password_hash, check_password_hash
-from models import db, Product, Category, Motorizado, User, Expense, SystemState, MonthlyClosing
+from models import db, Product, Category, Motorizado, User, Expense, SystemState, MonthlyClosing, Invoice, InventoryMovement
 from catalog_data import (
     CATALOG_VERSION, CATALOG_MEDIA_VERSION, CATALOG_STOCK_SYNC_VERSION,
     CATALOG_CODES_SYNC_VERSION
@@ -12,7 +13,20 @@ from combo_service import COMBO_BOM_SYNC_VERSION, reconcile_historical_combo_sal
 
 
 SCHEMA_MIGRATIONS_VERSION = '2026-schema-v5'
-DATA_MIGRATIONS_VERSION = '2026-data-v12'
+DATA_MIGRATIONS_VERSION = '2026-data-v14'
+DEC2026_ONLINE_INVOICES_FIX_VERSION = '2026-dec-online-5fac-v1'
+DEC2026_ONLINE_INVOICE_NUMBERS = (
+    'FAC-202612-3209',  # 2026-12-17 Dalia Gonzalez
+    'FAC-202612-7827',  # 2026-12-17 Nahomy
+    'FAC-202612-2610',  # 2026-12-10 Ruth Chavarria
+    'FAC-202612-8857',  # 2026-12-01 Jennifer Garcia
+    'FAC-202612-7600',  # 2026-12-01 Jennifer Garcia
+)
+DEC2026_INVOICE_DATES_FIX_VERSION = '2026-dec-dates-2fac-v1'
+DEC2026_INVOICE_DATES_FIX_MAP = {
+    'FAC-202612-5916': (2026, 12, 17),  # SS102 Biodance Mask (17/12)
+    'FAC-202612-0092': (2026, 12, 17),  # LM129 e.l.f. Instant Lift Brow (17/12)
+}
 
 
 def run_schema_migrations() -> bool:
@@ -229,6 +243,8 @@ def run_data_migrations():
             and states.get('catalog_holiday_sync_version') == CATALOG_HOLIDAY_SYNC_VERSION
             and states.get('catalog_codes_sync_version') == CATALOG_CODES_SYNC_VERSION
             and states.get('combo_bom_sync_version') == COMBO_BOM_SYNC_VERSION
+            and states.get('dec2026_online_invoices_fix_version') == DEC2026_ONLINE_INVOICES_FIX_VERSION
+            and states.get('dec2026_invoice_dates_fix_version') == DEC2026_INVOICE_DATES_FIX_VERSION
         ):
             return
     except Exception:
@@ -425,6 +441,52 @@ def run_data_migrations():
             if (mc.estado or 'abierto') == 'abierto' and float(mc.comision_pos_pct or 0.0) == 0.0:
                 mc.comision_pos_pct = 6.0
         db.session.add(SystemState(key='cierre_shap_pos_defaults_v1', value='done'))
+
+    # 8b. Reclasificación única de 5 facturas de Diciembre 2026 que fueron ventas Online y quedaron como Colectivo (SHAP)
+    online_fix_st = db.session.get(SystemState, 'dec2026_online_invoices_fix_version')
+    if not online_fix_st or online_fix_st.value != DEC2026_ONLINE_INVOICES_FIX_VERSION:
+        invs_to_fix = Invoice.query.filter(
+            Invoice.numero_factura.in_(DEC2026_ONLINE_INVOICE_NUMBERS)
+        ).all()
+        for inv in invs_to_fix:
+            if inv.estado != 'anulada' and (inv.canal or 'colectivo').strip().lower() != 'online':
+                inv.canal = 'online'
+                db.session.add(inv)
+        if online_fix_st:
+            online_fix_st.value = DEC2026_ONLINE_INVOICES_FIX_VERSION
+        else:
+            db.session.add(SystemState(
+                key='dec2026_online_invoices_fix_version',
+                value=DEC2026_ONLINE_INVOICES_FIX_VERSION,
+            ))
+
+    # 8c. Corrección única de fecha (22/12 -> 17/12) en las 2 facturas SHAP ingresadas hoy
+    dates_fix_st = db.session.get(SystemState, 'dec2026_invoice_dates_fix_version')
+    if not dates_fix_st or dates_fix_st.value != DEC2026_INVOICE_DATES_FIX_VERSION:
+        invs_dates = Invoice.query.filter(
+            Invoice.numero_factura.in_(tuple(DEC2026_INVOICE_DATES_FIX_MAP.keys()))
+        ).all()
+        for inv in invs_dates:
+            if inv.estado == 'anulada':
+                continue
+            y, m, d = DEC2026_INVOICE_DATES_FIX_MAP[inv.numero_factura]
+            new_dt = inv.fecha.replace(year=y, month=m, day=d) if inv.fecha else datetime(y, m, d, 12, 0, 0)
+            inv.fecha = new_dt
+            db.session.add(inv)
+            movs = InventoryMovement.query.filter(
+                InventoryMovement.tipo == 'venta',
+                InventoryMovement.motivo.ilike(f'%{inv.numero_factura}%'),
+            ).all()
+            for mv in movs:
+                mv.fecha = new_dt
+                db.session.add(mv)
+        if dates_fix_st:
+            dates_fix_st.value = DEC2026_INVOICE_DATES_FIX_VERSION
+        else:
+            db.session.add(SystemState(
+                key='dec2026_invoice_dates_fix_version',
+                value=DEC2026_INVOICE_DATES_FIX_VERSION,
+            ))
 
     st_data = db.session.get(SystemState, 'data_migrations_version')
     if st_data:

@@ -1717,6 +1717,20 @@ async function handleLocalApi(method, path, body) {
     if (!f) throw new Error('Factura no encontrada');
     return f;
   }
+  if (facIdMatch && method === 'PUT') {
+    const f = db.facturas.find(x => Number(x.id) === Number(facIdMatch[1]));
+    if (!f) throw new Error('Factura no encontrada');
+    if (f.estado === 'anulada') throw new Error('No se puede editar una factura anulada');
+    if (data.canal === 'colectivo' || data.canal === 'online') f.canal = data.canal;
+    if (data.metodo_pago) f.metodo_pago = data.metodo_pago;
+    if (data.nombre_cliente) f.nombre_cliente = String(data.nombre_cliente).trim();
+    if ('notas' in data) f.notas = String(data.notas || '').trim() || null;
+    if (data.fecha && String(data.fecha).slice(0, 10) !== String(f.fecha || '').slice(0, 10)) {
+      f.fecha = `${String(data.fecha).slice(0, 10)}T12:00:00`;
+    }
+    saveLocalDB(db);
+    return { ...f, mensaje: 'Factura actualizada', factura: f };
+  }
 
   // ==================== CLIENTES ====================
   if (pathname === '/clientes' && method === 'GET') {
@@ -2364,6 +2378,7 @@ const api = {
     list:         (params = {}) => api.get('/facturas/' + buildQuery(params), true),
     get:          (id)          => api.get(`/facturas/${id}`, true),
     create:       (data)        => api.post('/facturas/', data, true),
+    update:       (id, data)    => api.put(`/facturas/${id}`, data, true),
     updateEstado: (id, estado, extra = {}) => api.put(`/facturas/${id}/estado`, { estado, ...extra }, true),
     stats:        ()            => api.get('/facturas/stats', true),
     pdfUrl:       (id, download = false) => {

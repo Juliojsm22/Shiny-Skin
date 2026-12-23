@@ -342,14 +342,30 @@ class Product(db.Model):
                 return k
         return None
 
+    @staticmethod
+    def _extract_trailing_paren(text_name: str):
+        """Extrae el contenido del paréntesis final balanceado, soportando paréntesis anidados."""
+        if not text_name or not text_name.endswith(')') or '(' not in text_name:
+            return None
+        depth = 0
+        for idx in range(len(text_name) - 1, -1, -1):
+            ch = text_name[idx]
+            if ch == ')':
+                depth += 1
+            elif ch == '(':
+                depth -= 1
+                if depth == 0:
+                    return text_name[idx + 1:-1].strip()
+        return text_name[text_name.rfind('(') + 1:-1].strip()
+
     def extract_tone_from_line_name(self, nombre_linea: str):
         """Extrae el tono desde el nombre guardado en OrderItem/InvoiceItem: 'Producto (Tono)'."""
         st = self.get_stock_tonos()
         if not st or not nombre_linea:
             return None
         text_name = str(nombre_linea).strip()
-        if text_name.endswith(')') and '(' in text_name:
-            candidate = text_name[text_name.rfind('(') + 1:-1].strip()
+        candidate = self._extract_trailing_paren(text_name)
+        if candidate:
             resolved = self.resolve_tone_key(candidate)
             if resolved:
                 return resolved
@@ -361,8 +377,8 @@ class Product(db.Model):
         if not tone and nombre_linea:
             ct = self.get_codigos_tonos()
             text_name = str(nombre_linea).strip()
-            if ct and text_name.endswith(')') and '(' in text_name:
-                cand = text_name[text_name.rfind('(') + 1:-1].strip()
+            cand = self._extract_trailing_paren(text_name) if ct else None
+            if cand:
                 low = cand.lower().replace('\u2019', "'")
                 for k, v in ct.items():
                     if k.lower().replace('\u2019', "'") == low:

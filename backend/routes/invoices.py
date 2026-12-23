@@ -11,7 +11,12 @@ from routes.loyalty import (
     get_or_create_loyalty_config, find_customer_user,
     calculate_points_earned, compute_redemption, apply_loyalty_tx
 )
-from fifo_service import consume_fifo_lots, restore_fifo_lots, sync_product_cost_from_lots
+from fifo_service import (
+    consume_fifo_lots,
+    restore_fifo_lots,
+    transfer_fifo_lots,
+    sync_product_cost_from_lots,
+)
 from combo_service import (
     is_combo_product,
     load_products_by_sku,
@@ -444,6 +449,166 @@ def create_invoice():
 
     db.session.commit()
     return jsonify(invoice.to_dict()), 201
+
+
+@invoices_bp.route('/<int:id>', methods=['PUT'])
+@staff_required
+def update_invoice(id):
+    """Edición administrativa de canal, fecha, cliente, método de pago o notas de una factura activa."""
+    user = get_current_user_obj()
+    if not user or user.rol != 'admin':
+        return jsonify({'error': 'Solo la Administradora tiene permiso para editar facturas.'}), 403
+
+    invoice = db.session.get(Invoice, id)
+    if not invoice:
+        return jsonify({'error': 'Factura no encontrada.'}), 404
+    if invoice.estado == 'anulada':
+        return jsonify({'error': 'No se puede editar una factura anulada.'}), 400
+
+    data = request.get_json(silent=True) or {}
+    canal_anterior = (invoice.canal or 'colectivo').strip().lower()
+    nuevo_canal = canal_anterior
+
+    if 'canal' in data and data.get('canal') is not None:
+        cand_canal = str(data.get('canal') or '').strip().lower()
+        if cand_canal not in ('colectivo', 'online'):
+            return jsonify({'error': 'Canal de venta no válido. Usa "colectivo" o "online".'}), 400
+        nuevo_canal = cand_canal
+
+    if 'metodo_pago' in data and data.get('metodo_pago') is not None:
+        cand_mp = str(data.get('metodo_pago') or '').strip().lower()
+        if cand_mp not in ('efectivo', 'transferencia', 'tarjeta'):
+            return jsonify({'error': 'Método de pago no válido.'}), 400
+        invoice.metodo_pago = cand_mp
+
+    if 'nombre_cliente' in data and data.get('nombre_cliente') is not None:
+        raw_nombre = str(data.get('nombre_cliente') or '').strip() or 'Consumidor Final'
+        nombre_val, err_n = validate_full_name(raw_nombre, required=True, field_label='El nombre del cliente')
+        if err_n:
+            return jsonify({'error': err_n}), 400
+        invoice.nombre_cliente = nombre_val
+
+    if 'notas' in data:
+        notas_clean = str(data.get('notas') or '').strip()
+        invoice.notas = notas_clean or None
+
+    if 'fecha' in data and str(data.get('fecha') or '').strip():
+        raw_fecha = str(data.get('fecha') or '').strip()
+        cur_ymd = invoice.fecha.strftime('%Y-%m-%d') if invoice.fecha else ''
+        if raw_fecha[:10] != cur_ymd:
+            sale_dt, err_f = parse_sale_datetime(raw_fecha)
+            if err_f:
+                return jsonify({'error': err_f}), 400
+            invoice.fecha = sale_dt
+            for mv in InventoryMovement.query.filter(
+                InventoryMovement.tipo == 'venta',
+                InventoryMovement.motivo.ilike(f'%{invoice.numero_factura}%'),
+            ).all():
+                mv.fecha = sale_dt
+
+    # Opcional: reubicar stock entre Tienda y Casa solo si el canal cambió y la admin lo pidió explícitamente
+    ajustar_stock = bool(data.get('ajustar_stock', False))
+    stock_reubicado = False
+    if nuevo_canal != canal_anterior and ajustar_stock:
+        if invoice.order_id is not None:
+            return jsonify({
+                'error': 'Esta factura proviene de un pedido. Cambia el canal sin marcar "reubicar stock" y ajusta existencias desde Pedidos o Inventario.'
+            }), 400
+
+        # Si pasó de colectivo -> online: originalmente salió de Tienda, debe quedar descontado de Casa => trasladar Casa (online) -> Tienda (fisico)
+        # Si pasó de online -> colectivo: originalmente salió de Casa, debe quedar descontado de Tienda => trasladar Tienda (fisico) -> Casa (online)
+        origen = 'online' if nuevo_canal == 'online' else 'fisico'
+        destino = 'fisico' if origen == 'online' else 'online'
+        ubic_origen_lbl = 'Casa' if origen == 'online' else 'Tienda'
+
+        plan = []
+        req_totals = {}
+        for item in invoice.items:
+            if not item.product_id:
+                continue
+            qty = max(0, int(item.cantidad or 0))
+            if qty <= 0:
+                continue
+            product = db.session.get(Product, item.product_id)
+            if not product:
+                continue
+            if is_combo_product(product):
+                return jsonify({
+                    'error': f'La factura incluye el combo "{product.nombre}". Cambia el canal sin marcar "reubicar stock" y, si hace falta, traslada sus componentes en Inventario.'
+                }), 400
+            tkey = product.extract_tone_from_line_name(item.nombre_producto)
+            key = (product.id, tkey)
+            req_totals[key] = req_totals.get(key, 0) + qty
+            plan.append((product, tkey, qty))
+
+        # Validar disponibilidad total antes de modificar nada
+        for (pid, tkey), req_qty in req_totals.items():
+            product = db.session.get(Product, pid)
+            st_map = product.get_stock_tonos()
+            if tkey and tkey in st_map:
+                avail = max(0, int(st_map[tkey]['online'] if origen == 'online' else st_map[tkey]['fisico']))
+                lbl = f'"{product.nombre}" ({tkey})'
+            else:
+                avail = max(0, int((product.stock_online or 0) if origen == 'online' else (product.stock_fisico or 0)))
+                lbl = f'"{product.nombre}"'
+            if avail < req_qty:
+                return jsonify({
+                    'error': f'Stock en {ubic_origen_lbl} insuficiente para reubicar {lbl} (requiere {req_qty}, disponible {avail}). Desmarca "reubicar stock" si tu inventario físico ya está cuadrado.'
+                }), 400
+
+        for product, tkey, qty in plan:
+            st_map = product.get_stock_tonos()
+            if tkey and tkey in st_map:
+                pre_fis = max(0, int(st_map[tkey]['fisico']))
+                pre_onl = max(0, int(st_map[tkey]['online']))
+                transfer_fifo_lots(product, qty, origen=origen, tono=tkey, pre_fis=pre_fis, pre_onl=pre_onl)
+                if origen == 'online':
+                    st_map[tkey]['online'] -= qty
+                    st_map[tkey]['fisico'] += qty
+                else:
+                    st_map[tkey]['fisico'] -= qty
+                    st_map[tkey]['online'] += qty
+                st_map[tkey]['stock'] = st_map[tkey]['fisico'] + st_map[tkey]['online']
+                product.set_stock_tonos(st_map, resync_totals=True)
+            else:
+                pre_fis = max(0, int(product.stock_fisico or 0))
+                pre_onl = max(0, int(product.stock_online or 0))
+                transfer_fifo_lots(product, qty, origen=origen, tono=None, pre_fis=pre_fis, pre_onl=pre_onl)
+                if origen == 'online':
+                    product.stock_online = pre_onl - qty
+                    product.stock_fisico = pre_fis + qty
+                else:
+                    product.stock_fisico = pre_fis - qty
+                    product.stock_online = pre_onl + qty
+                product.sync_stock()
+
+            db.session.add(InventoryMovement(
+                product_id=product.id,
+                tipo='traslado',
+                ubicacion=destino,
+                cantidad=qty,
+                stock_anterior=product.stock,
+                stock_nuevo=product.stock,
+                motivo=(f'Cambio de canal {invoice.numero_factura} ({canal_anterior} → {nuevo_canal})' + (f' · {tkey}' if tkey else ''))[:200],
+                user_id=user.id,
+            ))
+
+        if plan:
+            sync_all_combo_stocks()
+            stock_reubicado = True
+
+    if nuevo_canal != canal_anterior:
+        invoice.canal = nuevo_canal
+        if invoice.order_id is not None and invoice.pedido:
+            if nuevo_canal == 'colectivo':
+                invoice.pedido.canal = 'tienda_fisica'
+            elif (invoice.pedido.canal or '').strip().lower() == 'tienda_fisica':
+                invoice.pedido.canal = 'whatsapp'
+
+    db.session.commit()
+    resp = invoice.to_dict()
+    resp['stock_reubicado'] = stock_reubicado
+    return jsonify(resp)
 
 
 @invoices_bp.route('/<int:id>/estado', methods=['PUT'])

@@ -69,6 +69,11 @@
           <option value="emitida">Emitidas</option>
           <option value="anulada">Anuladas</option>
         </select>
+        <select class="admin-form-control" style="width:auto;padding:9px 12px;" id="facCanal" onchange="loadFacturas()">
+          <option value="">Todos los canales</option>
+          <option value="colectivo">Colectivo / SHAP</option>
+          <option value="online">Online / En línea</option>
+        </select>
         <input type="date" class="admin-form-control" style="width:auto;padding:8px 12px;" id="facDesde" onchange="loadFacturas()" title="Desde fecha" />
         <input type="date" class="admin-form-control" style="width:auto;padding:8px 12px;" id="facHasta" onchange="loadFacturas()" title="Hasta fecha" />
       </div>
@@ -238,6 +243,72 @@
   </div>
 </div>
 
+<!-- Modal Editar Factura (Solo Admin) -->
+<div class="modal-overlay" id="editFacModal" onclick="if(event.target===this)this.classList.remove('active')">
+  <div class="admin-modal" style="max-width:540px;">
+    <div class="modal-header">
+      <div class="modal-title" id="editFacTitle">Editar Factura</div>
+      <button class="modal-close" onclick="document.getElementById('editFacModal').classList.remove('active')">✕</button>
+    </div>
+    <form id="editFacForm" onsubmit="submitEditInvoice(event)">
+      <input type="hidden" id="editFacId" />
+      <input type="hidden" id="editFacOrigCanal" />
+      <input type="hidden" id="editFacHasOrder" />
+
+      <div id="editFacSummary" style="padding:11px 13px;background:rgba(96,165,250,0.1);border:1px solid rgba(96,165,250,0.26);border-radius:10px;margin-bottom:14px;font-size:0.82rem;color:#dbeafe;"></div>
+
+      <div class="admin-form-grid" style="margin-bottom:14px;">
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="editFacCanal">Canal de Venta *</label>
+          <select class="admin-form-control" id="editFacCanal" onchange="updateEditFacStockOption()">
+            <option value="colectivo">Colectivo / Tienda Física (SHAP)</option>
+            <option value="online">Online / WhatsApp / Redes</option>
+          </select>
+        </div>
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="editFacMetodo">Método de Pago *</label>
+          <select class="admin-form-control" id="editFacMetodo">
+            <option value="efectivo">Efectivo</option>
+            <option value="transferencia">Transferencia</option>
+            <option value="tarjeta">Tarjeta POS Bancario</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="admin-form-grid" style="margin-bottom:14px;">
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="editFacCliente">Cliente *</label>
+          <input class="admin-form-control" id="editFacCliente" maxlength="100" required oninput="sanitizeFullNameInput(this)" />
+        </div>
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="editFacFecha">Fecha de Venta *</label>
+          <input class="admin-form-control" type="date" id="editFacFecha" required />
+        </div>
+      </div>
+
+      <div class="admin-form-group" style="margin-bottom:14px;">
+        <label class="admin-form-label" for="editFacNotas">Notas (opcional)</label>
+        <input class="admin-form-control" id="editFacNotas" maxlength="240" placeholder="Observación o motivo del ajuste..." />
+      </div>
+
+      <div id="editFacStockBox" style="display:none;padding:11px 13px;background:rgba(245,158,11,0.12);border:1px solid rgba(251,191,36,0.38);border-radius:10px;margin-bottom:16px;font-size:0.8rem;">
+        <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;color:#fde68a;font-weight:700;">
+          <input type="checkbox" id="editFacAjustarStock" style="margin-top:3px;" />
+          <span id="editFacStockLabel">También reubicar el stock de esta factura entre Tienda y Casa</span>
+        </label>
+        <div id="editFacStockHint" style="margin-top:5px;color:rgba(255,255,255,0.72);font-size:0.75rem;line-height:1.4;">
+          Déjalo desmarcado si ya cuadraste tu inventario físico después de esa venta (solo cambiará el canal para reportes y Cierre de Mes).
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button type="button" class="btn-admin-secondary" onclick="document.getElementById('editFacModal').classList.remove('active')">Cancelar</button>
+        <button type="submit" class="btn-admin-primary" id="btnGuardarEditFac">Guardar Cambios</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script src="../js/config.js"></script>
 <script src="../js/api.js"></script>
 <script src="../js/admin-common.js"></script>
@@ -286,6 +357,7 @@ async function loadFacturas() {
   const params = {
     q: document.getElementById('facSearch').value.trim(),
     estado: document.getElementById('facEstado').value,
+    canal: document.getElementById('facCanal')?.value || '',
     fecha_desde: document.getElementById('facDesde').value,
     fecha_hasta: document.getElementById('facHasta').value,
   };
@@ -300,6 +372,20 @@ async function loadFacturas() {
   renderFacturas();
 }
 
+function _extractTrailingParenJS(text) {
+  const s = String(text || '').trim();
+  if (!s.endsWith(')') || !s.includes('(')) return '';
+  let depth = 0;
+  for (let i = s.length - 1; i >= 0; i--) {
+    if (s[i] === ')') depth++;
+    else if (s[i] === '(') {
+      depth--;
+      if (depth === 0) return s.slice(i + 1, -1).trim();
+    }
+  }
+  return s.slice(s.lastIndexOf('(') + 1, -1).trim();
+}
+
 function _resolveFacItemCode(it) {
   if (!it) return '';
   if (it.codigo) return String(it.codigo).trim().toUpperCase();
@@ -307,7 +393,7 @@ function _resolveFacItemCode(it) {
   if (!prod) return it.sku ? String(it.sku).trim().toUpperCase() : '';
   const nameStr = String(it.nombre_producto || '').trim();
   if (prod.codigos_tonos && nameStr.endsWith(')') && nameStr.includes('(')) {
-    const cand = nameStr.slice(nameStr.lastIndexOf('(') + 1, -1).trim();
+    const cand = _extractTrailingParenJS(nameStr);
     const tCode = _resolveProductToneCode(prod, cand);
     if (tCode) return tCode;
   }
@@ -361,8 +447,10 @@ function renderFacturas() {
         ${_formatFacItemsPreview(f, rawQ)}
       </td>
       <td style="font-size:0.8rem;">
-        <div>${f.canal === 'online' ? 'Online' : 'Colectivo'}</div>
-        <div style="color:rgba(188,210,233,0.75);font-weight:600;">${escapeHtml(f.emisor || 'Caja Shiny Skin')}</div>
+        <div>
+          <span style="display:inline-block;padding:1px 7px;border-radius:999px;font-size:0.71rem;font-weight:700;${f.canal === 'online' ? 'background:rgba(16,185,129,0.18);color:#6ee7b7;border:1px solid rgba(52,211,153,0.35);' : 'background:rgba(96,165,250,0.16);color:#93c5fd;border:1px solid rgba(96,165,250,0.32);'}">${f.canal === 'online' ? 'Online' : 'Colectivo'}</span>
+        </div>
+        <div style="color:rgba(188,210,233,0.75);font-weight:600;margin-top:2px;">${escapeHtml(f.emisor || 'Caja Shiny Skin')}</div>
         <div style="color:rgba(188,210,233,0.55);">${f.metodo_pago || 'efectivo'}</div>
       </td>
       <td>${formatCurrency(f.subtotal)}</td>
@@ -374,6 +462,7 @@ function renderFacturas() {
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn-table btn-table-view" onclick="viewReceipt(${f.id})">${uiIcon('eye', 13)} Ver</button>
           <button class="btn-table btn-table-edit" onclick="downloadInvoicePDF(${f.id})">${uiIcon('fileText', 13)} PDF</button>
+          ${window.IS_ADMIN && f.estado !== 'anulada' ? `<button class="btn-table btn-table-edit" onclick="openEditInvoiceModal(${f.id})">${uiIcon('edit', 13)} Editar</button>` : ''}
           ${f.estado === 'emitida' ? `<button class="btn-table btn-table-edit" onclick="markPaid(${f.id})">Cobrar</button>` : ''}
           ${window.IS_ADMIN && f.estado !== 'anulada' ? `<button class="btn-table btn-table-delete" onclick="annulInvoice(${f.id})">✕ Anular</button>` : ''}
         </div>
@@ -1145,6 +1234,107 @@ function viewReceipt(id, directObj = null) {
     </div>`;
   document.getElementById('viewFacModal').classList.add('active');
   if (autoPrint) setTimeout(() => window.print(), 250);
+}
+
+function openEditInvoiceModal(id) {
+  if (!window.IS_ADMIN) {
+    showToast('Solo la Administradora tiene permiso para editar facturas.', 'error');
+    return;
+  }
+  const f = allFacturas.find(x => Number(x.id) === Number(id));
+  if (!f || f.estado === 'anulada') return;
+
+  const origCanal = (f.canal || 'colectivo').toLowerCase() === 'online' ? 'online' : 'colectivo';
+  document.getElementById('editFacId').value = f.id;
+  document.getElementById('editFacOrigCanal').value = origCanal;
+  document.getElementById('editFacHasOrder').value = f.order_id ? '1' : '0';
+  document.getElementById('editFacTitle').textContent = `Editar ${f.numero_factura}`;
+  document.getElementById('editFacCanal').value = origCanal;
+  document.getElementById('editFacMetodo').value = ['efectivo', 'transferencia', 'tarjeta'].includes((f.metodo_pago || '').toLowerCase())
+    ? f.metodo_pago.toLowerCase()
+    : 'efectivo';
+  document.getElementById('editFacCliente').value = f.nombre_cliente || 'Consumidor Final';
+  const fechaEl = document.getElementById('editFacFecha');
+  fechaEl.max = _localDateISO(0);
+  fechaEl.value = String(f.fecha || '').slice(0, 10) || _localDateISO(0);
+  document.getElementById('editFacNotas').value = f.notas || '';
+  document.getElementById('editFacAjustarStock').checked = false;
+
+  const itemsTxt = (f.items || []).map(it => `${escapeHtml(it.nombre_producto)} ×${it.cantidad}`).join(', ') || 'Venta general';
+  document.getElementById('editFacSummary').innerHTML =
+    `<strong>${escapeHtml(f.numero_factura)}</strong> · Total: <strong style="color:#6ee7b7;">${formatCurrency(f.total)}</strong>` +
+    `<div style="margin-top:4px;font-size:0.76rem;color:rgba(219,234,254,0.82);">${itemsTxt}</div>`;
+
+  updateEditFacStockOption();
+  document.getElementById('editFacModal').classList.add('active');
+}
+
+function updateEditFacStockOption() {
+  const origCanal = document.getElementById('editFacOrigCanal')?.value || 'colectivo';
+  const newCanal = document.getElementById('editFacCanal')?.value || 'colectivo';
+  const hasOrder = document.getElementById('editFacHasOrder')?.value === '1';
+  const box = document.getElementById('editFacStockBox');
+  const cb = document.getElementById('editFacAjustarStock');
+  const lbl = document.getElementById('editFacStockLabel');
+  if (!box) return;
+  if (!hasOrder && newCanal !== origCanal) {
+    box.style.display = 'block';
+    if (lbl) {
+      lbl.textContent = newCanal === 'online'
+        ? 'También reubicar el stock de esta venta: devolver a Tienda y descontar de Casa (Casa → Tienda)'
+        : 'También reubicar el stock de esta venta: devolver a Casa y descontar de Tienda (Tienda → Casa)';
+    }
+  } else {
+    box.style.display = 'none';
+    if (cb) cb.checked = false;
+  }
+}
+
+async function submitEditInvoice(e) {
+  e.preventDefault();
+  const id = parseInt(document.getElementById('editFacId').value, 10);
+  if (!id) return;
+
+  const nameCheck = validateFullName(document.getElementById('editFacCliente').value || 'Consumidor Final', true, 'El nombre del cliente');
+  if (!nameCheck.valid) { showToast(nameCheck.error, 'error'); return; }
+
+  const fechaVal = (document.getElementById('editFacFecha').value || '').trim();
+  if (fechaVal && fechaVal > _localDateISO(0)) {
+    showToast('La fecha de la venta no puede ser futura.', 'error');
+    return;
+  }
+
+  const payload = {
+    canal: document.getElementById('editFacCanal').value,
+    metodo_pago: document.getElementById('editFacMetodo').value,
+    nombre_cliente: nameCheck.value,
+    fecha: fechaVal,
+    notas: document.getElementById('editFacNotas').value.trim(),
+    ajustar_stock: Boolean(document.getElementById('editFacAjustarStock')?.checked),
+  };
+
+  const btn = document.getElementById('btnGuardarEditFac');
+  btn.disabled = true;
+  try {
+    const updated = await api.facturas.update(id, payload);
+    document.getElementById('editFacModal').classList.remove('active');
+    showToast(
+      updated.stock_reubicado
+        ? `Factura ${updated.numero_factura} actualizada y stock reubicado entre Tienda y Casa`
+        : `Factura ${updated.numero_factura} actualizada (${updated.canal === 'online' ? 'Online' : 'Colectivo'})`,
+      'success'
+    );
+    if (updated.stock_reubicado) {
+      allProducts = await fetchProductos();
+      buildPosVariants(allProducts);
+    }
+    await loadStats();
+    await loadFacturas();
+  } catch (err) {
+    showToast(err.message || 'No se pudo actualizar la factura', 'error');
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 async function markPaid(id) {
