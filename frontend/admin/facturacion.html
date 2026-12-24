@@ -42,11 +42,11 @@
         <div class="kpi-label">Total Cobrado Histórico</div>
         <div class="kpi-change" style="color:var(--color-brand-pastel);" id="facTotalCount">0 comprobantes</div>
       </div>
-      <div class="kpi-card gold">
+      <div class="kpi-card gold" style="cursor:pointer;" onclick="setFacQuickTab('emitida')" title="Ver ventas pendientes de confirmación (corte SHAP)">
         <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
         <div class="kpi-value" id="facPendientes">0</div>
-        <div class="kpi-label">Pendientes de Pago</div>
-        <div class="kpi-change">Estado: Emitida</div>
+        <div class="kpi-label">Pendientes Corte SHAP</div>
+        <div class="kpi-change">Descontadas de web · clic para ver</div>
       </div>
       <div class="kpi-card pink" data-admin-only>
         <div class="kpi-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg></div>
@@ -56,17 +56,25 @@
       </div>
     </div>
 
+    <!-- Pestañas rápidas por estado -->
+    <div class="admin-tabs" style="margin-bottom:14px;">
+      <div class="admin-tab active" id="facTabAll" onclick="setFacQuickTab('')">Todas</div>
+      <div class="admin-tab" id="facTabPagada" onclick="setFacQuickTab('pagada')">Confirmadas (Pagadas)</div>
+      <div class="admin-tab" id="facTabEmitida" onclick="setFacQuickTab('emitida')">Pendientes Corte SHAP <span id="tabPendCount" style="display:inline-block;margin-left:5px;padding:1px 7px;border-radius:999px;background:rgba(251,191,36,0.22);color:#fde68a;font-size:0.72rem;font-weight:800;">0</span></div>
+      <div class="admin-tab" id="facTabAnulada" onclick="setFacQuickTab('anulada')">Anuladas</div>
+    </div>
+
     <!-- Filtros (FRQ-0020) -->
     <div class="actions-bar">
       <div class="actions-bar-left">
         <div class="search-wrapper">
           <span class="search-icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
-          <input class="search-input-admin" type="text" id="facSearch" placeholder="N.° FAC-..., cliente, producto o código (SS001, LM065)..." oninput="scheduleLoadFacturas()" />
+          <input class="search-input-admin" type="text" id="facSearch" placeholder="N.° FAC-..., SHAP-PEND, cliente, producto o código (SS001, LM065)..." oninput="scheduleLoadFacturas()" />
         </div>
-        <select class="admin-form-control" style="width:auto;padding:9px 12px;" id="facEstado" onchange="loadFacturas()">
+        <select class="admin-form-control" style="width:auto;padding:9px 12px;" id="facEstado" onchange="syncFacTabsFromSelect();loadFacturas()">
           <option value="">Todos los estados</option>
-          <option value="pagada">Pagadas</option>
-          <option value="emitida">Emitidas</option>
+          <option value="pagada">Pagadas / Confirmadas</option>
+          <option value="emitida">Pendientes Corte SHAP</option>
           <option value="anulada">Anuladas</option>
         </select>
         <select class="admin-form-control" style="width:auto;padding:9px 12px;" id="facCanal" onchange="loadFacturas()">
@@ -216,6 +224,14 @@
         </div>
       </div>
 
+      <div class="admin-form-group" id="posEstadoGroup" style="margin-bottom:14px;">
+        <label class="admin-form-label" for="posEstado">Estado de Registro</label>
+        <select class="admin-form-control" id="posEstado">
+          <option value="pagada">Pagada / Confirmada (suma a ingresos y Cierre de Mes)</option>
+          <option value="emitida">Pendiente de confirmación — Espera corte SHAP (descuenta stock web sin sumar a ingresos)</option>
+        </select>
+      </div>
+
       <div class="flex-between" style="padding:14px 16px;background:rgba(31,157,107,0.12);border:1px solid rgba(52,211,153,0.3);border-radius:var(--radius-md);margin-bottom:18px;flex-wrap:wrap;gap:10px;">
         <div>
           <div style="font-size:0.78rem;color:rgba(255,255,255,0.7);" id="posSubLine">Subtotal: C$ 0.00</div>
@@ -309,6 +325,86 @@
   </div>
 </div>
 
+<!-- Modal Confirmar Venta Pendiente (Corte SHAP) -->
+<div class="modal-overlay" id="confirmFacModal" onclick="if(event.target===this)this.classList.remove('active')">
+  <div class="admin-modal" style="max-width:540px;">
+    <div class="modal-header">
+      <div class="modal-title" id="confirmFacTitle">Confirmar Venta Pendiente</div>
+      <button class="modal-close" onclick="document.getElementById('confirmFacModal').classList.remove('active')">✕</button>
+    </div>
+    <form id="confirmFacForm" onsubmit="submitConfirmPending(event)">
+      <input type="hidden" id="confirmFacId" />
+      <input type="hidden" id="confirmFacSubtotal" />
+
+      <div id="confirmFacSummary" style="padding:11px 13px;background:rgba(245,158,11,0.12);border:1px solid rgba(251,191,36,0.35);border-radius:10px;margin-bottom:14px;font-size:0.82rem;color:#fef3c7;"></div>
+
+      <div class="admin-form-grid" style="margin-bottom:14px;">
+        <div class="admin-form-group">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+            <label class="admin-form-label" for="confirmFacFecha" style="margin:0;">Fecha Real de Venta *</label>
+            <div style="display:flex;gap:4px;">
+              <button type="button" class="btn-admin-secondary" style="padding:2px 7px;font-size:0.68rem;" onclick="setConfirmFacDateOffset(0)">Hoy</button>
+              <button type="button" class="btn-admin-secondary" style="padding:2px 7px;font-size:0.68rem;" onclick="setConfirmFacDateOffset(-1)">Ayer</button>
+            </div>
+          </div>
+          <input class="admin-form-control" type="date" id="confirmFacFecha" required />
+        </div>
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="confirmFacMetodo">Método de Pago (SHAP) *</label>
+          <select class="admin-form-control" id="confirmFacMetodo">
+            <option value="tarjeta">Tarjeta POS Bancario</option>
+            <option value="efectivo">Efectivo</option>
+            <option value="transferencia">Transferencia</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="admin-form-grid" style="margin-bottom:14px;">
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="confirmFacCanal">Canal de Venta *</label>
+          <select class="admin-form-control" id="confirmFacCanal">
+            <option value="colectivo">Colectivo / Tienda Física (SHAP)</option>
+            <option value="online">Online / WhatsApp / Redes</option>
+          </select>
+        </div>
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="confirmFacCliente">Cliente *</label>
+          <input class="admin-form-control" id="confirmFacCliente" maxlength="100" required oninput="sanitizeFullNameInput(this)" />
+        </div>
+      </div>
+
+      <div class="admin-form-grid" style="margin-bottom:14px;">
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="confirmFacTipoDesc">Descuento (si aplicó)</label>
+          <select class="admin-form-control" id="confirmFacTipoDesc" onchange="recalcConfirmFacTotal()">
+            <option value="monto">Monto fijo (C$)</option>
+            <option value="porcentaje">Porcentaje (%)</option>
+          </select>
+        </div>
+        <div class="admin-form-group">
+          <label class="admin-form-label" for="confirmFacDesc">Valor Descuento</label>
+          <input class="admin-form-control" type="number" min="0" step="0.01" id="confirmFacDesc" value="0" oninput="recalcConfirmFacTotal()" />
+        </div>
+      </div>
+
+      <div class="admin-form-group" style="margin-bottom:14px;">
+        <label class="admin-form-label" for="confirmFacNotas">Notas (opcional)</label>
+        <input class="admin-form-control" id="confirmFacNotas" maxlength="240" placeholder="Ej. Confirmado en hoja SHAP 19/12–23/12..." />
+      </div>
+
+      <div class="flex-between" style="padding:11px 14px;background:rgba(31,157,107,0.14);border:1px solid rgba(52,211,153,0.34);border-radius:10px;margin-bottom:16px;">
+        <span style="font-size:0.8rem;color:rgba(255,255,255,0.75);">El stock ya fue descontado al reservar (no se descuenta doble).</span>
+        <strong id="confirmFacTotalLine" style="font-size:1.1rem;color:#34d399;white-space:nowrap;">C$ 0.00</strong>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button type="button" class="btn-admin-secondary" onclick="document.getElementById('confirmFacModal').classList.remove('active')">Cancelar</button>
+        <button type="submit" class="btn-admin-primary" id="btnConfirmFacSubmit">✓ Confirmar Venta</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script src="../js/config.js"></script>
 <script src="../js/api.js"></script>
 <script src="../js/admin-common.js"></script>
@@ -347,9 +443,27 @@ async function loadStats() {
     document.getElementById('facIngresosHoy').textContent = formatCurrency(s.ingresos_hoy || 0);
     document.getElementById('facTotalIngresos').textContent = formatCurrency(s.total_ingresos || 0);
     document.getElementById('facTotalCount').textContent = `${s.total_facturas || 0} comprobantes emitidos`;
-    document.getElementById('facPendientes').textContent = s.pendientes_pago || 0;
+    const pend = Number(s.pendientes_pago || 0);
+    document.getElementById('facPendientes').textContent = pend;
+    const badgeEl = document.getElementById('tabPendCount');
+    if (badgeEl) badgeEl.textContent = pend;
     document.getElementById('facAnuladas').textContent = s.anuladas || 0;
   } catch {}
+}
+
+function setFacQuickTab(estado) {
+  const sel = document.getElementById('facEstado');
+  if (sel) sel.value = estado;
+  syncFacTabsFromSelect();
+  loadFacturas();
+}
+
+function syncFacTabsFromSelect() {
+  const val = document.getElementById('facEstado')?.value || '';
+  document.getElementById('facTabAll')?.classList.toggle('active', val === '');
+  document.getElementById('facTabPagada')?.classList.toggle('active', val === 'pagada');
+  document.getElementById('facTabEmitida')?.classList.toggle('active', val === 'emitida');
+  document.getElementById('facTabAnulada')?.classList.toggle('active', val === 'anulada');
 }
 
 async function loadFacturas() {
@@ -456,15 +570,16 @@ function renderFacturas() {
       <td>${formatCurrency(f.subtotal)}</td>
       <td>${f.descuento > 0 ? `<span style="color:#fbbf24;">-${formatCurrency(f.descuento)}</span>` : '—'}</td>
       <td style="font-weight:700;color:#34d399;">${formatCurrency(f.total)}</td>
-      <td><span class="status-badge status-${f.estado}">${f.estado}</span></td>
+      <td><span class="status-badge status-${f.estado}">${f.estado === 'emitida' ? 'Pendiente' : f.estado}</span></td>
       <td style="font-size:0.78rem;white-space:nowrap;">${formatDateTime(f.fecha)}</td>
       <td>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${f.estado === 'emitida' && window.IS_ADMIN ? `<button class="btn-table btn-table-edit" style="background:rgba(16,185,129,0.22);color:#6ee7b7;border-color:rgba(52,211,153,0.45);font-weight:700;" onclick="openConfirmPendingModal(${f.id})">✓ Confirmar</button>` : ''}
+          ${f.estado === 'emitida' && !window.IS_ADMIN ? `<button class="btn-table btn-table-edit" onclick="markPaid(${f.id})">Cobrar</button>` : ''}
           <button class="btn-table btn-table-view" onclick="viewReceipt(${f.id})">${uiIcon('eye', 13)} Ver</button>
           <button class="btn-table btn-table-edit" onclick="downloadInvoicePDF(${f.id})">${uiIcon('fileText', 13)} PDF</button>
           ${window.IS_ADMIN && f.estado !== 'anulada' ? `<button class="btn-table btn-table-edit" onclick="openEditInvoiceModal(${f.id})">${uiIcon('edit', 13)} Editar</button>` : ''}
-          ${f.estado === 'emitida' ? `<button class="btn-table btn-table-edit" onclick="markPaid(${f.id})">Cobrar</button>` : ''}
-          ${window.IS_ADMIN && f.estado !== 'anulada' ? `<button class="btn-table btn-table-delete" onclick="annulInvoice(${f.id})">✕ Anular</button>` : ''}
+          ${window.IS_ADMIN && f.estado !== 'anulada' ? `<button class="btn-table btn-table-delete" onclick="annulInvoice(${f.id})">${f.estado === 'emitida' ? '↩ Devolver' : '✕ Anular'}</button>` : ''}
         </div>
       </td>
     </tr>`).join('');
@@ -513,6 +628,8 @@ async function openPosModal() {
   document.getElementById('posSkuFilter').value = '';
   const canalSel = document.getElementById('posCanal');
   if (canalSel) canalSel.value = 'colectivo';
+  const estSel = document.getElementById('posEstado');
+  if (estSel) estSel.value = 'pagada';
   setPosSaleDateOffset(0);
 
   allProducts = await fetchProductos();
@@ -542,6 +659,8 @@ function switchPosMode(mode) {
   document.getElementById('posOrderSection').style.display = mode === 'order' ? 'block' : 'none';
   const canalGrp = document.getElementById('posCanalGroup');
   if (canalGrp) canalGrp.style.display = mode === 'direct' ? 'flex' : 'none';
+  const estGrp = document.getElementById('posEstadoGroup');
+  if (estGrp) estGrp.style.display = mode === 'direct' ? 'block' : 'none';
   recalcPosTotals();
 }
 
@@ -1158,7 +1277,7 @@ async function submitInvoice(e) {
       descuento: parseFloat(document.getElementById('posDescuento').value) || 0,
       metodo_pago,
       monto_recibido: !isNaN(recibidoVal) ? recibidoVal : null,
-      estado: 'pagada',
+      estado: document.getElementById('posEstado')?.value || 'pagada',
       ...(fechaVenta ? { fecha: fechaVenta } : {}),
       items: posItems.map(i => ({
         product_id: i.product_id,
@@ -1337,6 +1456,92 @@ async function submitEditInvoice(e) {
   }
 }
 
+function setConfirmFacDateOffset(offsetDays) {
+  const el = document.getElementById('confirmFacFecha');
+  if (!el) return;
+  el.max = _localDateISO(0);
+  el.value = _localDateISO(offsetDays);
+}
+
+function recalcConfirmFacTotal() {
+  const sub = parseFloat(document.getElementById('confirmFacSubtotal')?.value) || 0;
+  const tipo = document.getElementById('confirmFacTipoDesc')?.value || 'monto';
+  const rawD = Math.max(0, parseFloat(document.getElementById('confirmFacDesc')?.value) || 0);
+  const desc = tipo === 'porcentaje' ? Math.round(sub * Math.min(100, rawD)) / 100 : Math.min(sub, rawD);
+  const tot = Math.max(0, Math.round((sub - desc) * 100) / 100);
+  const el = document.getElementById('confirmFacTotalLine');
+  if (el) el.textContent = formatCurrency(tot);
+}
+
+function openConfirmPendingModal(id) {
+  const f = allFacturas.find(x => Number(x.id) === Number(id));
+  if (!f || f.estado !== 'emitida') return;
+  document.getElementById('confirmFacId').value = f.id;
+  document.getElementById('confirmFacSubtotal').value = Number(f.subtotal || f.total || 0);
+  document.getElementById('confirmFacTitle').textContent = `Confirmar ${f.numero_factura}`;
+  const fechaEl = document.getElementById('confirmFacFecha');
+  fechaEl.max = _localDateISO(0);
+  fechaEl.value = String(f.fecha || '').slice(0, 10) || _localDateISO(0);
+  document.getElementById('confirmFacMetodo').value = ['tarjeta', 'efectivo', 'transferencia'].includes((f.metodo_pago || '').toLowerCase())
+    ? f.metodo_pago.toLowerCase()
+    : 'tarjeta';
+  document.getElementById('confirmFacCanal').value = (f.canal || 'colectivo').toLowerCase() === 'online' ? 'online' : 'colectivo';
+  const curCli = (f.nombre_cliente || '').trim();
+  document.getElementById('confirmFacCliente').value = (!curCli || curCli.toLowerCase().includes('pendiente')) ? 'Consumidor Final' : curCli;
+  document.getElementById('confirmFacTipoDesc').value = f.tipo_descuento === 'porcentaje' ? 'porcentaje' : 'monto';
+  document.getElementById('confirmFacDesc').value = Number(f.descuento || 0);
+  document.getElementById('confirmFacNotas').value = (f.notas || '').replace(/^Pendiente confirmación corte SHAP/i, 'Confirmado corte SHAP');
+
+  const itemsTxt = (f.items || []).map(it => {
+    const code = _resolveFacItemCode(it);
+    return `${code ? `[${escapeHtml(code)}] ` : ''}${escapeHtml(it.nombre_producto)} ×${it.cantidad}`;
+  }).join(', ') || 'Venta general';
+  document.getElementById('confirmFacSummary').innerHTML =
+    `<strong>${escapeHtml(f.numero_factura)}</strong> · Subtotal: <strong>${formatCurrency(f.subtotal || f.total)}</strong>` +
+    `<div style="margin-top:4px;font-size:0.78rem;color:#fde68a;">${itemsTxt}</div>`;
+
+  recalcConfirmFacTotal();
+  document.getElementById('confirmFacModal').classList.add('active');
+}
+
+async function submitConfirmPending(e) {
+  e.preventDefault();
+  const id = parseInt(document.getElementById('confirmFacId').value, 10);
+  if (!id) return;
+  const nameCheck = validateFullName(document.getElementById('confirmFacCliente').value || 'Consumidor Final', true, 'El nombre del cliente');
+  if (!nameCheck.valid) { showToast(nameCheck.error, 'error'); return; }
+  const fechaVal = (document.getElementById('confirmFacFecha').value || '').trim();
+  if (fechaVal && fechaVal > _localDateISO(0)) {
+    showToast('La fecha de la venta no puede ser futura.', 'error');
+    return;
+  }
+
+  const payload = {
+    estado: 'pagada',
+    fecha: fechaVal,
+    metodo_pago: document.getElementById('confirmFacMetodo').value,
+    canal: document.getElementById('confirmFacCanal').value,
+    nombre_cliente: nameCheck.value,
+    tipo_descuento: document.getElementById('confirmFacTipoDesc').value,
+    descuento: parseFloat(document.getElementById('confirmFacDesc').value) || 0,
+    notas: document.getElementById('confirmFacNotas').value.trim(),
+  };
+
+  const btn = document.getElementById('btnConfirmFacSubmit');
+  btn.disabled = true;
+  try {
+    const updated = await api.facturas.update(id, payload);
+    document.getElementById('confirmFacModal').classList.remove('active');
+    showToast(`Venta ${updated.numero_factura} confirmada (${formatCurrency(updated.total)})`, 'success');
+    await loadStats();
+    await loadFacturas();
+  } catch (err) {
+    showToast(err.message || 'No se pudo confirmar la venta', 'error');
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 async function markPaid(id) {
   try {
     await api.facturas.updateEstado(id, 'pagada');
@@ -1354,17 +1559,23 @@ async function annulInvoice(id) {
     return;
   }
   const fObj = allFacturas.find(x => Number(x.id) === Number(id));
+  const isPendingHold = fObj && fObj.estado === 'emitida';
   const promptMsg = fObj && fObj.order_id
     ? `Esta factura proviene del pedido ${fObj.numero_pedido || '#' + fObj.order_id}. Anularla no cancela automáticamente el pedido (para devolver stock al inventario, cancela también el pedido en Pedidos & Envíos).\n\nIndica el motivo de anulación:`
-    : 'Indica el motivo de anulación de la factura (las unidades vendidas retornarán automáticamente al inventario):';
-  const motivo = prompt(promptMsg);
+    : isPendingHold
+      ? `¿Devolver ${fObj.numero_factura} al inventario de Tienda (SHAP)? La reserva pendiente se anulará (no suma a ingresos) y el producto volverá a estar disponible en la web.\n\nMotivo (opcional):`
+      : 'Indica el motivo de anulación de la factura (las unidades vendidas retornarán automáticamente al inventario):';
+  const defaultReason = isPendingHold ? 'Devuelto a inventario (no vendido en corte SHAP)' : '';
+  const motivo = prompt(promptMsg, defaultReason);
   if (motivo === null) return;
   try {
-    await api.facturas.updateEstado(id, 'anulada', { motivo_anulacion: motivo || 'Anulación en caja' });
+    await api.facturas.updateEstado(id, 'anulada', { motivo_anulacion: motivo || (isPendingHold ? defaultReason : 'Anulación en caja') });
     showToast(
       fObj && fObj.order_id
         ? 'Factura anulada. Recuerda cancelar el pedido asociado si deseas devolver el stock.'
-        : 'Factura anulada y existencias devueltas al inventario',
+        : isPendingHold
+          ? 'Reserva pendiente anulada y unidad devuelta a Tienda / web'
+          : 'Factura anulada y existencias devueltas al inventario',
       'info'
     );
     allProducts = await fetchProductos();

@@ -682,7 +682,7 @@ def rotacion_inventario():
     ventas_pos = dict(
         db.session.query(InvoiceItem.product_id, func.sum(InvoiceItem.cantidad))
         .join(Invoice, Invoice.id == InvoiceItem.invoice_id)
-        .filter(Invoice.estado != 'anulada', Invoice.order_id.is_(None), InvoiceItem.product_id.isnot(None))
+        .filter(Invoice.estado == 'pagada', Invoice.order_id.is_(None), InvoiceItem.product_id.isnot(None))
         .group_by(InvoiceItem.product_id).all()
     )
 

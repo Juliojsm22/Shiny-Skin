@@ -516,7 +516,7 @@ def mis_ventas_hoy():
     hoy_inicio = datetime.combine(today_ni(), datetime.min.time())
     q = Invoice.query.filter(
         Invoice.canal == 'colectivo',
-        Invoice.estado != 'anulada',
+        Invoice.estado == 'pagada',
         Invoice.fecha >= hoy_inicio,
     )
     if user.rol != 'admin':
@@ -540,7 +540,7 @@ def admin_get_colectivo_config():
     # Ventas de hoy en Colectivo desglosadas por vendedora
     ventas_hoy = Invoice.query.filter(
         Invoice.canal == 'colectivo',
-        Invoice.estado != 'anulada',
+        Invoice.estado == 'pagada',
         Invoice.fecha >= hoy_inicio,
     ).all()
 

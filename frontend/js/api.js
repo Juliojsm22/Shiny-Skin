@@ -1725,6 +1725,16 @@ async function handleLocalApi(method, path, body) {
     if (data.metodo_pago) f.metodo_pago = data.metodo_pago;
     if (data.nombre_cliente) f.nombre_cliente = String(data.nombre_cliente).trim();
     if ('notas' in data) f.notas = String(data.notas || '').trim() || null;
+    if (f.estado === 'emitida' && ('descuento' in data || 'tipo_descuento' in data)) {
+      const td = data.tipo_descuento || f.tipo_descuento || 'monto';
+      const rawD = Math.max(0, Number(data.descuento || 0));
+      const sub = Number(f.subtotal || f.total || 0);
+      const dm = td === 'porcentaje' ? Math.round(sub * Math.min(100, rawD)) / 100 : Math.min(sub, rawD);
+      f.tipo_descuento = td;
+      f.descuento = dm;
+      f.total = Math.max(0, Math.round((sub - dm) * 100) / 100);
+    }
+    if (f.estado === 'emitida' && data.estado === 'pagada') f.estado = 'pagada';
     if (data.fecha && String(data.fecha).slice(0, 10) !== String(f.fecha || '').slice(0, 10)) {
       f.fecha = `${String(data.fecha).slice(0, 10)}T12:00:00`;
     }

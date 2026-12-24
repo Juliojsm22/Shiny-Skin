@@ -3,17 +3,18 @@ import json
 import re
 from sqlalchemy import inspect, text
 from werkzeug.security import generate_password_hash, check_password_hash
-from models import db, Product, Category, Motorizado, User, Expense, SystemState, MonthlyClosing, Invoice, InventoryMovement
+from models import db, Product, Category, Motorizado, User, Expense, SystemState, MonthlyClosing, Invoice, InvoiceItem, InventoryMovement
 from catalog_data import (
     CATALOG_VERSION, CATALOG_MEDIA_VERSION, CATALOG_STOCK_SYNC_VERSION,
     CATALOG_CODES_SYNC_VERSION
 )
 from christmas_combos_data import CATALOG_HOLIDAY_SYNC_VERSION
-from combo_service import COMBO_BOM_SYNC_VERSION, reconcile_historical_combo_sales
+from combo_service import COMBO_BOM_SYNC_VERSION, reconcile_historical_combo_sales, sync_all_combo_stocks
+from fifo_service import consume_fifo_lots, sync_product_cost_from_lots
 
 
 SCHEMA_MIGRATIONS_VERSION = '2026-schema-v5'
-DATA_MIGRATIONS_VERSION = '2026-data-v14'
+DATA_MIGRATIONS_VERSION = '2026-data-v15'
 DEC2026_ONLINE_INVOICES_FIX_VERSION = '2026-dec-online-5fac-v1'
 DEC2026_ONLINE_INVOICE_NUMBERS = (
     'FAC-202612-3209',  # 2026-12-17 Dalia Gonzalez
@@ -27,6 +28,46 @@ DEC2026_INVOICE_DATES_FIX_MAP = {
     'FAC-202612-5916': (2026, 12, 17),  # SS102 Biodance Mask (17/12)
     'FAC-202612-0092': (2026, 12, 17),  # LM129 e.l.f. Instant Lift Brow (17/12)
 }
+DEC2026_SHAP_PENDING_HOLDS_VERSION = '2026-dec-shap-pending-43u-v1'
+# 35 productos (43 unidades) faltantes en vitrina SHAP el 23/12/2026 puestos en estado 'emitida' (pendiente confirmación corte SHAP 19/12–23/12)
+# Formato: (codigo, sku, tono_o_vacio, cantidad)
+DEC2026_SHAP_PENDING_ITEMS = (
+    ('SS065', 'SKN-BOJ-002', '', 2),
+    ('SS102', 'SKN-BDC-001', '', 3),
+    ('SS019', 'SKN-BDM-002', '', 1),
+    ('SS026', 'SKN-CSX-001', '', 3),
+    ('SS106', 'SKN-DRA-001', '', 1),
+    ('SS112', 'SKN-DRA-002', '', 2),
+    ('SS070', 'SKN-ELZ-001', '', 1),
+    ('SS016', 'SKN-EUC-001', '', 1),
+    ('SS124', 'SKN-JMS-001', '', 1),
+    ('SS149', 'SKN-MDC-005', '', 1),
+    ('SS104', 'SKN-S14-014', '', 2),
+    ('SS084', 'SKN-S14-007', '', 1),
+    ('SS071', 'SKN-S14-003', '', 1),
+    ('SS098', 'SKN-S14-006', '', 1),
+    ('SS090', 'SKN-S14-017', '', 1),
+    ('SS148', 'SKN-S14-009', '', 2),
+    ('SS025', 'SKN-ORD-002', '', 1),
+    ('SS004', 'SKN-ORD-008', '', 1),
+    ('SS030', 'SKN-ORD-013', '', 1),
+    ('SS056', 'MKP-AQP-001', '', 1),
+    ('LM179', 'MKP-0230', '', 1),
+    ('LM141', 'MKP-ELF-013', '2 Fair Light', 1),
+    ('LM118', 'MKP-ELF-004', 'Mauve Aside', 1),
+    ('LM050', 'MKP-ELF-005', 'Pink Quartz', 1),
+    ('LM049', 'MKP-ELF-005', 'Rose Envy', 1),
+    ('LM155', 'MKP-ELF-011', 'Trufflemaker', 1),
+    ('LM007', 'MKP-ELF-001', 'Light Sand', 1),
+    ('LM129', 'MKP-ELF-014', '', 1),
+    ('LM170', 'MKP-ELF-015', 'Muted Mauve', 1),
+    ('LM160', 'MKP-ELF-009', 'Bubblegum & Cherry', 1),
+    ('LM130', 'MKP-LOR-002', '', 1),
+    ('LM072', 'MKP-MAY-009', '15 Light', 1),
+    ('LM066', 'MKP-MAY-005', '', 1),
+    ('SS139', 'SLF-EOS-001', 'Fresh & Cozy', 1),
+    ('SS094', 'SLF-TRH-001', 'Vanilla', 1),
+)
 
 
 def run_schema_migrations() -> bool:
@@ -245,6 +286,7 @@ def run_data_migrations():
             and states.get('combo_bom_sync_version') == COMBO_BOM_SYNC_VERSION
             and states.get('dec2026_online_invoices_fix_version') == DEC2026_ONLINE_INVOICES_FIX_VERSION
             and states.get('dec2026_invoice_dates_fix_version') == DEC2026_INVOICE_DATES_FIX_VERSION
+            and states.get('dec2026_shap_pending_holds_version') == DEC2026_SHAP_PENDING_HOLDS_VERSION
         ):
             return
     except Exception:
@@ -486,6 +528,99 @@ def run_data_migrations():
             db.session.add(SystemState(
                 key='dec2026_invoice_dates_fix_version',
                 value=DEC2026_INVOICE_DATES_FIX_VERSION,
+            ))
+
+    # 8d. Reserva única en estado pendiente ('emitida') de las 43 unidades faltantes en vitrina SHAP (23/12/2026)
+    # Descuenta del stock físico (web) sin sumar a ingresos hasta que la admin confirme con el corte de SHAP (19/12–23/12).
+    shap_hold_st = db.session.get(SystemState, 'dec2026_shap_pending_holds_version')
+    if not shap_hold_st or shap_hold_st.value != DEC2026_SHAP_PENDING_HOLDS_VERSION:
+        admin_u = User.query.filter_by(rol='admin', activo=True).order_by(User.id.asc()).first()
+        admin_uid = admin_u.id if admin_u else None
+        all_active = Product.query.filter_by(activo=True).all()
+        by_sku = {(p.sku or '').strip().upper(): p for p in all_active if p.sku}
+        by_code = {(p.codigo or '').strip().upper(): p for p in all_active if p.codigo}
+        hold_dt = datetime(2026, 12, 23, 18, 30, 0)
+        seq = 0
+        created_any = False
+        for code, sku, raw_tono, req_qty in DEC2026_SHAP_PENDING_ITEMS:
+            prod = by_sku.get(sku.upper()) or by_code.get(code.upper())
+            if not prod:
+                continue
+            st_map = prod.get_stock_tonos()
+            tkey = prod.resolve_tone_key(raw_tono) if (raw_tono and st_map) else None
+            if tkey and tkey in st_map:
+                avail_fis = max(0, int(st_map[tkey].get('fisico', 0)))
+            else:
+                avail_fis = max(0, int(prod.stock_fisico or 0))
+            take = min(int(req_qty), avail_fis)
+            for _ in range(take):
+                seq += 1
+                num_fac = f'SHAP-PEND-{seq:02d}'
+                if Invoice.query.filter_by(numero_factura=num_fac).first():
+                    continue
+                precio = round(float(prod.precio_final or prod.precio_venta or 0.0), 2)
+                nombre_linea = (
+                    f'{prod.nombre} ({tkey})'
+                    if tkey and tkey.lower() not in (prod.nombre or '').lower()
+                    else (prod.nombre or 'Producto')
+                )[:200]
+                stock_ant = int(prod.stock or 0)
+                fifo = consume_fifo_lots(prod, 1, prefer_fisico=True, tono=tkey)
+                ubic_real = prod.deduct_stock(1, prefer_fisico=True, tono=tkey)
+                sync_product_cost_from_lots(prod)
+                inv_hold = Invoice(
+                    numero_factura=num_fac,
+                    order_id=None,
+                    user_id=admin_uid,
+                    nombre_cliente='Pendiente Corte SHAP',
+                    canal='colectivo',
+                    tipo_descuento='monto',
+                    subtotal=precio,
+                    descuento=0.0,
+                    iva=0.0,
+                    total=precio,
+                    metodo_pago='efectivo',
+                    estado='emitida',
+                    fecha=hold_dt,
+                    notas=f'Pendiente confirmación corte SHAP (19/12–23/12) · [{code}]',
+                    items=[
+                        InvoiceItem(
+                            product_id=prod.id,
+                            nombre_producto=nombre_linea,
+                            cantidad=1,
+                            precio_unitario=precio,
+                            descuento=0.0,
+                            subtotal=precio,
+                            costo_unitario_c=fifo['costo_unitario_c'],
+                            costo_total_c=fifo['costo_total_c'],
+                            costo_lotes_json=fifo['breakdown_json'],
+                        )
+                    ],
+                )
+                db.session.add(inv_hold)
+                db.session.add(InventoryMovement(
+                    product_id=prod.id,
+                    tipo='venta',
+                    ubicacion=ubic_real,
+                    cantidad=1,
+                    stock_anterior=stock_ant,
+                    stock_nuevo=prod.stock,
+                    costo_unitario_c=fifo['costo_unitario_c'],
+                    costo_total_c=fifo['costo_total_c'],
+                    lot_id=fifo['lot_id'],
+                    motivo=(f'Reserva Pendiente SHAP {num_fac}' + (f' · {tkey}' if tkey else ''))[:200],
+                    user_id=admin_uid,
+                    fecha=hold_dt,
+                ))
+                created_any = True
+        if created_any:
+            sync_all_combo_stocks()
+        if shap_hold_st:
+            shap_hold_st.value = DEC2026_SHAP_PENDING_HOLDS_VERSION
+        else:
+            db.session.add(SystemState(
+                key='dec2026_shap_pending_holds_version',
+                value=DEC2026_SHAP_PENDING_HOLDS_VERSION,
             ))
 
     st_data = db.session.get(SystemState, 'data_migrations_version')

@@ -492,6 +492,27 @@ def update_invoice(id):
         notas_clean = str(data.get('notas') or '').strip()
         invoice.notas = notas_clean or None
 
+    # Permitir ajustar descuento solo mientras la factura está pendiente ('emitida')
+    if invoice.estado == 'emitida' and ('descuento' in data or 'tipo_descuento' in data):
+        tipo_desc = str(data.get('tipo_descuento') or invoice.tipo_descuento or 'monto').strip().lower()
+        try:
+            raw_desc = max(0.0, float(data.get('descuento') if data.get('descuento') is not None else (invoice.descuento or 0)))
+        except (TypeError, ValueError):
+            return jsonify({'error': 'Valor de descuento inválido.'}), 400
+        sub_val = float(invoice.subtotal or 0.0)
+        if tipo_desc == 'porcentaje':
+            desc_manual = round(sub_val * (min(100.0, raw_desc) / 100.0), 2)
+        else:
+            tipo_desc = 'monto'
+            desc_manual = min(sub_val, round(raw_desc, 2))
+        desc_total = round(desc_manual + float(invoice.descuento_puntos or 0.0), 2)
+        base_imp = max(0.0, round(sub_val - desc_total, 2))
+        iva_rate = float(current_app.config.get('IVA_RATE', 0.0))
+        invoice.tipo_descuento = tipo_desc
+        invoice.descuento = desc_total
+        invoice.iva = round(base_imp * iva_rate, 2)
+        invoice.total = round(base_imp + invoice.iva, 2)
+
     if 'fecha' in data and str(data.get('fecha') or '').strip():
         raw_fecha = str(data.get('fecha') or '').strip()
         cur_ymd = invoice.fecha.strftime('%Y-%m-%d') if invoice.fecha else ''
@@ -505,6 +526,28 @@ def update_invoice(id):
                 InventoryMovement.motivo.ilike(f'%{invoice.numero_factura}%'),
             ).all():
                 mv.fecha = sale_dt
+
+    # Confirmación atómica de factura pendiente ('emitida' -> 'pagada') sin volver a descontar stock
+    if 'estado' in data and data.get('estado') is not None:
+        req_estado = str(data.get('estado') or '').strip().lower()
+        if req_estado not in ('emitida', 'pagada'):
+            return jsonify({'error': 'Estado no válido en edición. Usa "pagada" para confirmar o la acción Anular para devolver stock.'}), 400
+        if invoice.estado == 'emitida' and req_estado == 'pagada':
+            invoice.estado = 'pagada'
+            if invoice.order_id is None and invoice.cliente_user_id and not invoice.puntos_acreditados and (invoice.puntos_ganados or 0) > 0:
+                cust = db.session.get(User, invoice.cliente_user_id)
+                if cust:
+                    apply_loyalty_tx(
+                        cust,
+                        tipo='ganado',
+                        puntos_delta=int(invoice.puntos_ganados),
+                        descripcion=f'Compra confirmada en Tienda Física {invoice.numero_factura}',
+                        monto_relacionado=max(0.0, round((invoice.subtotal or 0) - (invoice.descuento or 0), 2)),
+                        invoice_id=invoice.id,
+                        count_towards_lifetime=True,
+                        fecha=invoice.fecha,
+                    )
+                    invoice.puntos_acreditados = True
 
     # Opcional: reubicar stock entre Tienda y Casa solo si el canal cambió y la admin lo pidió explícitamente
     ajustar_stock = bool(data.get('ajustar_stock', False))
