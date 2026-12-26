@@ -1323,7 +1323,7 @@ class SystemState(db.Model):
     """Banderas de estado y versión de sincronización automática (local y Render/PostgreSQL)."""
     __tablename__ = 'system_state'
     key = db.Column(db.String(80), primary_key=True)
-    value = db.Column(db.String(255), nullable=False)
+    value = db.Column(db.Text, nullable=False)
     updated_at = db.Column(db.DateTime, default=ni_now, onupdate=ni_now)
 
 

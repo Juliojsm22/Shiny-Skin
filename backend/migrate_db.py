@@ -13,7 +13,7 @@ from combo_service import COMBO_BOM_SYNC_VERSION, reconcile_historical_combo_sal
 from fifo_service import consume_fifo_lots, transfer_fifo_lots, sync_product_cost_from_lots
 
 
-SCHEMA_MIGRATIONS_VERSION = '2026-schema-v5'
+SCHEMA_MIGRATIONS_VERSION = '2026-schema-v6'
 DATA_MIGRATIONS_VERSION = '2026-data-v17'
 DEC2026_ONLINE_INVOICES_FIX_VERSION = '2026-dec-online-5fac-v1'
 DEC2026_ONLINE_INVOICE_NUMBERS = (
@@ -283,6 +283,7 @@ def run_schema_migrations() -> bool:
     # Leer columnas actuales ANTES de abrir transacciones de escritura
     missing_alters = []
     need_widen_tono = False
+    need_widen_sys_val = False
     for table_name, cols in alter_map.items():
         if table_name not in existing_tables:
             continue
@@ -294,6 +295,12 @@ def run_schema_migrations() -> bool:
             col_len = getattr(col_info['tono'].get('type'), 'length', None)
             if col_len is not None and col_len < 255:
                 need_widen_tono = True
+    if is_pg and 'system_state' in existing_tables:
+        ss_cols = {c['name']: c for c in inspector.get_columns('system_state')}
+        if 'value' in ss_cols:
+            ss_len = getattr(ss_cols['value'].get('type'), 'length', None)
+            if ss_len is not None:
+                need_widen_sys_val = True
 
     pending = 0
     for table_name, col_name, col_type in missing_alters:
@@ -316,6 +323,15 @@ def run_schema_migrations() -> bool:
         except Exception as exc:
             pending += 1
             print(f"[MIGRATE] Aviso ampliando products.tono (se reintentará): {exc}", flush=True)
+
+    if need_widen_sys_val:
+        try:
+            with db.engine.begin() as conn:
+                conn.execute(text("SET LOCAL lock_timeout = '3000ms'"))
+                conn.execute(text("ALTER TABLE system_state ALTER COLUMN value TYPE TEXT"))
+        except Exception as exc:
+            pending += 1
+            print(f"[MIGRATE] Aviso ampliando system_state.value (se reintentará): {exc}", flush=True)
 
     if pending == 0:
         try:
@@ -860,7 +876,7 @@ def run_data_migrations():
         if not prev_st:
             db.session.add(SystemState(
                 key='dec2026_ola1_prev_discounts_json',
-                value=json.dumps(prev_map, ensure_ascii=False),
+                value=json.dumps(prev_map, ensure_ascii=False, separators=(',', ':')),
             ))
         if ola1_st:
             ola1_st.value = DEC2026_OLA1_ACTIVATION_VERSION
