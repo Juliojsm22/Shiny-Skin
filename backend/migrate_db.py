@@ -10,11 +10,11 @@ from catalog_data import (
 )
 from christmas_combos_data import CATALOG_HOLIDAY_SYNC_VERSION
 from combo_service import COMBO_BOM_SYNC_VERSION, reconcile_historical_combo_sales, sync_all_combo_stocks
-from fifo_service import consume_fifo_lots, sync_product_cost_from_lots
+from fifo_service import consume_fifo_lots, transfer_fifo_lots, sync_product_cost_from_lots
 
 
 SCHEMA_MIGRATIONS_VERSION = '2026-schema-v5'
-DATA_MIGRATIONS_VERSION = '2026-data-v15'
+DATA_MIGRATIONS_VERSION = '2026-data-v16'
 DEC2026_ONLINE_INVOICES_FIX_VERSION = '2026-dec-online-5fac-v1'
 DEC2026_ONLINE_INVOICE_NUMBERS = (
     'FAC-202612-3209',  # 2026-12-17 Dalia Gonzalez
@@ -67,6 +67,32 @@ DEC2026_SHAP_PENDING_ITEMS = (
     ('LM066', 'MKP-MAY-005', '', 1),
     ('SS139', 'SLF-EOS-001', 'Fresh & Cozy', 1),
     ('SS094', 'SLF-TRH-001', 'Vanilla', 1),
+)
+DEC2026_DEC24_RECON_VERSION = '2026-dec24-shap-recon-v1'
+# Traslados Casa -> Tienda (SHAP) confirmados al cierre del 24/12/2026: (codigo, sku, tono, stock_fisico_objetivo)
+DEC2026_DEC24_TRANSFERS = (
+    ('SS019', 'SKN-BDM-002', '', 6),  # Bioderma Sensibio Gel Moussant (200 ml): Casa 9->3, Tienda 0->6
+    ('SS143', 'SKN-CRV-014', '', 2),  # CeraVe Moisturizing Cream (19 oz): Casa 2->0, Tienda 0->2
+)
+# 16 productos (-1 ud c/u) faltantes en conteo físico 24/12 sin venta en Tienda en SISCO -> Pendiente Corte SHAP ('emitida')
+# Formato: (codigo, sku, tono_o_vacio, stock_fisico_objetivo_24dic, nota_extra)
+DEC2026_DEC24_PENDING_ITEMS = (
+    ('LM002', 'MKP-ELF-007', '', 1, ''),
+    ('LM004', 'MKP-NYX-001', '08 Status Update', 2, ''),
+    ('LM025', 'MKP-ELF-001', 'Fair Warm', 3, ''),
+    ('LM078', 'MKP-ETD-001', 'Red Grapefruit Ade', 1, ''),
+    ('LM144', 'MKP-OSZ-001', '', 1, ''),
+    ('LM162', 'MKP-NYX-006', 'Jelly Filled', 1, ''),
+    ('SS002', 'SKN-ORD-005', '', 0, ''),
+    ('SS026', 'SKN-CSX-001', '', 6, ''),
+    ('SS050', 'SKN-BDM-001', '', 0, ''),
+    ('SS060', 'SKN-ORD-015', '', 1, ''),
+    ('SS071', 'SKN-S14-003', '', 2, ''),
+    ('SS102', 'SKN-BDC-001', '', 15, ''),
+    ('SS105', 'SKN-OTD-001', '', 3, ''),
+    ('SS126', 'SKN-S14-018', '', 0, ''),
+    ('SS134', 'SKN-S14-015', '', 0, 'Revisar vs combo NAV-CMB-031 descontado de Casa el 24/12'),
+    ('SS135', 'SKN-S14-013', '', 0, ''),
 )
 
 
@@ -287,6 +313,7 @@ def run_data_migrations():
             and states.get('dec2026_online_invoices_fix_version') == DEC2026_ONLINE_INVOICES_FIX_VERSION
             and states.get('dec2026_invoice_dates_fix_version') == DEC2026_INVOICE_DATES_FIX_VERSION
             and states.get('dec2026_shap_pending_holds_version') == DEC2026_SHAP_PENDING_HOLDS_VERSION
+            and states.get('dec2026_dec24_recon_version') == DEC2026_DEC24_RECON_VERSION
         ):
             return
     except Exception:
@@ -621,6 +648,136 @@ def run_data_migrations():
             db.session.add(SystemState(
                 key='dec2026_shap_pending_holds_version',
                 value=DEC2026_SHAP_PENDING_HOLDS_VERSION,
+            ))
+
+    # 8e. Conciliación cierre 24/12/2026:
+    #     (a) 2 traslados Casa -> Tienda (SS019 x6 y SS143 x2) preservando lotes PEPS
+    #     (b) 16 reservas individuales ('emitida') para los faltantes del 24/12 sin venta en Tienda en SISCO
+    #     Idempotente y con guarda contra doble descuento: solo descuenta si stock_fisico actual > conteo físico 24/12.
+    dec24_st = db.session.get(SystemState, 'dec2026_dec24_recon_version')
+    if not dec24_st or dec24_st.value != DEC2026_DEC24_RECON_VERSION:
+        admin_u = User.query.filter_by(rol='admin', activo=True).order_by(User.id.asc()).first()
+        admin_uid = admin_u.id if admin_u else None
+        all_active = Product.query.filter_by(activo=True).all()
+        by_sku = {(p.sku or '').strip().upper(): p for p in all_active if p.sku}
+        by_code = {(p.codigo or '').strip().upper(): p for p in all_active if p.codigo}
+        changed_24 = False
+
+        # (a) Traslados Casa -> Tienda confirmados el 24/12
+        transfer_dt = datetime(2026, 12, 24, 18, 0, 0)
+        for code, sku, raw_tono, target_fis in DEC2026_DEC24_TRANSFERS:
+            prod = by_sku.get(sku.upper()) or by_code.get(code.upper())
+            if not prod:
+                continue
+            pre_fis = max(0, int(prod.stock_fisico or 0))
+            pre_onl = max(0, int(prod.stock_online or 0))
+            need_move = max(0, int(target_fis) - pre_fis)
+            move_qty = min(need_move, pre_onl)
+            if move_qty <= 0:
+                continue
+            transfer_fifo_lots(prod, move_qty, origen='online', tono=None, pre_fis=pre_fis, pre_onl=pre_onl)
+            prod.stock_online = pre_onl - move_qty
+            prod.stock_fisico = pre_fis + move_qty
+            prod.sync_stock()
+            sync_product_cost_from_lots(prod)
+            db.session.add(InventoryMovement(
+                product_id=prod.id,
+                tipo='traslado',
+                ubicacion='fisico',
+                cantidad=move_qty,
+                stock_anterior=prod.stock,
+                stock_nuevo=prod.stock,
+                motivo=f'Traslado Casa → Tienda (cierre 24/12) · [{code}]',
+                user_id=admin_uid,
+                fecha=transfer_dt,
+            ))
+            changed_24 = True
+
+        # (b) 16 reservas individuales en estado pendiente ('emitida') del 24/12
+        hold24_dt = datetime(2026, 12, 24, 19, 0, 0)
+        for idx, (code, sku, raw_tono, target_fis_24, extra_note) in enumerate(DEC2026_DEC24_PENDING_ITEMS, start=1):
+            num_fac = f'SHAP-PEND24-{idx:02d}'
+            if Invoice.query.filter_by(numero_factura=num_fac).first():
+                continue
+            prod = by_sku.get(sku.upper()) or by_code.get(code.upper())
+            if not prod:
+                continue
+            st_map = prod.get_stock_tonos()
+            tkey = prod.resolve_tone_key(raw_tono) if (raw_tono and st_map) else None
+            if tkey and tkey in st_map:
+                avail_fis = max(0, int(st_map[tkey].get('fisico', 0)))
+            else:
+                avail_fis = max(0, int(prod.stock_fisico or 0))
+            take = min(1, max(0, avail_fis - int(target_fis_24)))
+            if take <= 0:
+                continue
+            precio = round(float(prod.precio_final or prod.precio_venta or 0.0), 2)
+            nombre_linea = (
+                f'{prod.nombre} ({tkey})'
+                if tkey and tkey.lower() not in (prod.nombre or '').lower()
+                else (prod.nombre or 'Producto')
+            )[:200]
+            stock_ant = int(prod.stock or 0)
+            fifo = consume_fifo_lots(prod, 1, prefer_fisico=True, tono=tkey)
+            ubic_real = prod.deduct_stock(1, prefer_fisico=True, tono=tkey)
+            sync_product_cost_from_lots(prod)
+            nota_txt = f'Pendiente confirmación corte SHAP (cierre 24/12) · [{code}]'
+            if extra_note:
+                nota_txt = f'{nota_txt} · {extra_note}'
+            inv_hold = Invoice(
+                numero_factura=num_fac,
+                order_id=None,
+                user_id=admin_uid,
+                nombre_cliente='Pendiente Corte SHAP',
+                canal='colectivo',
+                tipo_descuento='monto',
+                subtotal=precio,
+                descuento=0.0,
+                iva=0.0,
+                total=precio,
+                metodo_pago='efectivo',
+                estado='emitida',
+                fecha=hold24_dt,
+                notas=nota_txt[:300],
+                items=[
+                    InvoiceItem(
+                        product_id=prod.id,
+                        nombre_producto=nombre_linea,
+                        cantidad=1,
+                        precio_unitario=precio,
+                        descuento=0.0,
+                        subtotal=precio,
+                        costo_unitario_c=fifo['costo_unitario_c'],
+                        costo_total_c=fifo['costo_total_c'],
+                        costo_lotes_json=fifo['breakdown_json'],
+                    )
+                ],
+            )
+            db.session.add(inv_hold)
+            db.session.add(InventoryMovement(
+                product_id=prod.id,
+                tipo='venta',
+                ubicacion=ubic_real,
+                cantidad=1,
+                stock_anterior=stock_ant,
+                stock_nuevo=prod.stock,
+                costo_unitario_c=fifo['costo_unitario_c'],
+                costo_total_c=fifo['costo_total_c'],
+                lot_id=fifo['lot_id'],
+                motivo=(f'Reserva Pendiente SHAP {num_fac}' + (f' · {tkey}' if tkey else ''))[:200],
+                user_id=admin_uid,
+                fecha=hold24_dt,
+            ))
+            changed_24 = True
+
+        if changed_24:
+            sync_all_combo_stocks()
+        if dec24_st:
+            dec24_st.value = DEC2026_DEC24_RECON_VERSION
+        else:
+            db.session.add(SystemState(
+                key='dec2026_dec24_recon_version',
+                value=DEC2026_DEC24_RECON_VERSION,
             ))
 
     st_data = db.session.get(SystemState, 'data_migrations_version')
