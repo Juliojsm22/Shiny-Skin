@@ -2689,7 +2689,7 @@ function matchesCategoryFilter(product, filterValue) {
   const prodCat = normalizeText(product.categoria);
   const prodLinea = normalizeText(product.linea);
 
-  if (f === 'cierre' || f === 'cierre-2026' || f === 'liquidacion' || f === 'ofertas') return isCierre2026Product(product);
+  if (f === 'cierre' || f === 'cierre-2026' || f === 'promocion' || f === 'liquidacion' || f === 'ofertas') return isCierre2026Product(product);
   if (f === 'navidad' || f === 'combos' || f === 'combos navidenos') return isHolidayProduct(product);
   if (f === 'combos-skincare' || f === 'combos skincare') return prodCat.includes('combos skincare');
   if (f === 'combos-makeup' || f === 'combos makeup') return prodCat.includes('combos makeup');

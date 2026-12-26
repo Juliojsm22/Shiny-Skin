@@ -435,7 +435,7 @@
 <body>
 
 <div class="top-notice-bar">
-  <strong>✦ Gran Cierre de Año (26 – 31 Dic):</strong> Hasta -40% OFF en 33 productos seleccionados · Stock real contado <a href="tienda.html?cat=cierre" class="notice-holiday-link">Ver liquidación →</a>
+  <strong>✦ Gran Cierre de Año (26 – 31 Dic):</strong> Hasta -40% OFF en 33 productos seleccionados · Stock real contado <a href="tienda.html?cat=cierre" class="notice-holiday-link">Ver promoción →</a>
 </div>
 
 <!-- ===== NAVBAR ===== -->
@@ -479,7 +479,7 @@
       </div>
       <h1 class="hero-title">Tu rutina auténtica de <span class="text-gradient">Skincare &amp; Makeup</span> en Nicaragua</h1>
       <div class="hero-cta">
-        <a href="tienda.html?cat=cierre" class="btn btn-cierre btn-lg">✦ Ver Liquidación (-40% OFF)</a>
+        <a href="tienda.html?cat=cierre" class="btn btn-cierre btn-lg">✦ Ver Promoción (-40% OFF)</a>
         <a href="tienda.html" class="btn btn-primary btn-lg">Explorar catálogo</a>
         <a href="#" onclick="event.preventDefault();openTrackingModal()" class="btn btn-outline btn-lg">Consultar mi pedido</a>
       </div>
@@ -541,7 +541,7 @@
           Descuentos especiales en 33 productos seleccionados de The Ordinary, Purito, CeraVe, COSRX, Pixi, TIRTIR, Maybelline, NYX, e.l.f., SHEGLAM y Elizavecca. Stock real contado (1 a 5 uds por tono) · No acumulable con canje de puntos.
         </p>
         <div class="home-holiday-cta-row">
-          <a href="tienda.html?cat=cierre" class="btn btn-cream btn-lg">Ver los 33 en liquidación →</a>
+          <a href="tienda.html?cat=cierre" class="btn btn-cream btn-lg">Ver los 33 en promoción →</a>
           <a href="tienda.html?cat=cierre" class="btn btn-outline-cream btn-sm" onclick="event.preventDefault();setHomeCierreTab('skincare');document.getElementById('homeHolidayPills').scrollIntoView({behavior:'smooth',block:'nearest'});">Ver Skincare viral</a>
         </div>
       </div>
@@ -561,7 +561,7 @@
         <button type="button" class="home-holiday-pill" data-hfilter="labios" onclick="setHomeCierreTab('labios')">Labios</button>
         <button type="button" class="home-holiday-pill" data-hfilter="capilar" onclick="setHomeCierreTab('capilar')">Cabello (-40%)</button>
       </div>
-      <a href="tienda.html?cat=cierre" style="font-family:'Poppins',sans-serif;font-size:0.85rem;font-weight:700;color:#0d2240;">Ver liquidación completa →</a>
+      <a href="tienda.html?cat=cierre" style="font-family:'Poppins',sans-serif;font-size:0.85rem;font-weight:700;color:#0d2240;">Ver promoción completa →</a>
     </div>
 
     <div class="home-holiday-grid" id="homeHolidayGrid">
@@ -569,7 +569,7 @@
     </div>
 
     <div style="text-align:center;margin-top:34px;">
-      <a href="tienda.html?cat=cierre" class="btn btn-cierre btn-lg">Ver todos los productos en liquidación (<span id="homeHolidayTotalBtn">33</span>) →</a>
+      <a href="tienda.html?cat=cierre" class="btn btn-cierre btn-lg">Ver todos los productos en promoción (<span id="homeHolidayTotalBtn">33</span>) →</a>
     </div>
   </div>
 </section>
@@ -970,7 +970,7 @@ function renderHomeCierreGrid() {
   } else if (homeCierreTab === 'capilar') {
     list = list.filter(p => matchesCategoryFilter(p, 'selfcare') || matchesCategoryFilter(p, 'capilar')).slice(0, 8);
   }
-  grid.innerHTML = list.map(renderProductCard).join('') || '<div class="empty-state" style="grid-column:1/-1;"><p>No hay productos disponibles en esta categoría de liquidación.</p></div>';
+  grid.innerHTML = list.map(renderProductCard).join('') || '<div class="empty-state" style="grid-column:1/-1;"><p>No hay productos disponibles en esta categoría en promoción.</p></div>';
 }
 
 // Orden de respaldo con los best-sellers más comprados en Shiny Skin (cuando aún no hay 8 SKUs con ventas registradas)

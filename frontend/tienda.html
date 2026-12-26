@@ -22,7 +22,7 @@
 <body>
 
 <div class="top-notice-bar">
-  <strong>✦ Gran Cierre de Año (26 – 31 Dic):</strong> Hasta -40% OFF en 33 productos seleccionados · Stock real contado <a href="tienda.html?cat=cierre" class="notice-holiday-link">Ver liquidación →</a>
+  <strong>✦ Gran Cierre de Año (26 – 31 Dic):</strong> Hasta -40% OFF en 33 productos seleccionados · Stock real contado <a href="tienda.html?cat=cierre" class="notice-holiday-link">Ver promoción →</a>
 </div>
 
 <!-- NAVBAR -->
@@ -184,7 +184,7 @@
           <div style="font-size:0.77rem;color:rgba(235,244,255,0.88);">33 productos seleccionados con stock real contado · No acumulable con canje de puntos</div>
         </div>
       </div>
-      <button type="button" onclick="setCatFilter('cierre')" class="btn btn-sm btn-cierre-gold">Ver liquidación →</button>
+      <button type="button" onclick="setCatFilter('cierre')" class="btn btn-sm btn-cierre-gold">Ver promoción →</button>
     </div>
 
     <div id="tiendaPointsBanner" style="display:none;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px;padding:13px 18px;border-radius:16px;background:linear-gradient(135deg,#0f2a47 0%,#1d5284 100%);color:#ffffff;border:1px solid rgba(253,230,138,0.32);box-shadow:0 8px 20px rgba(16,50,82,0.14);">
@@ -354,7 +354,7 @@ function handleURLParams() {
 
   if (cat) {
     catFilter = normalizeText(cat);
-    if (catFilter === 'liquidacion' || catFilter === 'cierre-2026' || catFilter === 'ofertas') catFilter = 'cierre';
+    if (catFilter === 'promocion' || catFilter === 'liquidacion' || catFilter === 'cierre-2026' || catFilter === 'ofertas') catFilter = 'cierre';
     expandParentGroupForCat(catFilter);
     const label = getCatLabel(catFilter);
     document.getElementById('pageTitle').textContent = label;
