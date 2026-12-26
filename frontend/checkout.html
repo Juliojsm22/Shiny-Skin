@@ -179,6 +179,12 @@
 
 let loyaltyState = { config: null, account: null };
 let selectedRedeemBlocks = 0;
+let cierreProductIds = new Set();
+
+function cartHasCierreItems(cart) {
+  if (typeof isCierre2026Active === 'function' && !isCierre2026Active()) return false;
+  return (cart || []).some(it => cierreProductIds.has(Number(it.id)));
+}
 
 function setRedeemBlocks(val) {
   selectedRedeemBlocks = Math.max(0, parseInt(val) || 0);
@@ -195,11 +201,12 @@ function getTotals() {
 
   const loyCfg = loyaltyState.config;
   const loyAcc = loyaltyState.account;
+  const hasCierreItem = cartHasCierreItems(cart);
   let maxRedeemBlocks = 0;
   let descuentoPuntos = 0;
   let puntosUsados = 0;
 
-  if (loyCfg && loyCfg.activo && loyAcc && loyAcc.bloques_disponibles >= 1 && subTrasCupon > 0) {
+  if (!hasCierreItem && loyCfg && loyCfg.activo && loyAcc && loyAcc.bloques_disponibles >= 1 && subTrasCupon > 0) {
     const valBloque = Number(loyCfg.valor_canje_cordobas || 366.2);
     const meta = Number(loyCfg.puntos_por_canje || 250);
     const maxBySub = Math.max(1, Math.ceil(subTrasCupon / valBloque));
@@ -228,7 +235,7 @@ function getTotals() {
 
   return {
     cart, subtotal, storePromo, coupon, descuentoCupon,
-    descuentoPuntos, puntosUsados, maxRedeemBlocks,
+    descuentoPuntos, puntosUsados, maxRedeemBlocks, hasCierreItem,
     descuento, subConDesc, entrega, costoEnvio, envioGratis, envioPorConsultar, faltanEnvioGratis, total, puntosGanar
   };
 }
@@ -276,7 +283,7 @@ function selectPay(id) {
 function renderSummary() {
   const {
     cart, subtotal, storePromo, coupon, descuentoCupon,
-    descuentoPuntos, puntosUsados, maxRedeemBlocks,
+    descuentoPuntos, puntosUsados, maxRedeemBlocks, hasCierreItem,
     descuento, subConDesc, entrega, costoEnvio, envioGratis, envioPorConsultar, faltanEnvioGratis, total, puntosGanar
   } = getTotals();
   if (cart.length === 0 && document.getElementById('confirmSection').style.display === 'none') {
@@ -317,7 +324,12 @@ function renderSummary() {
       const valBloque = Number(loyCfg.valor_canje_cordobas || 366.2);
       const valUsd = Number(loyCfg.valor_canje_usd || 10);
       let redeemCtrl = '';
-      if (maxRedeemBlocks >= 1) {
+      if (hasCierreItem) {
+        redeemCtrl = `
+          <div style="margin-top:7px;padding:7px 9px;background:rgba(13,34,64,0.08);border:1px solid rgba(202,160,68,0.45);border-radius:8px;font-size:0.72rem;color:#102a4c;line-height:1.4;">
+            <strong>✦ Gran Cierre de Año (26–31 Dic):</strong> los precios de liquidación no son acumulables con canje de puntos, pero <strong>sí sigues ganando Shiny Points</strong> con esta compra.
+          </div>`;
+      } else if (maxRedeemBlocks >= 1) {
         const opts = [`<option value="0" ${selectedRedeemBlocks === 0 ? 'selected' : ''}>No canjear puntos (guardar saldo)</option>`];
         for (let b = 1; b <= maxRedeemBlocks; b++) {
           opts.push(`<option value="${b}" ${selectedRedeemBlocks === b ? 'selected' : ''}>Canjear ${b * meta} pts (-${formatCurrency(b * valBloque)} / $${b * valUsd})</option>`);
@@ -549,11 +561,15 @@ async function placeOrder(e) {
 }
 
 async function initCheckout() {
-  const [, loy] = await Promise.all([
+  const [, loy, prods] = await Promise.all([
     typeof fetchActiveStorePromo === 'function' ? fetchActiveStorePromo() : Promise.resolve(null),
-    typeof fetchLoyaltyStatus === 'function' ? fetchLoyaltyStatus() : Promise.resolve({ config: null, account: null })
+    typeof fetchLoyaltyStatus === 'function' ? fetchLoyaltyStatus() : Promise.resolve({ config: null, account: null }),
+    typeof fetchProductos === 'function' ? fetchProductos() : Promise.resolve([])
   ]);
   if (loy) loyaltyState = loy;
+  if (Array.isArray(prods) && typeof isCierre2026Product === 'function') {
+    cierreProductIds = new Set(prods.filter(p => isCierre2026Product(p)).map(p => Number(p.id)));
+  }
   renderSummary();
 }
 initCheckout();

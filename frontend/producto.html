@@ -22,7 +22,7 @@
 <body>
 
 <div class="top-notice-bar">
-  <strong>Edición Navideña:</strong> 44 Combos listos para regalar con precios especiales <a href="navidad.html" class="notice-holiday-link">Ver combos navideños →</a>
+  <strong>✦ Gran Cierre de Año (26 – 31 Dic):</strong> Hasta -40% OFF en 33 productos seleccionados · Stock limitado <a href="tienda.html?cat=cierre" class="notice-holiday-link">Ver liquidación →</a>
 </div>
 
 <header class="navbar">
@@ -36,7 +36,7 @@
     </a>
     <nav class="navbar-nav">
       <a href="index.html" class="nav-link">Inicio</a>
-      <a href="navidad.html" class="nav-link nav-link-holiday">Navidad</a>
+      <a href="tienda.html?cat=cierre" class="nav-link nav-link-cierre">✦ Cierre de Año</a>
       <a href="tienda.html" class="nav-link active">Catálogo</a>
       <a href="tienda.html?cat=skincare" class="nav-link">Skincare</a>
       <a href="tienda.html?cat=makeup" class="nav-link">Makeup</a>
@@ -221,8 +221,11 @@ function renderProductDetail() {
 
   const isHoliday = isHolidayProduct(productData);
   const bcEl = document.getElementById('breadcrumb');
-  if (bcEl && isHoliday) {
-    bcEl.innerHTML = `<a href="index.html">Inicio</a><span class="breadcrumb-sep">/</span><a href="navidad.html" style="color:#9e0b0f;font-weight:700;">Combos Navideños</a><span class="breadcrumb-sep">/</span><span id="breadcrumbProd">${escapeHtml(productData.nombre)}</span>`;
+  const isCierre = typeof isCierre2026Product === 'function' && isCierre2026Product(productData);
+  if (bcEl && isCierre) {
+    bcEl.innerHTML = `<a href="index.html">Inicio</a><span class="breadcrumb-sep">/</span><a href="tienda.html?cat=cierre" style="color:#0d2240;font-weight:700;">✦ Cierre de Año</a><span class="breadcrumb-sep">/</span><span id="breadcrumbProd">${escapeHtml(productData.nombre)}</span>`;
+  } else if (bcEl && isHoliday) {
+    bcEl.innerHTML = `<a href="index.html">Inicio</a><span class="breadcrumb-sep">/</span><a href="tienda.html?cat=cierre" style="color:#0d2240;font-weight:700;">Catálogo</a><span class="breadcrumb-sep">/</span><span id="breadcrumbProd">${escapeHtml(productData.nombre)}</span>`;
   }
   const nowUsd = Math.round(Number(productData.precio_final || 0) / 37.0);
   const wasUsd = Math.round(Number(productData.precio_venta || 0) / 37.0);
@@ -473,6 +476,7 @@ function renderProductDetail() {
     </div>
 
     <div class="producto-info fade-in-delay-1">
+      ${isCierre ? `<div style="margin-bottom:8px;"><span class="badge" style="padding:5px 12px;font-size:0.72rem;background:linear-gradient(135deg,#0d2240,#1b4277);color:#f6d98c;border:1px solid rgba(246,217,140,0.65);">✦ Gran Cierre de Año (26–31 Dic) · No acumulable con puntos</span></div>` : ''}
       ${isHoliday ? `<div style="margin-bottom:8px;"><span class="badge tag-holiday" style="padding:5px 12px;font-size:0.72rem;">Edición Navideña · Listo para regalar</span></div>` : ''}
       <div class="producto-marca">${productData.marca || 'Shiny Skin'} ${productData.pais_origen ? `· ${productData.pais_origen}` : ''}</div>
       <h1 class="producto-titulo">${escapeHtml(sizeVariants.length > 1 ? getVariantBaseName(productData.nombre) : productData.nombre)}</h1>

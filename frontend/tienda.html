@@ -8,12 +8,12 @@
   <link rel="icon" type="image/png" sizes="192x192" href="img/favicon-192.png?v=1"/>
   <link rel="shortcut icon" href="favicon.ico?v=1"/>
   <link rel="apple-touch-icon" sizes="180x180" href="img/apple-touch-icon.png?v=1"/>
-  <meta name="description" content="Explora todo el catálogo de Skincare, Makeup, Self-Care y Combos Navideños de Shiny Skin. Stock disponible en tiempo real y envíos a todo Nicaragua." />
+  <meta name="description" content="Explora el catálogo de Skincare, Makeup, Self-Care y el Gran Cierre de Año (hasta -40% OFF) de Shiny Skin. Stock disponible en tiempo real y envíos a todo Nicaragua." />
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Shiny Skin Nicaragua" />
   <meta property="og:locale" content="es_NI" />
   <meta property="og:title" content="Catálogo – Shiny Skin | Skincare &amp; Makeup Nicaragua" />
-  <meta property="og:description" content="Explora todo el catálogo de Skincare, Makeup, Self-Care y Combos Navideños de Shiny Skin con stock real y envíos a todo Nicaragua." />
+  <meta property="og:description" content="Explora Skincare, Makeup, Self-Care y el Gran Cierre de Año hasta -40% OFF de Shiny Skin con stock real y envíos a todo Nicaragua." />
   <meta property="og:image" content="/img/shiny-logo.jpg" />
   <meta name="twitter:card" content="summary" />
   <link rel="stylesheet" href="css/main.css" />
@@ -22,7 +22,7 @@
 <body>
 
 <div class="top-notice-bar">
-  <strong>Edición Navideña:</strong> 44 Combos listos para regalar con precios especiales <a href="navidad.html" class="notice-holiday-link">Ver combos navideños →</a>
+  <strong>✦ Gran Cierre de Año (26 – 31 Dic):</strong> Hasta -40% OFF en 33 productos seleccionados · Stock real contado <a href="tienda.html?cat=cierre" class="notice-holiday-link">Ver liquidación →</a>
 </div>
 
 <!-- NAVBAR -->
@@ -37,7 +37,7 @@
     </a>
     <nav class="navbar-nav" id="tiendaNav">
       <a href="index.html" class="nav-link">Inicio</a>
-      <a href="navidad.html" class="nav-link nav-link-holiday" data-cat-nav="navidad">Navidad</a>
+      <a href="tienda.html?cat=cierre" class="nav-link nav-link-cierre" data-cat-nav="cierre">✦ Cierre de Año</a>
       <a href="tienda.html" class="nav-link active" data-cat-nav="all">Catálogo</a>
       <a href="tienda.html?cat=skincare" class="nav-link" data-cat-nav="skincare">Skincare</a>
       <a href="tienda.html?cat=makeup" class="nav-link" data-cat-nav="makeup">Makeup</a>
@@ -176,15 +176,15 @@
 
   <!-- PRODUCTOS MAIN -->
   <main>
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px;padding:14px 18px;border-radius:16px;background:linear-gradient(135deg,#5a0a10 0%,#9e0b0f 65%,#163252 100%);color:#ffffff;box-shadow:0 8px 22px rgba(124,8,11,0.16);">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px;padding:14px 18px;border-radius:16px;background:linear-gradient(135deg,#0b1c36 0%,#163765 58%,#1e4982 100%);color:#ffffff;border:1.5px solid rgba(245,214,142,0.52);box-shadow:0 10px 24px rgba(11,28,54,0.22);">
       <div style="display:flex;align-items:center;gap:12px;min-width:0;">
-        <img src="img/navidad/portada_combos_navidenos.jpg?v=real2" alt="Combos Navideños" style="width:44px;height:52px;object-fit:cover;border-radius:8px;border:1.5px solid rgba(255,255,255,0.6);flex-shrink:0;" />
+        <img src="img/cierre2026_portada.jpg" alt="Gran Cierre de Año 2026" style="width:44px;height:56px;object-fit:cover;border-radius:8px;border:1.5px solid rgba(246,217,140,0.8);flex-shrink:0;" />
         <div>
-          <div style="font-family:'Poppins',sans-serif;font-size:0.9rem;font-weight:700;line-height:1.25;">Especial Combos Navideños · Listos para regalar</div>
-          <div style="font-size:0.77rem;color:rgba(255,244,236,0.84);">44 combos (incluyendo 13 Lip Combos con Lip Liner) desde $12 USD · Stock limitado</div>
+          <div style="font-family:'Poppins',sans-serif;font-size:0.9rem;font-weight:700;line-height:1.25;color:#f6d98c;">✦ Gran Cierre de Año (26 – 31 Dic) · Hasta -40% OFF</div>
+          <div style="font-size:0.77rem;color:rgba(235,244,255,0.88);">33 productos seleccionados con stock real contado · No acumulable con canje de puntos</div>
         </div>
       </div>
-      <a href="navidad.html" class="btn btn-sm" style="background:#fff9f5;color:#8a090d;font-weight:700;">Ver apartado navideño →</a>
+      <button type="button" onclick="setCatFilter('cierre')" class="btn btn-sm btn-cierre-gold">Ver liquidación →</button>
     </div>
 
     <div id="tiendaPointsBanner" style="display:none;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px;padding:13px 18px;border-radius:16px;background:linear-gradient(135deg,#0f2a47 0%,#1d5284 100%);color:#ffffff;border:1px solid rgba(253,230,138,0.32);box-shadow:0 8px 20px rgba(16,50,82,0.14);">
@@ -248,14 +248,6 @@ const PAGE_SIZE = 12;
 
 const CATEGORY_TREE = [
   {
-    key: 'navidad', label: 'Combos Navideños',
-    subs: [
-      { key: 'combos-skincare',  label: 'Combos Skincare' },
-      { key: 'combos-makeup',    label: 'Combos Makeup' },
-      { key: 'combos-selfcare',  label: 'Combos Self-Care' },
-    ]
-  },
-  {
     key: 'skincare', label: 'Skincare',
     subs: [
       { key: 'limpiadores',  label: 'Limpiadores' },
@@ -288,6 +280,7 @@ const CATEGORY_TREE = [
 ];
 
 const CATEGORY_DEFS = [
+  { key: 'cierre', label: '✦ Gran Cierre de Año (Hasta -40% OFF)', sub: false },
   { key: 'all', label: 'Todos los productos', sub: false },
   ...CATEGORY_TREE.flatMap(g => [{ key: g.key, label: g.label, sub: false }, ...g.subs.map(s => ({ ...s, sub: true, parent: g.key }))])
 ];
@@ -354,16 +347,25 @@ function handleURLParams() {
   const params = new URLSearchParams(window.location.search);
   const cat = params.get('cat');
   const nuevo = params.get('nuevo');
+  const descuento = params.get('descuento');
   const q = params.get('q');
 
   if (q) document.getElementById('searchInput').value = q;
 
   if (cat) {
     catFilter = normalizeText(cat);
+    if (catFilter === 'liquidacion' || catFilter === 'cierre-2026' || catFilter === 'ofertas') catFilter = 'cierre';
     expandParentGroupForCat(catFilter);
     const label = getCatLabel(catFilter);
     document.getElementById('pageTitle').textContent = label;
-    document.getElementById('breadcrumbCat').textContent = label;
+    document.getElementById('breadcrumbCat').textContent = catFilter === 'cierre' ? 'Cierre de Año' : label;
+    if (catFilter === 'cierre') {
+      document.getElementById('pageSubtitle').textContent = 'Del 26 al 31 de diciembre · 33 productos seleccionados con stock real contado · No acumulable con canje de puntos';
+    }
+  }
+  if (descuento === 'true') {
+    document.getElementById('chkDescuento').checked = true;
+    toggleFilterSection('secExtra', true);
   }
   if (nuevo === 'true') {
     document.getElementById('chkNuevo').checked = true;
@@ -373,7 +375,7 @@ function handleURLParams() {
   }
 
   document.querySelectorAll('#tiendaNav .nav-link').forEach(a => a.classList.remove('active'));
-  if (catFilter === 'navidad' || catFilter.startsWith('combos-')) document.querySelector('[data-cat-nav="navidad"]')?.classList.add('active');
+  if (catFilter === 'cierre') document.querySelector('[data-cat-nav="cierre"]')?.classList.add('active');
   else if (catFilter === 'skincare') document.querySelector('[data-cat-nav="skincare"]')?.classList.add('active');
   else if (catFilter === 'makeup') document.querySelector('[data-cat-nav="makeup"]')?.classList.add('active');
   else if (catFilter === 'selfcare') document.querySelector('[data-cat-nav="selfcare"]')?.classList.add('active');
@@ -388,6 +390,12 @@ function getCatLabel(cat) {
 function renderCategoryFilters() {
   const container = document.getElementById('categoryFilters');
   const normCat = normalizeText(catFilter);
+  const cierreCount = allProducts.filter(p => isCierre2026Product(p)).length;
+  const cierreHtml = cierreCount > 0 ? `
+    <div class="filtro-item ${normCat === 'cierre' ? 'active' : ''}" onclick="setCatFilter('cierre')" style="${normCat === 'cierre' ? 'background:linear-gradient(135deg,#0d2240,#1b4277);color:#f6d98c;' : 'background:rgba(246,217,140,0.22);border:1px solid rgba(202,160,68,0.42);color:#0d2240;font-weight:700;'}margin-bottom:6px;">
+      <span>✦ Cierre de Año (-40%)</span>
+      <span class="filtro-count">${cierreCount}</span>
+    </div>` : '';
   const allHtml = `
     <div class="filtro-item ${normCat === 'all' ? 'active' : ''}" onclick="setCatFilter('all')">
       <span>Todos los productos</span>
@@ -421,7 +429,7 @@ function renderCategoryFilters() {
       </div>`;
   }).join('');
 
-  container.innerHTML = allHtml + groupsHtml;
+  container.innerHTML = cierreHtml + allHtml + groupsHtml;
 }
 
 function renderBrandFilters() {
@@ -471,11 +479,14 @@ function getFiltered() {
     return true;
   });
 
-  const result = groupProductsForStorefront(matchedRaw);
+  const result = catFilter === 'cierre'
+    ? matchedRaw
+    : groupProductsForStorefront(matchedRaw);
 
-  if (sort === 'price-asc')  result.sort((a, b) => a._minPrice - b._minPrice);
-  else if (sort === 'price-desc') result.sort((a, b) => b._maxPrice - a._maxPrice);
-  else if (sort === 'name')  result.sort((a, b) => a._displayName.localeCompare(b._displayName));
+  if (sort === 'price-asc')  result.sort((a, b) => Number(a._minPrice ?? a.precio_final) - Number(b._minPrice ?? b.precio_final));
+  else if (sort === 'price-desc') result.sort((a, b) => Number(b._maxPrice ?? b.precio_final) - Number(a._maxPrice ?? a.precio_final));
+  else if (sort === 'name')  result.sort((a, b) => String(a._displayName || a.nombre).localeCompare(String(b._displayName || b.nombre)));
+  else if (catFilter === 'cierre') result.sort((a, b) => Number(Number(b.stock || 0) > 0) - Number(Number(a.stock || 0) > 0) || getCierre2026Rank(a) - getCierre2026Rank(b));
   else result.sort((a, b) => Number(b._totalSold || 0) - Number(a._totalSold || 0) || Number(b._anyFeatured) - Number(a._anyFeatured) || b.id - a.id);
 
   return result;
@@ -594,7 +605,16 @@ function setCatFilter(cat) {
   if (cat !== 'all') expandParentGroupForCat(cat);
   const label = getCatLabel(cat);
   document.getElementById('pageTitle').textContent = label;
-  document.getElementById('breadcrumbCat').textContent = label;
+  document.getElementById('breadcrumbCat').textContent = cat === 'cierre' ? 'Cierre de Año' : label;
+  document.getElementById('pageSubtitle').textContent = cat === 'cierre'
+    ? 'Del 26 al 31 de diciembre · 33 productos seleccionados con stock real contado · No acumulable con canje de puntos'
+    : 'Skincare, maquillaje y cuidado personal con stock sincronizado en tiempo real';
+  document.querySelectorAll('#tiendaNav .nav-link').forEach(a => a.classList.remove('active'));
+  if (cat === 'cierre') document.querySelector('[data-cat-nav="cierre"]')?.classList.add('active');
+  else if (cat === 'skincare') document.querySelector('[data-cat-nav="skincare"]')?.classList.add('active');
+  else if (cat === 'makeup') document.querySelector('[data-cat-nav="makeup"]')?.classList.add('active');
+  else if (cat === 'selfcare') document.querySelector('[data-cat-nav="selfcare"]')?.classList.add('active');
+  else document.querySelector('[data-cat-nav="all"]')?.classList.add('active');
   renderCategoryFilters();
   filterProducts();
   if (window.innerWidth <= 768) toggleMobileFilters(true);
@@ -629,6 +649,7 @@ function clearFilters() {
   document.getElementById('sortSelect').value = 'default';
   document.getElementById('pageTitle').textContent = 'Todos los productos';
   document.getElementById('breadcrumbCat').textContent = 'Catálogo';
+  document.getElementById('pageSubtitle').textContent = 'Skincare, maquillaje y cuidado personal con stock sincronizado en tiempo real';
   renderCategoryFilters();
   renderBrandFilters();
   filterProducts();

@@ -220,19 +220,19 @@ select.form-control { cursor: pointer; }
 .alert-danger  { background: rgba(220, 38, 38, 0.11); color: #b91c1c; border-left: 3px solid var(--color-danger); }
 .alert-info    { background: rgba(37, 99, 153, 0.11); color: var(--color-primary-dark); border-left: 3px solid var(--color-primary); }
 
-/* ---- Top Promo Banner (Edición Navideña) ---- */
+/* ---- Top Promo Banner (Gran Cierre de Año 2026) ---- */
 .top-notice-bar {
-  background: linear-gradient(90deg, #59070c 0%, #981017 48%, #153456 100%);
-  color: rgba(255, 250, 246, 0.95);
+  background: linear-gradient(90deg, #0b1c36 0%, #173866 52%, #0c213f 100%);
+  color: rgba(244, 248, 255, 0.96);
   font-size: 0.76rem;
   text-align: center;
   padding: 8px 16px;
   letter-spacing: 0.3px;
-  border-bottom: 1.5px solid rgba(235, 200, 128, 0.45);
+  border-bottom: 1.5px solid rgba(229, 199, 123, 0.55);
   position: relative;
   z-index: 160;
 }
-.top-notice-bar strong { color: #fde68a; }
+.top-notice-bar strong { color: #f6d98c; }
 
 /* ---- Navbar ---- */
 .navbar {
@@ -331,8 +331,49 @@ select.form-control { cursor: pointer; }
   border-color: transparent;
   box-shadow: 0 4px 12px rgba(158, 11, 15, 0.26);
 }
+.nav-link-cierre {
+  color: #102a4c;
+  background: linear-gradient(135deg, rgba(245, 214, 142, 0.34), rgba(229, 199, 123, 0.18));
+  border: 1px solid rgba(202, 160, 68, 0.48);
+  font-weight: 700;
+}
+.nav-link-cierre:hover {
+  color: #0b1c36;
+  background: linear-gradient(135deg, rgba(245, 214, 142, 0.52), rgba(229, 199, 123, 0.32));
+  border-color: rgba(184, 134, 11, 0.72);
+}
+.nav-link-cierre.active {
+  color: #fef3c7;
+  background: linear-gradient(135deg, #0d2240, #1b3f73);
+  border-color: rgba(245, 214, 142, 0.75);
+  box-shadow: 0 4px 14px rgba(13, 34, 64, 0.32);
+}
+.btn-cierre {
+  background: linear-gradient(135deg, #0e2444 0%, #1d4479 100%);
+  color: #fef3c7;
+  border: 1.5px solid rgba(245, 214, 142, 0.65);
+  box-shadow: 0 6px 20px rgba(13, 34, 64, 0.28);
+  font-weight: 700;
+}
+.btn-cierre:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(135deg, #132f58 0%, #245290 100%);
+  color: #ffffff;
+  box-shadow: 0 10px 26px rgba(13, 34, 64, 0.38);
+}
+.btn-cierre-gold {
+  background: linear-gradient(135deg, #f6d98c 0%, #e0b653 100%);
+  color: #0d2240;
+  font-weight: 800;
+  box-shadow: 0 6px 18px rgba(224, 182, 83, 0.34);
+}
+.btn-cierre-gold:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(135deg, #fbe4a4 0%, #ecc25e 100%);
+  color: #091930;
+}
 .top-notice-bar a.notice-holiday-link {
-  color: #fde8d7;
+  color: #f6d98c;
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;

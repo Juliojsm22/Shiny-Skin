@@ -2550,6 +2550,52 @@ const MAKEUP_SUBCATS = ['labios', 'rostro', 'cejas & ojos', 'ojos', 'brochas & a
 const SELFCARE_SUBCATS = ['selfcare', 'self-care', 'cuidado capilar', 'capilar', 'fragancias & mists', 'fragancias', 'exfoliantes corporales', 'exfoliantes', 'cremas corporales'];
 const NAVIDAD_SUBCATS = ['combos navidenos', 'combos skincare', 'combos makeup', 'combos self-care', 'combos selfcare'];
 
+// Liquidación Blindada Cierre de Año (26 – 31 Dic 2026)
+// Los primeros 16 corresponden al Carrusel Principal de Ola 1; los 17 siguientes son el complemento Web + Historias.
+const CIERRE_2026_STAR_SKUS = [
+  'SKN-ORD-015', 'SKN-PRT-001', 'SKN-CRV-010', 'SKN-CSX-002',
+  'MKP-MAY-010', 'MKP-MAY-011', 'MKP-ELF-003', 'MKP-TIR-001',
+  'MKP-PIX-001', 'MKP-SHG-002', 'MKP-ELF-002', 'MKP-NYX-002',
+  'MKP-NYX-006', 'MKP-MAY-007', 'MKP-NYX-001', 'SLF-ELZ-001',
+];
+const CIERRE_2026_SKUS = [
+  ...CIERRE_2026_STAR_SKUS,
+  'SKN-CLX-001', 'SKN-BOJ-001', 'MKP-MSH-001', 'MKP-MAY-006',
+  'MKP-MAY-002', 'MKP-MAY-008', 'SLF-MIE-001', 'MKP-ELF-006',
+  'MKP-ELF-013', 'MKP-MAY-001', 'MKP-TIR-002', 'SLF-ELZ-002',
+  'SKN-CLX-002', 'SKN-CRV-011', 'SKN-CSX-007', 'SKN-GDM-004',
+  'SKN-GDM-002',
+];
+const CIERRE_2026_SKU_SET = new Set(CIERRE_2026_SKUS);
+
+function isCierre2026Active() {
+  const now = new Date();
+  return now <= new Date(2026, 11, 31, 23, 59, 59);
+}
+
+function isCierre2026Product(product) {
+  if (!product) return false;
+  const variants = Array.isArray(product._sizeVariants) && product._sizeVariants.length
+    ? product._sizeVariants
+    : [product];
+  return variants.some(v => {
+    const sku = String(v?.sku || '').trim().toUpperCase();
+    return CIERRE_2026_SKU_SET.has(sku) && Number(v?.descuento || 0) > 0;
+  });
+}
+
+function getCierre2026Rank(product) {
+  const variants = Array.isArray(product?._sizeVariants) && product._sizeVariants.length
+    ? product._sizeVariants
+    : [product];
+  let best = 9999;
+  for (const v of variants) {
+    const idx = CIERRE_2026_SKUS.indexOf(String(v?.sku || '').trim().toUpperCase());
+    if (idx !== -1 && idx < best) best = idx;
+  }
+  return best;
+}
+
 function isHolidayProduct(product) {
   if (!product) return false;
   const linea = normalizeText(product.linea);
@@ -2643,6 +2689,7 @@ function matchesCategoryFilter(product, filterValue) {
   const prodCat = normalizeText(product.categoria);
   const prodLinea = normalizeText(product.linea);
 
+  if (f === 'cierre' || f === 'cierre-2026' || f === 'liquidacion' || f === 'ofertas') return isCierre2026Product(product);
   if (f === 'navidad' || f === 'combos' || f === 'combos navidenos') return isHolidayProduct(product);
   if (f === 'combos-skincare' || f === 'combos skincare') return prodCat.includes('combos skincare');
   if (f === 'combos-makeup' || f === 'combos makeup') return prodCat.includes('combos makeup');
@@ -3437,131 +3484,9 @@ function initHolidayAtmosphere() {
     return;
   }
 
-  document.body.classList.add('holiday-theme');
-
-  // Decorar discretamente el enlace Navidad con ícono minimalista de regalo
-  document.querySelectorAll('.nav-link-holiday').forEach(link => {
-    if (!link.querySelector('svg')) {
-      link.innerHTML = `${uiIcon('gift', 14)} <span>${escapeHtml(link.textContent.trim())}</span>`;
-    }
-  });
-
-  // Agregar sutil copo de nieve SVG al inicio del top-notice-bar
-  const noticeBar = document.querySelector('.top-notice-bar');
-  if (noticeBar && !noticeBar.querySelector('svg')) {
-    noticeBar.insertAdjacentHTML('afterbegin', `<span style="display:inline-flex;vertical-align:-2px;margin-right:6px;color:#fde68a;">${uiIcon('snowflake', 13)}</span>`);
-  }
-
-  // Nieve sutil en canvas (respeta prefers-reduced-motion y permite pausar)
-  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let snowEnabled = !reduced;
-  try {
-    const saved = localStorage.getItem('sisco_holiday_snow');
-    if (saved === 'off') snowEnabled = false;
-    else if (saved === 'on') snowEnabled = true;
-  } catch {}
-
-  const canvas = document.createElement('canvas');
-  canvas.className = 'holiday-snow-canvas';
-  canvas.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(canvas);
-
-  const toggleBtn = document.createElement('button');
-  toggleBtn.type = 'button';
-  toggleBtn.className = 'holiday-snow-toggle';
-  toggleBtn.setAttribute('aria-label', 'Alternar efecto de nieve navideña');
-  document.body.appendChild(toggleBtn);
-
-  const ctx = canvas.getContext('2d');
-  let rafId = null;
-  let flakes = [];
-
-  function resizeCanvas() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-  }
-  resizeCanvas();
-  window.addEventListener('resize', resizeCanvas);
-
-  const count = window.innerWidth < 680 ? 18 : 34;
-  for (let i = 0; i < count; i++) {
-    flakes.push({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      r: 1.5 + Math.random() * 2.8,
-      vy: 0.35 + Math.random() * 0.65,
-      vx: (Math.random() - 0.5) * 0.35,
-      phase: Math.random() * Math.PI * 2,
-      alpha: 0.25 + Math.random() * 0.45,
-      crystal: i % 5 === 0
-    });
-  }
-
-  function drawCrystal(x, y, r, alpha) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.strokeStyle = `rgba(255, 255, 255, ${alpha})`;
-    ctx.lineWidth = 0.9;
-    const arm = r * 1.9;
-    for (let a = 0; a < 3; a++) {
-      ctx.beginPath();
-      ctx.moveTo(-arm, 0);
-      ctx.lineTo(arm, 0);
-      ctx.stroke();
-      ctx.rotate(Math.PI / 3);
-    }
-    ctx.restore();
-  }
-
-  function step() {
-    if (!snowEnabled) {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      rafId = null;
-      return;
-    }
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    for (const f of flakes) {
-      f.phase += 0.012;
-      f.y += f.vy;
-      f.x += f.vx + Math.sin(f.phase) * 0.32;
-      if (f.y > canvas.height + 8) {
-        f.y = -8;
-        f.x = Math.random() * canvas.width;
-      }
-      if (f.x > canvas.width + 8) f.x = -8;
-      if (f.x < -8) f.x = canvas.width + 8;
-
-      if (f.crystal) {
-        drawCrystal(f.x, f.y, f.r, f.alpha);
-      } else {
-        ctx.beginPath();
-        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha})`;
-        ctx.fill();
-      }
-    }
-    rafId = requestAnimationFrame(step);
-  }
-
-  function updateToggleUI() {
-    toggleBtn.innerHTML = `${uiIcon('snowflake', 13)} <span>${snowEnabled ? 'Nieve' : 'Nieve: Off'}</span>`;
-    toggleBtn.style.opacity = snowEnabled ? '0.92' : '0.68';
-    canvas.style.display = snowEnabled ? 'block' : 'none';
-    if (snowEnabled && !rafId) rafId = requestAnimationFrame(step);
-    if (!snowEnabled && rafId) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-    }
-  }
-
-  toggleBtn.addEventListener('click', () => {
-    snowEnabled = !snowEnabled;
-    try { localStorage.setItem('sisco_holiday_snow', snowEnabled ? 'on' : 'off'); } catch {}
-    updateToggleUI();
-  });
-
-  updateToggleUI();
+  // Temporada Cierre de Año 2026 (sin nieve navideña)
+  document.body.classList.remove('holiday-theme');
+  document.body.classList.add('cierre-theme');
 }
 
 document.addEventListener('DOMContentLoaded', () => {

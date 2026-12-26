@@ -12,7 +12,8 @@ from routes.utils import (
 )
 from routes.loyalty import (
     get_or_create_loyalty_config, find_customer_user,
-    calculate_points_earned, compute_redemption, apply_loyalty_tx
+    calculate_points_earned, compute_redemption, apply_loyalty_tx,
+    has_active_clearance_items,
 )
 from events import order_event_bus
 from push_service import notify_new_pending_order_async
@@ -356,6 +357,8 @@ def create_order():
         return jsonify({'error': 'Cantidad de bloques de puntos a canjear inválida.'}), 400
     if canjear_bloques < 0:
         return jsonify({'error': 'Cantidad de bloques de puntos inválida.'}), 400
+    if canjear_bloques > 0 and has_active_clearance_items([p for p, *_ in lineas_exec]):
+        return jsonify({'error': 'Los precios de Liquidación Cierre de Año (26–31 Dic) no son acumulables con canje de puntos Club Shiny.'}), 400
 
     base_tras_cupon = max(0.0, round(subtotal - descuento, 2))
     puntos_usados, descuento_puntos, err_pts = compute_redemption(

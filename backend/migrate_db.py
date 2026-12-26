@@ -3,7 +3,7 @@ import json
 import re
 from sqlalchemy import inspect, text
 from werkzeug.security import generate_password_hash, check_password_hash
-from models import db, Product, Category, Motorizado, User, Expense, SystemState, MonthlyClosing, Invoice, InvoiceItem, InventoryMovement
+from models import db, Product, Category, Motorizado, User, Expense, SystemState, MonthlyClosing, Invoice, InvoiceItem, InventoryMovement, StorePromotion
 from catalog_data import (
     CATALOG_VERSION, CATALOG_MEDIA_VERSION, CATALOG_STOCK_SYNC_VERSION,
     CATALOG_CODES_SYNC_VERSION
@@ -14,7 +14,7 @@ from fifo_service import consume_fifo_lots, transfer_fifo_lots, sync_product_cos
 
 
 SCHEMA_MIGRATIONS_VERSION = '2026-schema-v5'
-DATA_MIGRATIONS_VERSION = '2026-data-v16'
+DATA_MIGRATIONS_VERSION = '2026-data-v17'
 DEC2026_ONLINE_INVOICES_FIX_VERSION = '2026-dec-online-5fac-v1'
 DEC2026_ONLINE_INVOICE_NUMBERS = (
     'FAC-202612-3209',  # 2026-12-17 Dalia Gonzalez
@@ -93,6 +93,43 @@ DEC2026_DEC24_PENDING_ITEMS = (
     ('SS126', 'SKN-S14-018', '', 0, ''),
     ('SS134', 'SKN-S14-015', '', 0, 'Revisar vs combo NAV-CMB-031 descontado de Casa el 24/12'),
     ('SS135', 'SKN-S14-013', '', 0, ''),
+)
+DEC2026_OLA1_ACTIVATION_VERSION = '2026-dec26-ola1-v1'
+# Liquidación Blindada Cierre de Año (26 – 31 Dic 2026): 33 productos con techos rentables incluso en SHAP Tarjeta (-8%)
+DEC2026_OLA1_DISCOUNTS = (
+    ('MKP-MAY-010', 35.0),  # Maybelline Fit Me Matte + Poreless Foundation
+    ('MKP-PIX-001', 25.0),  # Pixi On-the-Glow Blush
+    ('MKP-NYX-006', 25.0),  # NYX Jelly Job Lip Gloss
+    ('MKP-MAY-011', 30.0),  # Maybelline Super Stay Lumi-Matte Foundation
+    ('MKP-SHG-002', 30.0),  # SHEGLAM Color Bloom Liquid Blush
+    ('MKP-MAY-007', 25.0),  # Maybelline Lifter Gloss
+    ('MKP-ELF-002', 30.0),  # e.l.f. Camo Liquid Blush
+    ('MKP-MAY-006', 30.0),  # Maybelline Super Stay Matte Ink Liquid Lipstick
+    ('MKP-NYX-001', 30.0),  # NYX Fat Oil Lip Drip
+    ('MKP-TIR-001', 25.0),  # TIRTIR Mask Fit Red Cushion (Full Size)
+    ('SKN-PRT-001', 30.0),  # Purito Seoul Mighty Bamboo Panthenol Cream
+    ('MKP-MAY-002', 30.0),  # Maybelline Sunkisser Liquid Blush – Shades On
+    ('SKN-BOJ-001', 25.0),  # Beauty of Joseon Matte Sun Stick Mugwort + Camelia
+    ('MKP-MSH-001', 35.0),  # MISSHA M Perfect Cover BB Cream SPF 42 PA+++
+    ('MKP-MAY-008', 25.0),  # Maybelline Super Stay Vinyl Ink
+    ('SLF-MIE-001', 30.0),  # MIELLE Rosemary Mint Scalp & Hair Strengthening Oil
+    ('MKP-ELF-006', 30.0),  # e.l.f. Glow Reviver Melting Lip Balm
+    ('MKP-ELF-013', 30.0),  # e.l.f. Camo Liquid Bronzer & Contour
+    ('MKP-MAY-001', 35.0),  # Maybelline Super Stay Teddy Lip Tint
+    ('MKP-TIR-002', 20.0),  # TIRTIR Mask Fit Red Cushion (Mini Size)
+    ('SLF-ELZ-002', 35.0),  # Elizavecca CER-100 Collagen Coating Protein Ion Injection
+    ('SLF-ELZ-001', 40.0),  # Elizavecca CER-100 Collagen Coating Hair Protein Treatment
+    ('SKN-CLX-001', 20.0),  # celimax The Real Noni Acne Bubble Cleanser (piso estricto -20%)
+    ('MKP-ELF-003', 30.0),  # e.l.f. Halo Glow Liquid Filter
+    ('SKN-CRV-010', 25.0),  # CeraVe Resurfacing Retinol Serum
+    ('SKN-ORD-015', 30.0),  # The Ordinary The Acne Set (3 Productos)
+    ('MKP-NYX-002', 30.0),  # NYX Buttermelt Blush
+    ('SKN-CSX-002', 30.0),  # COSRX Low pH Good Morning Gel Cleanser (150 ml)
+    ('SKN-CLX-002', 25.0),  # celimax The Real Noni Energy Ampoule
+    ('SKN-CRV-011', 25.0),  # CeraVe Acne Control Gel
+    ('SKN-CSX-007', 25.0),  # COSRX Centella Blemish Cream
+    ('SKN-GDM-004', 25.0),  # Good Molecules Discoloration Correcting Serum
+    ('SKN-GDM-002', 30.0),  # Good Molecules Hyaluronic Acid Serum
 )
 
 
@@ -314,6 +351,7 @@ def run_data_migrations():
             and states.get('dec2026_invoice_dates_fix_version') == DEC2026_INVOICE_DATES_FIX_VERSION
             and states.get('dec2026_shap_pending_holds_version') == DEC2026_SHAP_PENDING_HOLDS_VERSION
             and states.get('dec2026_dec24_recon_version') == DEC2026_DEC24_RECON_VERSION
+            and states.get('dec2026_ola1_activation_version') == DEC2026_OLA1_ACTIVATION_VERSION
         ):
             return
     except Exception:
@@ -778,6 +816,58 @@ def run_data_migrations():
             db.session.add(SystemState(
                 key='dec2026_dec24_recon_version',
                 value=DEC2026_DEC24_RECON_VERSION,
+            ))
+
+    # 8f. Desactivación de los 44 Combos Navideños + Activación Ola 1 (Gran Cierre de Año 26–31 Dic 2026)
+    #     - Desactiva todos los NAV-CMB-* (activo=False) preservando el historial de ventas y Cierre de Mes.
+    #     - Apaga el Descuento Global de Tienda para evitar doble descuento.
+    #     - Respalda descuentos previos de los 33 SKUs y aplica los porcentajes blindados de Ola 1.
+    ola1_st = db.session.get(SystemState, 'dec2026_ola1_activation_version')
+    if not ola1_st or ola1_st.value != DEC2026_OLA1_ACTIVATION_VERSION:
+        # (a) Desactivar Combos Navideños sin borrar historial
+        nav_cat_ids = {
+            c.id for c in Category.query.all()
+            if (c.linea or '').strip().lower() == 'navidad'
+            or 'navide' in (c.nombre or '').strip().lower()
+            or (c.nombre or '').strip().lower().startswith('combos ')
+        }
+        for p in Product.query.all():
+            sku_u = (p.sku or '').strip().upper()
+            if sku_u.startswith('NAV-CMB-') or (p.category_id in nav_cat_ids):
+                if p.activo:
+                    p.activo = False
+                    db.session.add(p)
+
+        # (b) Apagar Descuento Global de Tienda (Cero doble descuento durante Liquidación Blindada)
+        for promo in StorePromotion.query.filter_by(activo=True).all():
+            promo.activo = False
+            promo.updated_at = datetime(2026, 12, 26, 10, 0, 0)
+            promo.updated_by = 'Activación Ola 1 Cierre de Año'
+            db.session.add(promo)
+
+        # (c) Aplicar los 33 descuentos blindados de Ola 1 guardando respaldo de los descuentos anteriores
+        prev_map = {}
+        prev_st = db.session.get(SystemState, 'dec2026_ola1_prev_discounts_json')
+        by_sku_all = {(p.sku or '').strip().upper(): p for p in Product.query.all() if p.sku}
+        for sku_key, new_pct in DEC2026_OLA1_DISCOUNTS:
+            prod = by_sku_all.get(sku_key.upper())
+            if not prod:
+                continue
+            prev_map[sku_key.upper()] = round(float(prod.descuento or 0.0), 4)
+            prod.descuento = float(new_pct)
+            db.session.add(prod)
+
+        if not prev_st:
+            db.session.add(SystemState(
+                key='dec2026_ola1_prev_discounts_json',
+                value=json.dumps(prev_map, ensure_ascii=False),
+            ))
+        if ola1_st:
+            ola1_st.value = DEC2026_OLA1_ACTIVATION_VERSION
+        else:
+            db.session.add(SystemState(
+                key='dec2026_ola1_activation_version',
+                value=DEC2026_OLA1_ACTIVATION_VERSION,
             ))
 
     st_data = db.session.get(SystemState, 'data_migrations_version')

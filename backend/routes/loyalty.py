@@ -1,4 +1,5 @@
 import re
+from datetime import date
 from flask import Blueprint, jsonify, request
 from flask_jwt_extended import jwt_required
 from sqlalchemy import or_
@@ -8,6 +9,31 @@ from routes.utils import (
 )
 
 loyalty_bp = Blueprint('loyalty', __name__)
+
+# Liquidación Blindada Cierre de Año (26 – 31 Dic 2026): no acumulable con canje de puntos Club Shiny
+CIERRE_2026_END_DATE = date(2026, 12, 31)
+CIERRE_2026_CLEARANCE_SKUS = frozenset({
+    'MKP-MAY-010', 'MKP-PIX-001', 'MKP-NYX-006', 'MKP-MAY-011', 'MKP-SHG-002',
+    'MKP-MAY-007', 'MKP-ELF-002', 'MKP-MAY-006', 'MKP-NYX-001', 'MKP-TIR-001',
+    'SKN-PRT-001', 'MKP-MAY-002', 'SKN-BOJ-001', 'MKP-MSH-001', 'MKP-MAY-008',
+    'SLF-MIE-001', 'MKP-ELF-006', 'MKP-ELF-013', 'MKP-MAY-001', 'MKP-TIR-002',
+    'SLF-ELZ-002', 'SLF-ELZ-001', 'SKN-CLX-001', 'MKP-ELF-003', 'SKN-CRV-010',
+    'SKN-ORD-015', 'MKP-NYX-002', 'SKN-CSX-002', 'SKN-CLX-002', 'SKN-CRV-011',
+    'SKN-CSX-007', 'SKN-GDM-004', 'SKN-GDM-002',
+})
+
+
+def has_active_clearance_items(products) -> bool:
+    """Devuelve True si estamos dentro del Cierre de Año (hasta 31/12/2026) y hay productos de la liquidación con descuento activo."""
+    if now_ni_naive().date() > CIERRE_2026_END_DATE:
+        return False
+    for p in (products or []):
+        if not p:
+            continue
+        sku = str(getattr(p, 'sku', '') or '').strip().upper()
+        if sku in CIERRE_2026_CLEARANCE_SKUS and float(getattr(p, 'descuento', 0) or 0) > 0:
+            return True
+    return False
 
 
 def get_or_create_loyalty_config() -> LoyaltyConfig:
