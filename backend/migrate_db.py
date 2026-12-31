@@ -10,11 +10,11 @@ from catalog_data import (
 )
 from christmas_combos_data import CATALOG_HOLIDAY_SYNC_VERSION
 from combo_service import COMBO_BOM_SYNC_VERSION, reconcile_historical_combo_sales, sync_all_combo_stocks
-from fifo_service import consume_fifo_lots, transfer_fifo_lots, sync_product_cost_from_lots
+from fifo_service import consume_fifo_lots, restore_fifo_lots, transfer_fifo_lots, sync_product_cost_from_lots
 
 
 SCHEMA_MIGRATIONS_VERSION = '2026-schema-v6'
-DATA_MIGRATIONS_VERSION = '2026-data-v17'
+DATA_MIGRATIONS_VERSION = '2026-data-v18'
 DEC2026_ONLINE_INVOICES_FIX_VERSION = '2026-dec-online-5fac-v1'
 DEC2026_ONLINE_INVOICE_NUMBERS = (
     'FAC-202612-3209',  # 2026-12-17 Dalia Gonzalez
@@ -130,6 +130,61 @@ DEC2026_OLA1_DISCOUNTS = (
     ('SKN-CSX-007', 25.0),  # COSRX Centella Blemish Cream
     ('SKN-GDM-004', 25.0),  # Good Molecules Discoloration Correcting Serum
     ('SKN-GDM-002', 30.0),  # Good Molecules Hyaluronic Acid Serum
+)
+DEC2026_CORTE28_RECON_VERSION = '2026-dec28-shap-recon-v1'
+# Paso 1: 34 pendientes SHAP (SHAP-PEND-* / SHAP-PEND24-*) confirmados 100% en las 2 hojas del corte 19/12–28/12/2026
+# Formato: (codigo, sku, tono_o_vacio, fecha_ymd, metodo_pago, precio_shap, nota_ref)
+DEC2026_CORTE28_CONFIRM_PENDINGS = (
+    ('SS065', 'SKN-BOJ-002', '', '2026-12-21', 'efectivo', 805.00, 'Confirmado corte SHAP H1#08 (21/12)'),
+    ('SS065', 'SKN-BOJ-002', '', '2026-12-21', 'efectivo', 806.00, 'Confirmado corte SHAP H1#12 (21/12)'),
+    ('SS102', 'SKN-BDC-001', '', '2026-12-21', 'tarjeta', 220.00, 'Confirmado corte SHAP H1#16 (21/12 · digitado LM102)'),
+    ('SS102', 'SKN-BDC-001', '', '2026-12-24', 'tarjeta', 222.00, 'Confirmado corte SHAP H2#08 (24/12)'),
+    ('SS019', 'SKN-BDM-002', '', '2026-12-22', 'tarjeta', 989.00, 'Confirmado corte SHAP H1#21 (22/12)'),
+    ('SS106', 'SKN-DRA-001', '', '2026-12-22', 'efectivo', 1062.00, 'Confirmado corte SHAP H1#26 (22/12)'),
+    ('SS112', 'SKN-DRA-002', '', '2026-12-19', 'tarjeta', 910.00, 'Confirmado corte SHAP H1#02 (19/12)'),
+    ('SS084', 'SKN-S14-007', '', '2026-12-23', 'transferencia', 996.00, 'Confirmado corte SHAP H2#04 (23/12)'),
+    ('SS071', 'SKN-S14-003', '', '2026-12-21', 'tarjeta', 999.00, 'Confirmado corte SHAP H1#15 (21/12 · Combo NAV-CMB-003)'),
+    ('SS071', 'SKN-S14-003', '', '2026-12-22', 'efectivo', 1209.00, 'Confirmado corte SHAP H1#22 (22/12)'),
+    ('SS098', 'SKN-S14-006', '', '2026-12-22', 'tarjeta', 989.00, 'Confirmado corte SHAP H1#19 (22/12)'),
+    ('SS090', 'SKN-S14-017', '', '2026-12-22', 'efectivo', 916.00, 'Confirmado corte SHAP H1#25 (22/12)'),
+    ('SS148', 'SKN-S14-009', '', '2026-12-21', 'efectivo', 592.00, 'Confirmado corte SHAP H1#09 (21/12)'),
+    ('SS148', 'SKN-S14-009', '', '2026-12-21', 'efectivo', 592.00, 'Confirmado corte SHAP H1#10 (21/12)'),
+    ('LM179', 'MKP-0230', '', '2026-12-22', 'tarjeta', 775.00, 'Confirmado corte SHAP H1#18 (22/12)'),
+    ('LM141', 'MKP-ELF-013', '2 Fair Light', '2026-12-19', 'tarjeta', 527.00, 'Confirmado corte SHAP H1#01 (19/12)'),
+    ('LM118', 'MKP-ELF-004', 'Mauve Aside', '2026-12-21', 'tarjeta', 203.52, 'Confirmado corte SHAP H1#14 (21/12 · parte de LM050-LM118 COMBO C$668.70)'),
+    ('LM050', 'MKP-ELF-005', 'Pink Quartz', '2026-12-21', 'tarjeta', 465.18, 'Confirmado corte SHAP H1#14 (21/12 · parte de LM050-LM118 COMBO C$668.70)'),
+    ('LM049', 'MKP-ELF-005', 'Rose Envy', '2026-12-20', 'tarjeta', 586.00, 'Confirmado corte SHAP H1#03 (20/12)'),
+    ('LM129', 'MKP-ELF-014', '', '2026-12-20', 'tarjeta', 293.00, 'Confirmado corte SHAP H1#05 (20/12)'),
+    ('LM170', 'MKP-ELF-015', 'Muted Mauve', '2026-12-20', 'tarjeta', 476.00, 'Confirmado corte SHAP H1#04 (20/12)'),
+    ('LM160', 'MKP-ELF-009', 'Bubblegum & Cherry', '2026-12-22', 'tarjeta', 549.00, 'Confirmado corte SHAP H1#27 (22/12)'),
+    ('LM072', 'MKP-MAY-009', '15 Light', '2026-12-21', 'transferencia', 586.00, 'Confirmado corte SHAP H1#06 (21/12)'),
+    ('LM066', 'MKP-MAY-005', '', '2026-12-22', 'tarjeta', 586.00, 'Confirmado corte SHAP H1#17 (22/12)'),
+    ('SS094', 'SLF-TRH-001', 'Vanilla', '2026-12-21', 'tarjeta', 732.00, 'Confirmado corte SHAP H1#13 (21/12)'),
+    ('LM025', 'MKP-ELF-001', 'Fair Warm', '2026-12-24', 'tarjeta', 476.00, 'Confirmado corte SHAP H2#07 (24/12)'),
+    ('LM078', 'MKP-ETD-001', 'Red Grapefruit Ade', '2026-12-24', 'tarjeta', 330.00, 'Confirmado corte SHAP H2#06 (24/12)'),
+    ('LM144', 'MKP-OSZ-001', '', '2026-12-23', 'efectivo', 1073.00, 'Confirmado corte SHAP H2#03 (23/12)'),
+    ('SS002', 'SKN-ORD-005', '', '2026-12-23', 'tarjeta', 659.00, 'Confirmado corte SHAP H1#32 (23/12)'),
+    ('SS060', 'SKN-ORD-015', '', '2026-12-23', 'tarjeta', 1282.00, 'Confirmado corte SHAP H2#02 (23/12)'),
+    ('SS105', 'SKN-OTD-001', '', '2026-12-23', 'tarjeta', 659.00, 'Confirmado corte SHAP H1#33 (23/12)'),
+    ('SS126', 'SKN-S14-018', '', '2026-12-23', 'tarjeta', 659.00, 'Confirmado corte SHAP H1#35 (23/12)'),
+    ('SS134', 'SKN-S14-015', '', '2026-12-21', 'efectivo', 989.00, 'Confirmado corte SHAP H1#11 (21/12)'),
+    ('SS135', 'SKN-S14-013', '', '2026-12-23', 'tarjeta', 1036.00, 'Confirmado corte SHAP H1#28 (23/12 · COMBO/SS135)'),
+)
+# Paso 2: Devolver al stock pendiente que reapareció en estante el 24/12/2026
+DEC2026_CORTE28_RETURN_PENDINGS = (
+    ('LM130', 'MKP-LOR-002', '', 'Devuelto al stock: reapareció en conteo físico 24/12/2026 (corte SHAP)'),
+)
+# Paso 3: Ventas faltantes del corte 23–28/12 (4 uds SS150 + 5 ventas nuevas 26–28/12 = 9 uds en 8 facturas)
+# Formato: (numero_factura, codigo, sku, tono_o_vacio, cantidad, fecha_ymd, metodo_pago, precio_unitario, nota_ref)
+DEC2026_CORTE28_NEW_SALES = (
+    ('SHAP-C28-01', 'SS150', 'SKN-MDC-006', '', 2, '2026-12-23', 'tarjeta', 222.00, 'Corte SHAP H1#34 (23/12)'),
+    ('SHAP-C28-02', 'SS150', 'SKN-MDC-006', '', 1, '2026-12-24', 'tarjeta', 220.00, 'Corte SHAP H2#12 (24/12)'),
+    ('SHAP-C28-03', 'SS150', 'SKN-MDC-006', '', 1, '2026-12-26', 'efectivo', 222.00, 'Corte SHAP H2#19 (26/12)'),
+    ('SHAP-C28-04', 'LM141', 'MKP-ELF-013', '2 Fair Light', 1, '2026-12-26', 'tarjeta', 527.00, 'Corte SHAP H2#15 (26/12)'),
+    ('SHAP-C28-05', 'SS060', 'SKN-ORD-015', '', 1, '2026-12-26', 'tarjeta', 906.50, 'Corte SHAP H2#16 (26/12 · Promoción -30%)'),
+    ('SHAP-C28-06', 'LM126', 'MKP-MAY-001', 'Petalcore', 1, '2026-12-26', 'tarjeta', 384.80, 'Corte SHAP H2#17 (26/12 · Promoción -35%)'),
+    ('SHAP-C28-07', 'LM167', 'MKP-PTK-001', "She's Blushing", 1, '2026-12-28', 'tarjeta', 1295.00, 'Corte SHAP H2#20 (28/12)'),
+    ('SHAP-C28-08', 'SS019', 'SKN-BDM-002', '', 1, '2026-12-28', 'tarjeta', 989.00, 'Corte SHAP H2#23 (28/12)'),
 )
 
 
@@ -368,6 +423,7 @@ def run_data_migrations():
             and states.get('dec2026_shap_pending_holds_version') == DEC2026_SHAP_PENDING_HOLDS_VERSION
             and states.get('dec2026_dec24_recon_version') == DEC2026_DEC24_RECON_VERSION
             and states.get('dec2026_ola1_activation_version') == DEC2026_OLA1_ACTIVATION_VERSION
+            and states.get('dec2026_corte28_recon_version') == DEC2026_CORTE28_RECON_VERSION
         ):
             return
     except Exception:
@@ -884,6 +940,256 @@ def run_data_migrations():
             db.session.add(SystemState(
                 key='dec2026_ola1_activation_version',
                 value=DEC2026_OLA1_ACTIVATION_VERSION,
+            ))
+
+    # 8g. Conciliación Corte SHAP 19/12–28/12/2026 (3 pasos idempotentes):
+    #     (1) Confirmar como 'pagada' los 34 pendientes (SHAP-PEND-* / SHAP-PEND24-*) con fecha, pago y precio real
+    #         sin volver a descontar stock ni lotes PEPS.
+    #     (2) Anular y devolver al stock físico el pendiente LM130 (reapareció en estante el 24/12).
+    #     (3) Ingresar las 8 ventas faltantes (4 uds SS150 del 23–26/12 + 5 ventas nuevas del 26–28/12) con guarda
+    #         estricta contra doble cobro y sin tocar stock de Casa.
+    corte28_st = db.session.get(SystemState, 'dec2026_corte28_recon_version')
+    if not corte28_st or corte28_st.value != DEC2026_CORTE28_RECON_VERSION:
+        admin_u = User.query.filter_by(rol='admin', activo=True).order_by(User.id.asc()).first()
+        admin_uid = admin_u.id if admin_u else None
+        all_prods = Product.query.all()
+        by_id_all = {p.id: p for p in all_prods}
+        by_sku_all = {(p.sku or '').strip().upper(): p for p in all_prods if p.sku}
+        by_code_all = {
+            (p.codigo or '').strip().upper(): p
+            for p in all_prods
+            if p.codigo and not (p.sku or '').strip().upper().startswith('NAV-CMB-')
+        }
+
+        open_pendings = (
+            Invoice.query
+            .filter(
+                Invoice.estado == 'emitida',
+                Invoice.order_id.is_(None),
+                Invoice.numero_factura.like('SHAP-PEND%'),
+            )
+            .order_by(Invoice.numero_factura.asc())
+            .all()
+        )
+        used_pending_ids = set()
+        stock_changed_28 = False
+
+        def _norm_tone_val(s: str) -> str:
+            return re.sub(r'\s+', ' ', str(s or '').strip().lower().replace('\u2019', "'"))
+
+        def _find_open_pending(prod, raw_tono: str, code: str):
+            st_map = prod.get_stock_tonos()
+            want_tkey = prod.resolve_tone_key(raw_tono) if (raw_tono and st_map) else None
+            want_norm = _norm_tone_val(want_tkey or raw_tono)
+            tag_code = f'[{code.upper()}]'
+            best_fallback = None
+            for inv in open_pendings:
+                if inv.id in used_pending_ids or not inv.items:
+                    continue
+                it0 = inv.items[0]
+                if it0.product_id != prod.id:
+                    continue
+                it_tkey = prod.extract_tone_from_line_name(it0.nombre_producto) if st_map else None
+                it_norm = _norm_tone_val(it_tkey)
+                if want_norm and it_norm != want_norm:
+                    continue
+                if not want_norm and st_map and it_norm:
+                    continue
+                if tag_code in (inv.notas or '').upper():
+                    return inv
+                if best_fallback is None:
+                    best_fallback = inv
+            return best_fallback
+
+        # (1) Confirmar los 34 pendientes SHAP confirmados en corte 19/12–24/12
+        for code, sku, raw_tono, ymd, mp, precio_shap, nota_ref in DEC2026_CORTE28_CONFIRM_PENDINGS:
+            prod = by_sku_all.get(sku.upper()) or by_code_all.get(code.upper())
+            if not prod:
+                continue
+            inv = _find_open_pending(prod, raw_tono, code)
+            if not inv:
+                continue
+            used_pending_ids.add(inv.id)
+            y, m, d = [int(x) for x in ymd.split('-')]
+            sale_dt = datetime(y, m, d, 14, 0, 0)
+            precio_val = round(float(precio_shap), 2)
+            inv.estado = 'pagada'
+            inv.nombre_cliente = 'Consumidor Final'
+            inv.metodo_pago = mp
+            inv.fecha = sale_dt
+            inv.tipo_descuento = 'monto'
+            inv.subtotal = precio_val
+            inv.descuento = 0.0
+            inv.iva = 0.0
+            inv.total = precio_val
+            inv.notas = f'{nota_ref} · [{code}]'
+            for it in inv.items:
+                qty_i = max(1, int(it.cantidad or 1))
+                it.precio_unitario = round(precio_val / qty_i, 2)
+                it.descuento = 0.0
+                it.subtotal = precio_val
+                db.session.add(it)
+            db.session.add(inv)
+            for mv in InventoryMovement.query.filter(
+                InventoryMovement.tipo == 'venta',
+                InventoryMovement.motivo.ilike(f'%{inv.numero_factura}%'),
+            ).all():
+                mv.fecha = sale_dt
+                db.session.add(mv)
+
+        # (2) Anular y devolver al stock físico LM130 (reapareció el 24/12)
+        return_dt = datetime(2026, 12, 30, 12, 0, 0)
+        for code, sku, raw_tono, motivo_ret in DEC2026_CORTE28_RETURN_PENDINGS:
+            prod = by_sku_all.get(sku.upper()) or by_code_all.get(code.upper())
+            if not prod:
+                continue
+            inv = _find_open_pending(prod, raw_tono, code)
+            if not inv:
+                continue
+            used_pending_ids.add(inv.id)
+            inv.estado = 'anulada'
+            inv.motivo_anulacion = motivo_ret[:200]
+            db.session.add(inv)
+            for it in inv.items:
+                p_it = by_id_all.get(it.product_id) if it.product_id else None
+                if not p_it:
+                    continue
+                qty_i = max(1, int(it.cantidad or 1))
+                stock_ant = int(p_it.stock or 0)
+                tkey_i = p_it.extract_tone_from_line_name(it.nombre_producto)
+                ubic_rest = p_it.restore_stock(qty_i, to_fisico=True, tono=tkey_i)
+                restore_fifo_lots(
+                    p_it,
+                    qty_i,
+                    to_fisico=True,
+                    tono=tkey_i,
+                    breakdown_json=it.costo_lotes_json,
+                    fallback_costo_c=it.costo_unitario_c,
+                )
+                sync_product_cost_from_lots(p_it)
+                db.session.add(InventoryMovement(
+                    product_id=p_it.id,
+                    tipo='anulacion',
+                    ubicacion=ubic_rest,
+                    cantidad=qty_i,
+                    stock_anterior=stock_ant,
+                    stock_nuevo=p_it.stock,
+                    costo_unitario_c=it.costo_unitario_c,
+                    costo_total_c=it.costo_total_c,
+                    motivo=(f'Anulación {inv.numero_factura}: {motivo_ret}' + (f' · {tkey_i}' if tkey_i else ''))[:200],
+                    user_id=admin_uid,
+                    fecha=return_dt,
+                ))
+                stock_changed_28 = True
+
+        # (3) Ingresar las 8 ventas faltantes del 23–28/12 (4 uds SS150 + 5 ventas nuevas 26–28/12)
+        for num_fac, code, sku, raw_tono, qty, ymd, mp, precio_u, nota_ref in DEC2026_CORTE28_NEW_SALES:
+            if Invoice.query.filter_by(numero_factura=num_fac).first():
+                continue
+            prod = by_sku_all.get(sku.upper()) or by_code_all.get(code.upper())
+            if not prod:
+                continue
+            st_map = prod.get_stock_tonos()
+            tkey = prod.resolve_tone_key(raw_tono) if (raw_tono and st_map) else None
+            avail_fis = (
+                max(0, int(st_map[tkey].get('fisico', 0)))
+                if (tkey and tkey in st_map)
+                else max(0, int(prod.stock_fisico or 0))
+            )
+            if avail_fis < int(qty):
+                continue
+
+            y, m, d = [int(x) for x in ymd.split('-')]
+            day_start = datetime(y, m, d, 0, 0, 0)
+            day_end = datetime(y, m, d, 23, 59, 59)
+            want_norm = _norm_tone_val(tkey or raw_tono)
+            already_same_day = False
+            for existing_inv in Invoice.query.filter(
+                Invoice.estado == 'pagada',
+                Invoice.canal == 'colectivo',
+                Invoice.metodo_pago == mp,
+                Invoice.fecha >= day_start,
+                Invoice.fecha <= day_end,
+            ).all():
+                for eit in existing_inv.items:
+                    if eit.product_id != prod.id or int(eit.cantidad or 0) != int(qty):
+                        continue
+                    etkey = prod.extract_tone_from_line_name(eit.nombre_producto) if st_map else None
+                    if _norm_tone_val(etkey) == want_norm:
+                        already_same_day = True
+                        break
+                if already_same_day:
+                    break
+            if already_same_day:
+                continue
+
+            sale_dt = datetime(y, m, d, 15, 0, 0)
+            qty_i = int(qty)
+            unit_p = round(float(precio_u), 2)
+            sub_val = round(unit_p * qty_i, 2)
+            nombre_linea = (
+                f'{prod.nombre} ({tkey})'
+                if tkey and tkey.lower() not in (prod.nombre or '').lower()
+                else (prod.nombre or 'Producto')
+            )[:200]
+            stock_ant = int(prod.stock or 0)
+            fifo = consume_fifo_lots(prod, qty_i, prefer_fisico=True, tono=tkey)
+            ubic_real = prod.deduct_stock(qty_i, prefer_fisico=True, tono=tkey)
+            sync_product_cost_from_lots(prod)
+            new_inv = Invoice(
+                numero_factura=num_fac,
+                order_id=None,
+                user_id=admin_uid,
+                nombre_cliente='Consumidor Final',
+                canal='colectivo',
+                tipo_descuento='monto',
+                subtotal=sub_val,
+                descuento=0.0,
+                iva=0.0,
+                total=sub_val,
+                metodo_pago=mp,
+                estado='pagada',
+                fecha=sale_dt,
+                notas=f'{nota_ref} · [{code}]',
+                items=[
+                    InvoiceItem(
+                        product_id=prod.id,
+                        nombre_producto=nombre_linea,
+                        cantidad=qty_i,
+                        precio_unitario=unit_p,
+                        descuento=0.0,
+                        subtotal=sub_val,
+                        costo_unitario_c=fifo['costo_unitario_c'],
+                        costo_total_c=fifo['costo_total_c'],
+                        costo_lotes_json=fifo['breakdown_json'],
+                    )
+                ],
+            )
+            db.session.add(new_inv)
+            db.session.add(InventoryMovement(
+                product_id=prod.id,
+                tipo='venta',
+                ubicacion=ubic_real,
+                cantidad=qty_i,
+                stock_anterior=stock_ant,
+                stock_nuevo=prod.stock,
+                costo_unitario_c=fifo['costo_unitario_c'],
+                costo_total_c=fifo['costo_total_c'],
+                lot_id=fifo['lot_id'],
+                motivo=(f'Venta POS {num_fac}' + (f' · {tkey}' if tkey else ''))[:200],
+                user_id=admin_uid,
+                fecha=sale_dt,
+            ))
+            stock_changed_28 = True
+
+        if stock_changed_28:
+            sync_all_combo_stocks()
+        if corte28_st:
+            corte28_st.value = DEC2026_CORTE28_RECON_VERSION
+        else:
+            db.session.add(SystemState(
+                key='dec2026_corte28_recon_version',
+                value=DEC2026_CORTE28_RECON_VERSION,
             ))
 
     st_data = db.session.get(SystemState, 'data_migrations_version')
